@@ -293,7 +293,17 @@
   letter-spacing: -.06em;
 }
 
-.stat-cell span {
+.stat-cell strong > span {
+  display: block;
+  max-width: none;
+  color: #f5f5f0;
+  font: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+  white-space: nowrap;
+}
+
+.stat-cell > span {
   display: block;
   max-width: 240px;
   color: rgba(255, 255, 255, .5);
@@ -318,7 +328,7 @@
 }
 
 .directions-list {
-  border-bottom: 1px solid rgba(17, 19, 17, .3);
+  border-bottom: 0;
 }
 
 .direction-row {
@@ -333,6 +343,11 @@
   line-height: 1.1;
   letter-spacing: -.045em;
   transition: color .25s, padding-left .25s;
+}
+
+.direction-row-end {
+  height: 0;
+  border-top: 1px solid rgba(17, 19, 17, .3);
 }
 
 .direction-row sup {
@@ -698,7 +713,7 @@
   .stat-cell { min-height: 135px; padding: 16px 10px 16px 0; }
   .stat-cell + .stat-cell { padding-left: 10px; }
   .stat-cell strong { font-size: 7.8vw; }
-  .stat-cell span { font-size: 9px; }
+  .stat-cell > span { font-size: 9px; }
 
   .directions-scene { padding: 48px 20px 75px; }
   .directions-layout { display: block; margin-top: 45px; }

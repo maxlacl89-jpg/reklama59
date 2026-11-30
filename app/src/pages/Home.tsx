@@ -333,6 +333,7 @@ export default function Home() {
                 <ArrowUpRight />
               </Link>
             ))}
+            <div className="direction-row-end" data-reveal aria-hidden="true" />
           </div>
           <div className="direction-preview" aria-hidden="true">
             <img key={direction.slug} src={direction.image} alt="" />
