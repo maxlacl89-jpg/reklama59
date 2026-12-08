@@ -57,7 +57,7 @@ export function HomeNavigation({ items }: { items: readonly { label: string; to:
                 <Close asChild>
                   <Link to={`/projects/${featuredProject.slug}`} className="home-navigation__project">
                     <div className="home-navigation__project-image">
-                      <img src={t(`projects.items.${featuredIndex}.cover`) || featuredProject.cover} alt="" />
+                      <img data-photo-cursor src={t(`projects.items.${featuredIndex}.cover`) || featuredProject.cover} alt="" />
                     </div>
                     <div className="home-navigation__project-caption">
                       <span>

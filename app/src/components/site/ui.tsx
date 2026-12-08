@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { motion } from 'framer-motion'
+import { Link } from 'react-router'
 import { ArrowDown, ArrowRight, ArrowUp, ArrowUpRight, Check, ImagePlus, Loader2, Send } from 'lucide-react'
 import { toast } from 'sonner'
 import EditableText from '@/components/EditableText'
 import { useContent } from '@/lib/content'
+import './EditorialPages.css'
 
 /* ---------- палитра ---------- */
 export const C = {
@@ -153,7 +155,7 @@ export function EditableImage({
       tabIndex={editing ? 0 : undefined}
       onKeyDown={editing ? (e) => e.key === 'Enter' && inputRef.current?.click() : undefined}
     >
-      <img src={src} alt={alt} className={`h-full w-full object-cover ${imgClassName}`} loading="lazy" />
+      <img data-photo-cursor src={src} alt={alt} className={`h-full w-full object-cover ${imgClassName}`} loading="lazy" />
       {editing && (
         <span className="absolute inset-0 flex items-center justify-center gap-2 bg-black/35 text-xs font-bold uppercase tracking-widest text-white opacity-0 transition-opacity hover:opacity-100">
           <ImagePlus className="h-5 w-5" /> Заменить фото
@@ -173,27 +175,34 @@ export function EditableImage({
   )
 }
 
-/* ---------- заголовок внутренней страницы: «01/ Раздел» ---------- */
-export function PageHeader({ index, kicker, title, text }: { index?: string; kicker: string; title: string; text?: string }) {
+export function PageHeader({ kicker, title, text, media, back, action }: {
+  kicker?: string
+  title: ReactNode
+  text?: string
+  media?: { src: string; path?: string }
+  back?: { to: string; label: string }
+  action?: { to: string; label: string }
+}) {
   return (
-    <header className="blueprint relative overflow-hidden pb-14 pt-36 md:pb-20 md:pt-48">
-      <Star className="pointer-events-none absolute right-[7vw] top-28 hidden h-16 w-16 rotate-12 text-[#F44B43] md:block" />
-      <div className="mx-auto w-full max-w-6xl px-5 md:px-8">
-        <Reveal>
-          <p className="text-sm font-bold tracking-wide text-[#16150F]/70">
-            <span className="font-display text-[#1813F1]">{index ?? '01'}/</span>{' '}
-            <span className="uppercase tracking-[0.2em]">{kicker}</span>
-          </p>
-        </Reveal>
-        <Reveal>
-          <h1 className="font-display mt-5 max-w-4xl text-[clamp(2.4rem,7vw,5.2rem)] font-extrabold leading-[1.0] tracking-tight text-[#16150F]">
-            {title}
-          </h1>
-        </Reveal>
-        {text && (
-          <Reveal>
-            <p className="mt-7 max-w-2xl whitespace-pre-wrap text-base leading-relaxed text-[#6B675C] md:text-lg">{text}</p>
-          </Reveal>
+    <header className={media ? 'editorial-hero editorial-hero--media' : 'editorial-hero'}>
+      {media && (
+        <div className="editorial-hero__media">
+          {media.path ? (
+            <EditableImage path={media.path} src={media.src} className="h-full" />
+          ) : (
+            <img data-photo-cursor src={media.src} alt="" fetchPriority="high" />
+          )}
+        </div>
+      )}
+      <div className="editorial-hero__content">
+        {back ? <Link className="editorial-hero__kicker" to={back.to}>{back.label}</Link>
+          : kicker && <p className="editorial-hero__kicker">{kicker}</p>}
+        <h1>{title}</h1>
+        {text && <p className="editorial-hero__summary">{text}</p>}
+        {action && (
+          <Link className="editorial-button" to={action.to}>
+            {action.label} <ArrowUpRight aria-hidden="true" />
+          </Link>
         )}
       </div>
     </header>
@@ -254,8 +263,8 @@ export function LeadForm({ compact = false }: { compact?: boolean }) {
     }`
 
   return (
-    <section className="mx-auto w-full max-w-5xl px-5 py-12 md:px-8 md:py-16" id="lead-form">
-      <div className="grid gap-8 md:grid-cols-[1fr_1.1fr] md:gap-12">
+    <section className="editorial-inquiry" id="lead-form">
+      <div className="editorial-wrap editorial-inquiry__layout">
         <div>
           <Reveal>
             <EditableText
@@ -263,7 +272,7 @@ export function LeadForm({ compact = false }: { compact?: boolean }) {
               value={t('form.heading')}
               onChange={(v) => set('form.heading', v)}
               editing={editing}
-              className="font-display text-[clamp(1.7rem,3.6vw,2.6rem)] font-extrabold leading-[1.05] tracking-tight text-[#16150F]"
+              className="editorial-title"
               placeholder="Заголовок формы"
             />
           </Reveal>
@@ -274,13 +283,13 @@ export function LeadForm({ compact = false }: { compact?: boolean }) {
               onChange={(v) => set('form.note', v)}
               editing={editing}
               multiline
-              className="mt-4 whitespace-pre-wrap text-[15px] leading-relaxed text-[#6B675C]"
+              className="editorial-copy mt-5 whitespace-pre-wrap"
               placeholder="Текст рядом с формой"
             />
           </Reveal>
         </div>
         <Reveal>
-          <form onSubmit={submit} noValidate className="blueprint rounded-[1.75rem] border border-[#16150F]/15 bg-[#F4F4F2] p-5 md:p-7">
+          <form onSubmit={submit} noValidate className="editorial-inquiry__form">
             <div className="grid gap-4">
               <div>
                 <label htmlFor="lead-name" className="mb-1.5 block text-xs font-bold uppercase tracking-[0.2em] text-[#16150F]/50">Ваше имя *</label>

@@ -275,7 +275,7 @@ export default function Home() {
               {tile.path ? (
                 <EditableImage path={tile.path} src={t(tile.path)} alt={tile.alt} className="h-full w-full" />
               ) : (
-                <img src={tile.src} alt={tile.alt} className="h-full w-full object-cover" />
+                <img data-photo-cursor src={tile.src} alt={tile.alt} className="h-full w-full object-cover" />
               )}
               {index === 0 && <span className="hero-tile__tag">Реальный объект / Пермь</span>}
               {index === 2 && (
@@ -336,7 +336,7 @@ export default function Home() {
             <div className="direction-row-end" data-reveal aria-hidden="true" />
           </div>
           <div className="direction-preview" aria-hidden="true">
-            <img key={direction.slug} src={direction.image} alt="" />
+            <img key={direction.slug} data-photo-cursor src={direction.image} alt="" />
             <span>{String(activeDirection + 1).padStart(2, '0')} / {String(DIRECTIONS.length).padStart(2, '0')}</span>
           </div>
         </div>
@@ -401,7 +401,7 @@ export default function Home() {
         </div>
         <div className="team-photos" aria-hidden="true">
           {['/projects/goodlife/2.jpg', '/projects/sibur/2.jpg', '/projects/domschastya/2.jpg'].map((image, index) => (
-            <img key={image} src={image} alt="" data-team-photo className={`team-photo team-photo--${index + 1}`} loading="lazy" />
+            <img key={image} data-photo-cursor src={image} alt="" data-team-photo className={`team-photo team-photo--${index + 1}`} loading="lazy" />
           ))}
         </div>
       </section>

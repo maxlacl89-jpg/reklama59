@@ -5,6 +5,7 @@ import Lenis from 'lenis'
 import { Toaster } from 'sonner'
 import { ContentProvider, useContent } from '@/lib/content'
 import { EditorBar, Footer, Header, PageShell, TransitionCurtain } from '@/components/site/layout'
+import { PhotoCursor } from '@/components/site/PhotoCursor'
 import Home from '@/pages/Home'
 import Company from '@/pages/Company'
 import Directions, { DirectionDetail } from '@/pages/Directions'
@@ -60,6 +61,7 @@ function Shell() {
 
   return (
     <div className={editing ? 'editing' : ''}>
+      {!editing && <PhotoCursor key={location.pathname} />}
       <Header />
       <TransitionCurtain />
       <AnimatePresence mode="wait">
