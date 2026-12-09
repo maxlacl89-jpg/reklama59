@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { motion } from 'framer-motion'
 import { Link } from 'react-router'
-import { ArrowDown, ArrowRight, ArrowUp, ArrowUpRight, Check, ImagePlus, Loader2, Send } from 'lucide-react'
+import { ArrowDown, ArrowRight, ArrowUp, ArrowUpRight, ImagePlus, Mail } from 'lucide-react'
 import { toast } from 'sonner'
 import EditableText from '@/components/EditableText'
+import { DEFAULT_CONTENT } from '@/data/content'
 import { useContent } from '@/lib/content'
 import './EditorialPages.css'
 
@@ -210,51 +211,28 @@ export function PageHeader({ kicker, title, text, media, back, action }: {
 }
 
 /* ---------- секция-CTA с формой заявки ---------- */
-interface Lead { name: string; phone: string; message: string; date: string }
-const LEADS_KEY = 'r59-leads'
-
-function saveLead(lead: Lead): boolean {
-  try {
-    const raw = localStorage.getItem(LEADS_KEY)
-    const leads: Lead[] = raw ? JSON.parse(raw) : []
-    leads.push(lead)
-    localStorage.setItem(LEADS_KEY, JSON.stringify(leads))
-    return true
-  } catch {
-    return false
-  }
-}
-
 export function LeadForm({ compact = false }: { compact?: boolean }) {
   const { t, set, editing } = useContent()
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [message, setMessage] = useState('')
   const [errors, setErrors] = useState<{ name?: string; phone?: string }>({})
-  const [sending, setSending] = useState(false)
-  const [done, setDone] = useState(false)
+  const email = t('contacts.email').trim() || DEFAULT_CONTENT.contacts.email
+  const emailHref = `mailto:${encodeURIComponent(email).replace(/%40/g, '@')}`
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
     if (editing) return
     const errs: { name?: string; phone?: string } = {}
     if (name.trim().length < 2) errs.name = 'Укажите имя'
-    if (!/^[+\d][\d\s()\-]{6,}$/.test(phone.trim())) errs.phone = 'Укажите корректный телефон'
+    if (!/^\+?[\d\s()-]+$/.test(phone.trim()) || phone.replace(/\D/g, '').length < 7) errs.phone = 'Укажите корректный телефон'
     setErrors(errs)
     if (Object.keys(errs).length > 0) return
-    setSending(true)
-    const lead: Lead = { name: name.trim(), phone: phone.trim(), message: message.trim(), date: new Date().toISOString() }
-    window.setTimeout(() => {
-      setSending(false)
-      if (saveLead(lead)) {
-        setDone(true)
-        setName(''); setPhone(''); setMessage('')
-        toast.success(t('form.success'), { description: lead.name })
-        window.setTimeout(() => setDone(false), 4000)
-      } else {
-        toast.error('Не удалось сохранить заявку в этом браузере')
-      }
-    }, 600)
+
+    const body = [`Имя — ${name.trim()}`, `Телефон — ${phone.trim()}`]
+    if (!compact && message.trim()) body.push('', message.trim())
+    const subject = encodeURIComponent('Заявка на звонок с сайта Реклама59')
+    window.location.assign(`${emailHref}?subject=${subject}&body=${encodeURIComponent(body.join('\r\n'))}`)
   }
 
   const inputCls = (hasError?: string) =>
@@ -293,30 +271,33 @@ export function LeadForm({ compact = false }: { compact?: boolean }) {
             <div className="grid gap-4">
               <div>
                 <label htmlFor="lead-name" className="mb-1.5 block text-xs font-bold uppercase tracking-[0.2em] text-[#16150F]/50">Ваше имя *</label>
-                <input id="lead-name" type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Иван" className={inputCls(errors.name)} disabled={sending} />
-                {errors.name && <p className="mt-1.5 text-xs text-[#F44B43]">{errors.name}</p>}
+                <input id="lead-name" type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Иван" className={inputCls(errors.name)} aria-invalid={Boolean(errors.name)} aria-describedby={errors.name ? 'lead-name-error' : undefined} required />
+                {errors.name && <p id="lead-name-error" className="mt-1.5 text-xs text-[#F44B43]" role="alert">{errors.name}</p>}
               </div>
               <div>
                 <label htmlFor="lead-phone" className="mb-1.5 block text-xs font-bold uppercase tracking-[0.2em] text-[#16150F]/50">Телефон *</label>
-                <input id="lead-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+7 (___) ___-__-__" className={inputCls(errors.phone)} disabled={sending} />
-                {errors.phone && <p className="mt-1.5 text-xs text-[#F44B43]">{errors.phone}</p>}
+                <input id="lead-phone" type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+7 (___) ___-__-__" className={inputCls(errors.phone)} aria-invalid={Boolean(errors.phone)} aria-describedby={errors.phone ? 'lead-phone-error' : undefined} required />
+                {errors.phone && <p id="lead-phone-error" className="mt-1.5 text-xs text-[#F44B43]" role="alert">{errors.phone}</p>}
               </div>
               {!compact && (
                 <div>
                   <label htmlFor="lead-msg" className="mb-1.5 block text-xs font-bold uppercase tracking-[0.2em] text-[#16150F]/50">О задаче</label>
-                  <textarea id="lead-msg" value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Например: нужна световая вывеска 3×1 м" rows={3} className={`${inputCls()} resize-y rounded-3xl`} disabled={sending} />
+                  <textarea id="lead-msg" value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Например: нужна световая вывеска 3×1 м" rows={3} className={`${inputCls()} resize-y rounded-3xl`} />
                 </div>
               )}
               <button
                 type="submit"
-                disabled={sending || done}
-                className="group inline-flex cursor-pointer items-center justify-center gap-3 rounded-full bg-[#16150F] px-7 py-3.5 text-sm font-bold uppercase tracking-wider text-white transition-all duration-300 hover:bg-[#1813F1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1813F1] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+                disabled={editing}
+                aria-describedby="lead-email-instructions"
+                className="inline-flex cursor-pointer items-center justify-center gap-3 rounded-full bg-[#16150F] px-5 py-3.5 text-sm font-bold text-white transition-colors hover:bg-[#1813F1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1813F1] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : done ? <Check className="h-4 w-4" /> : <Send className="h-4 w-4" />}
-                {sending ? 'Отправляем…' : done ? 'Отправлено!' : t('form.button')}
-                {!sending && !done && <span className="h-2 w-2 rounded-full bg-[#F44B43] transition-transform duration-300 group-hover:scale-125" />}
+                <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
+                Открыть черновик письма
               </button>
-              <p className="text-xs leading-relaxed text-[#16150F]/40">Нажимая кнопку, вы соглашаетесь на обработку персональных данных.</p>
+              <p id="lead-email-instructions" className="text-xs leading-relaxed text-[#50544f]">
+                Проверьте и отправьте письмо в почтовом приложении. Если оно не открылось, напишите нам на{' '}
+                <a className="break-all underline" href={emailHref}>{email}</a>.
+              </p>
             </div>
           </form>
         </Reveal>

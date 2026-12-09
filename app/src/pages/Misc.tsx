@@ -151,7 +151,7 @@ export function Contacts() {
     <div className="editorial-body">
       <PageHeader title="Контакты" text={t('contacts.note')} />
       <EditableBlock bid="pg-contacts" noPad sizeControl={false} className="editorial-wrap pb-20 md:pb-32">
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {rows.map(({ icon: Icon, label, value, href }, i) => (
             <Reveal key={i}>
               <div className="editorial-body__panel flex h-full min-w-0 items-center gap-4 px-5 py-6 md:gap-6 md:px-8 md:py-9">
