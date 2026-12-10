@@ -1,0 +1,9 @@
+**
+!local/
+!local/Dockerfile
+!local/nginx.conf
+!local/client/
+!local/client/**
+!app/
+!app/public/
+!app/public/**

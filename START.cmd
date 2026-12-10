@@ -21,7 +21,7 @@ if not defined R59_EDITOR goto :failed
   echo Email: editor@example.test
   echo Password: %R59_EDITOR%
 ) > ".r59-local\LOGIN.txt"
-docker compose --env-file ".r59-local\env" -f compose.windows.yml up -d
+docker compose --env-file ".r59-local\env" -f compose.windows.yml up -d --build
 if errorlevel 1 goto :failed
 docker compose --env-file ".r59-local\env" -f compose.windows.yml exec -T db sh /kit/prepare.sh
 if errorlevel 1 goto :failed

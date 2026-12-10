@@ -67,17 +67,15 @@ services:
     volumes:
       - photos:/var/lib/storage
   web:
-    image: nginx:1.28-alpine
+    build:
+      context: .
+      dockerfile: local/Dockerfile
     environment:
       ANON_KEY: ${ANON_KEY:?}
       NGINX_ENVSUBST_FILTER: "^ANON_KEY$$"
     depends_on: [auth, rest, storage]
     ports:
       - "127.0.0.1:5959:8080"
-    volumes:
-      - ./local/nginx.conf:/etc/nginx/templates/default.conf.template:ro
-      - ./app/public:/srv/media:ro
-      - ./local/client:/srv/client:ro
 volumes:
   database:
   photos:
