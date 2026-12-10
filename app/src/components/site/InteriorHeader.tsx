@@ -132,55 +132,54 @@ export function InteriorHeader({ items }: { items: readonly { label: string; to:
         <div id="interior-navigation" className="interior-header__panel" data-open={menuOpen} data-lenis-prevent>
           <div className="interior-header__panel-content">
             <nav className="interior-header__nav" aria-label={field('site.shared.navLabel')}>
-              <div
-                ref={directions}
-                className="interior-header__directions"
-                data-open={directionsOpen}
-                onPointerEnter={(event) => {
-                  if (event.pointerType === 'mouse' && !window.matchMedia(mobileNavigation).matches) {
-                    setDirectionsMode((mode) => mode ?? 'hover')
-                  }
-                }}
-                onPointerLeave={(event) => {
-                  if (!event.currentTarget.contains(document.activeElement)) {
-                    setDirectionsMode((mode) => mode === 'hover' ? null : mode)
-                  }
-                }}
-                onBlur={(event) => {
-                  if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget)) {
-                    setDirectionsMode(null)
-                  }
-                }}
-              >
-                <button
-                  ref={directionsToggle}
-                  type="button"
-                  className="interior-header__nav-link"
-                  data-active={directionsActive}
-                  aria-expanded={directionsOpen}
-                  aria-controls="interior-directions"
-                  onClick={() => setDirectionsMode((mode) => mode === 'toggle' ? null : 'toggle')}
+              {items.filter(({ to }) => to !== '/contacts').map(({ label, to }) => to === '/directions' ? (
+                <div
+                  key={to}
+                  ref={directions}
+                  className="interior-header__directions"
+                  data-open={directionsOpen}
+                  onPointerEnter={(event) => {
+                    if (event.pointerType === 'mouse' && !window.matchMedia(mobileNavigation).matches) {
+                      setDirectionsMode((mode) => mode ?? 'hover')
+                    }
+                  }}
+                  onPointerLeave={(event) => {
+                    if (!event.currentTarget.contains(document.activeElement)) {
+                      setDirectionsMode((mode) => mode === 'hover' ? null : mode)
+                    }
+                  }}
+                  onBlur={(event) => {
+                    if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget)) {
+                      setDirectionsMode(null)
+                    }
+                  }}
                 >
-                  <NavigationLabel label={textField('site.shared.directions')} />
-                  <ChevronDown aria-hidden="true" />
-                </button>
-                <div id="interior-directions" className="interior-header__dropdown" data-open={directionsOpen} inert={!directionsOpen}>
-                  <div className="interior-header__dropdown-body">
-                    <NavLink to="/directions" end onClick={closeNavigation}>{textField('site.shared.allDirections')}</NavLink>
-                    {DIRECTIONS.map(({ slug, menu }) => (
-                      <NavLink key={slug} to={safeLink(textAt(publishedDirections, `card.${slug}.link`, ''), `/directions/${slug}`)} end onClick={closeNavigation}>{textField(`card.${slug}.title`, menu)}</NavLink>
-                    ))}
+                  <button
+                    ref={directionsToggle}
+                    type="button"
+                    className="interior-header__nav-link"
+                    data-active={directionsActive}
+                    aria-expanded={directionsOpen}
+                    aria-controls="interior-directions"
+                    onClick={() => setDirectionsMode((mode) => mode === 'toggle' ? null : 'toggle')}
+                  >
+                    <NavigationLabel label={textField('site.shared.directions')} />
+                    <ChevronDown aria-hidden="true" />
+                  </button>
+                  <div id="interior-directions" className="interior-header__dropdown" data-open={directionsOpen} inert={!directionsOpen}>
+                    <div className="interior-header__dropdown-body">
+                      <NavLink to="/directions" end onClick={closeNavigation}>{textField('site.shared.allDirections')}</NavLink>
+                      {DIRECTIONS.map(({ slug, menu }) => (
+                        <NavLink key={slug} to={safeLink(textAt(publishedDirections, `card.${slug}.link`, ''), `/directions/${slug}`)} end onClick={closeNavigation}>{textField(`card.${slug}.title`, menu)}</NavLink>
+                      ))}
+                    </div>
                   </div>
                 </div>
-              </div>
-              {items.filter(({ to }) => to !== '/directions' && to !== '/contacts').map(({ label, to }) => (
+              ) : (
                 <NavLink key={to} to={to} className="interior-header__nav-link" onClick={closeNavigation}>
                   <NavigationLabel label={textField('site.shared.'+to.slice(1),label)} />
                 </NavLink>
               ))}
-              <NavLink to="/excursions" className="interior-header__nav-link" onClick={closeNavigation}>
-                <NavigationLabel label={textField('site.shared.excursions')} />
-              </NavLink>
             </nav>
             <div className="interior-header__actions">
               <NavLink to="/contacts" className="interior-header__contacts" onClick={closeNavigation}>

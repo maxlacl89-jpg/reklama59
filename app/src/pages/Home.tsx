@@ -84,7 +84,7 @@ export default function Home() {
   const progressRef = useRef<HTMLDivElement>(null)
   const [activeDirection, setActiveDirection] = useState(0)
 
-  const stats = get('home.stats') as StatItem[]
+  const stats = get('home.missionStats') as StatItem[]
   const marqueeWords = get('home.marquee') as string[]
   const partners = get('home.partners') as string[]
   const featuredSlugs = get('home.featured') as string[]
@@ -313,21 +313,11 @@ export default function Home() {
       <section className="about-scene">
         <div className="scene-kicker" data-reveal>{textField('site.home.aboutKicker')}</div>
         <p className="about-statement" data-reveal>{textField('site.home.statement')}</p>
-        <div className="about-description" data-reveal>
-          <EditableText path={'home.subtitle'}
-            as="p"
-            value={t('home.subtitle')}
-            onChange={(value) => set('home.subtitle', value)}
-            editing={editing}
-            multiline
-          />
-          <Link to="/company" className="text-link">{textField('site.home.aboutLink')}{' '}<ArrowUpRight /></Link>
-        </div>
         <div className="stats-row" data-reveal>
           {stats.map((stat, index) => (
             <div key={index} className="stat-cell">
-              <strong><EditableText path={`home.stats.${index}.value`} as="span" value={stat.value} onChange={(value) => set(`home.stats.${index}.value`, value)} editing={editing} /></strong>
-              <EditableText path={`home.stats.${index}.label`} as="span" value={stat.label} onChange={(value) => set(`home.stats.${index}.label`, value)} editing={editing} multiline />
+              <strong><EditableText path={`home.missionStats.${index}.value`} as="span" value={stat.value} onChange={(value) => set(`home.missionStats.${index}.value`, value)} editing={editing} /></strong>
+              <EditableText path={`home.missionStats.${index}.label`} as="span" value={stat.label} onChange={(value) => set(`home.missionStats.${index}.label`, value)} editing={editing} multiline />
             </div>
           ))}
         </div>

@@ -22,6 +22,7 @@ function useMenu() {
   { label: field('site.shared.directions'), to: '/directions' },
   { label: field('site.shared.production'), to: '/production' },
   { label: field('site.shared.projects'), to: '/projects' },
+  { label: field('site.shared.excursions'), to: '/excursions' },
   { label: field('site.shared.career'), to: '/career' },
   { label: field('site.shared.articles'), to: '/articles' },
   { label: field('site.shared.contacts'), to: '/contacts' },
