@@ -466,6 +466,7 @@ function GalleryTile({
     >
       {image.url ? (
         <img
+          data-photo-cursor
           src={image.url}
           alt={image.caption}
           className="h-full w-full object-cover transition-transform duration-500 group-hover/tile:scale-[1.04]"

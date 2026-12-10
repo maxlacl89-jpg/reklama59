@@ -1,0 +1,201 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { ArrowLeft, ArrowUpRight, ChevronDown, PenLine, Phone, X } from 'lucide-react'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router'
+import { DIRECTIONS } from '@/data/content'
+import { useContent } from '@/lib/content'
+import './InteriorHeader.css'
+
+const mobileNavigation = '(max-width: 1179px)'
+
+export function InteriorHeader({ items }: { items: readonly { label: string; to: string }[] }) {
+  const { editing, setEditing, t } = useContent()
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [directionsMode, setDirectionsMode] = useState<'hover' | 'toggle' | null>(null)
+  const [scrollHidden, setScrollHidden] = useState(false)
+  const header = useRef<HTMLElement>(null)
+  const directions = useRef<HTMLDivElement>(null)
+  const menuToggle = useRef<HTMLButtonElement>(null)
+  const directionsToggle = useRef<HTMLButtonElement>(null)
+  const directionsOpen = directionsMode !== null
+  const directionsActive = pathname === '/directions' || pathname.startsWith('/directions/')
+  const phone = t('contacts.phone')
+  const phoneHref = `tel:${phone.replace(/[^+\d]/g, '')}`
+
+  const closeNavigation = useCallback(() => {
+    setMenuOpen(false)
+    setDirectionsMode(null)
+  }, [])
+
+  useEffect(() => {
+    const breakpoint = window.matchMedia(mobileNavigation)
+    breakpoint.addEventListener('change', closeNavigation)
+    return () => breakpoint.removeEventListener('change', closeNavigation)
+  }, [closeNavigation])
+
+  useEffect(() => {
+    let lastPosition = window.scrollY
+
+    function handleScroll() {
+      const position = window.scrollY
+      if (position > 72 && Math.abs(position - lastPosition) < 6) return
+      setScrollHidden(position > 72 && position > lastPosition)
+      lastPosition = position
+    }
+
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    return () => window.removeEventListener('scroll', handleScroll)
+  }, [])
+
+  useEffect(() => {
+    if (!menuOpen && !directionsOpen) return
+
+    function handlePointerDown(event: PointerEvent) {
+      if (!(event.target instanceof Node)) return
+      if (!header.current?.contains(event.target)) closeNavigation()
+      else if (!directions.current?.contains(event.target)) setDirectionsMode(null)
+    }
+
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      if (directionsOpen) {
+        setDirectionsMode(null)
+        directionsToggle.current?.focus()
+      } else {
+        setMenuOpen(false)
+        menuToggle.current?.focus()
+      }
+    }
+
+    document.addEventListener('pointerdown', handlePointerDown)
+    document.addEventListener('keydown', handleEscape)
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown)
+      document.removeEventListener('keydown', handleEscape)
+    }
+  }, [menuOpen, directionsOpen, closeNavigation])
+
+  return (
+    <header
+      ref={header}
+      className="interior-header"
+      data-scroll-hidden={scrollHidden && !editing && !directionsOpen}
+      onBlur={(event) => {
+        if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget)) closeNavigation()
+      }}
+    >
+      <div className="interior-header__bar">
+        <Link to="/" className="interior-header__logo" aria-label="На главную" onClick={closeNavigation}>
+          <img src="/brand/logo-full.png" alt="Реклама59" draggable={false} />
+        </Link>
+
+        <div className="interior-header__tools">
+          {window.history.length > 1 && (
+            <button type="button" title="Назад" aria-label="Вернуться назад" onClick={() => { closeNavigation(); navigate(-1) }}>
+              <ArrowLeft aria-hidden="true" />
+            </button>
+          )}
+          <a className="interior-header__call" href={phoneHref} title={phone} aria-label={`Позвонить ${phone}`}>
+            <Phone aria-hidden="true" />
+          </a>
+          <button
+            type="button"
+            title={editing ? 'Готово' : 'Править'}
+            aria-label={editing ? 'Завершить редактирование' : 'Править страницу'}
+            aria-pressed={editing}
+            onClick={() => setEditing((value) => !value)}
+          >
+            {editing ? <X aria-hidden="true" /> : <PenLine aria-hidden="true" />}
+          </button>
+          <button
+            ref={menuToggle}
+            type="button"
+            className="interior-header__toggle"
+            aria-label={menuOpen ? 'Закрыть меню' : 'Открыть меню'}
+            aria-expanded={menuOpen}
+            aria-controls="interior-navigation"
+            onClick={() => menuOpen ? closeNavigation() : setMenuOpen(true)}
+          >
+            <span aria-hidden="true" />
+            <span aria-hidden="true" />
+          </button>
+        </div>
+
+        <div id="interior-navigation" className="interior-header__panel" data-open={menuOpen} data-lenis-prevent>
+          <div className="interior-header__panel-content">
+            <nav className="interior-header__nav" aria-label="Основная навигация">
+              <div
+                ref={directions}
+                className="interior-header__directions"
+                data-open={directionsOpen}
+                onPointerEnter={(event) => {
+                  if (event.pointerType === 'mouse' && !window.matchMedia(mobileNavigation).matches) {
+                    setDirectionsMode((mode) => mode ?? 'hover')
+                  }
+                }}
+                onPointerLeave={(event) => {
+                  if (!event.currentTarget.contains(document.activeElement)) {
+                    setDirectionsMode((mode) => mode === 'hover' ? null : mode)
+                  }
+                }}
+                onBlur={(event) => {
+                  if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget)) {
+                    setDirectionsMode(null)
+                  }
+                }}
+              >
+                <button
+                  ref={directionsToggle}
+                  type="button"
+                  className="interior-header__nav-link"
+                  data-active={directionsActive}
+                  aria-expanded={directionsOpen}
+                  aria-controls="interior-directions"
+                  onClick={() => setDirectionsMode((mode) => mode === 'toggle' ? null : 'toggle')}
+                >
+                  <NavigationLabel label="Направления" />
+                  <ChevronDown aria-hidden="true" />
+                </button>
+                <div id="interior-directions" className="interior-header__dropdown" data-open={directionsOpen} inert={!directionsOpen}>
+                  <div className="interior-header__dropdown-body">
+                    <NavLink to="/directions" end onClick={closeNavigation}>Все направления</NavLink>
+                    {DIRECTIONS.map(({ slug, menu }) => (
+                      <NavLink key={slug} to={`/directions/${slug}`} end onClick={closeNavigation}>{menu}</NavLink>
+                    ))}
+                  </div>
+                </div>
+              </div>
+              {items.filter(({ to }) => to !== '/directions' && to !== '/contacts').map(({ label, to }) => (
+                <NavLink key={to} to={to} className="interior-header__nav-link" onClick={closeNavigation}>
+                  <NavigationLabel label={label} />
+                </NavLink>
+              ))}
+              <NavLink to="/excursions" className="interior-header__nav-link" onClick={closeNavigation}>
+                <NavigationLabel label="Бизнес-экскурсии" />
+              </NavLink>
+            </nav>
+            <div className="interior-header__actions">
+              <NavLink to="/contacts" className="interior-header__contacts" onClick={closeNavigation}>
+                <NavigationLabel label="Контакты" />
+                <ArrowUpRight aria-hidden="true" />
+              </NavLink>
+              <a href={phoneHref} className="interior-header__mobile-phone">{phone}</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+  )
+}
+
+function NavigationLabel({ label }: { label: string }) {
+  return (
+    <span className="interior-header__label">
+      <span className="interior-header__label-track">
+        {label}
+        <span className="interior-header__label-copy" aria-hidden="true">{label}</span>
+      </span>
+    </span>
+  )
+}

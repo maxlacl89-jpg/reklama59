@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { motion } from 'framer-motion'
-import { ArrowDown, ArrowRight, ArrowUp, ArrowUpRight, Check, ImagePlus, Loader2, Send } from 'lucide-react'
+import { Link } from 'react-router'
+import { ArrowDown, ArrowRight, ArrowUp, ArrowUpRight, ImagePlus, Mail } from 'lucide-react'
 import { toast } from 'sonner'
 import EditableText from '@/components/EditableText'
+import { DEFAULT_CONTENT } from '@/data/content'
 import { useContent } from '@/lib/content'
+import './EditorialPages.css'
 
 /* ---------- палитра ---------- */
 export const C = {
@@ -153,7 +156,7 @@ export function EditableImage({
       tabIndex={editing ? 0 : undefined}
       onKeyDown={editing ? (e) => e.key === 'Enter' && inputRef.current?.click() : undefined}
     >
-      <img src={src} alt={alt} className={`h-full w-full object-cover ${imgClassName}`} loading="lazy" />
+      <img data-photo-cursor src={src} alt={alt} className={`h-full w-full object-cover ${imgClassName}`} loading="lazy" />
       {editing && (
         <span className="absolute inset-0 flex items-center justify-center gap-2 bg-black/35 text-xs font-bold uppercase tracking-widest text-white opacity-0 transition-opacity hover:opacity-100">
           <ImagePlus className="h-5 w-5" /> Заменить фото
@@ -173,27 +176,34 @@ export function EditableImage({
   )
 }
 
-/* ---------- заголовок внутренней страницы: «01/ Раздел» ---------- */
-export function PageHeader({ index, kicker, title, text }: { index?: string; kicker: string; title: string; text?: string }) {
+export function PageHeader({ kicker, title, text, media, back, action }: {
+  kicker?: string
+  title: ReactNode
+  text?: string
+  media?: { src: string; path?: string }
+  back?: { to: string; label: string }
+  action?: { to: string; label: string }
+}) {
   return (
-    <header className="blueprint relative overflow-hidden pb-14 pt-36 md:pb-20 md:pt-48">
-      <Star className="pointer-events-none absolute right-[7vw] top-28 hidden h-16 w-16 rotate-12 text-[#F44B43] md:block" />
-      <div className="mx-auto w-full max-w-6xl px-5 md:px-8">
-        <Reveal>
-          <p className="text-sm font-bold tracking-wide text-[#16150F]/70">
-            <span className="font-display text-[#1813F1]">{index ?? '01'}/</span>{' '}
-            <span className="uppercase tracking-[0.2em]">{kicker}</span>
-          </p>
-        </Reveal>
-        <Reveal>
-          <h1 className="font-display mt-5 max-w-4xl text-[clamp(2.4rem,7vw,5.2rem)] font-extrabold leading-[1.0] tracking-tight text-[#16150F]">
-            {title}
-          </h1>
-        </Reveal>
-        {text && (
-          <Reveal>
-            <p className="mt-7 max-w-2xl whitespace-pre-wrap text-base leading-relaxed text-[#6B675C] md:text-lg">{text}</p>
-          </Reveal>
+    <header className={media ? 'editorial-hero editorial-hero--media' : 'editorial-hero'}>
+      {media && (
+        <div className="editorial-hero__media">
+          {media.path ? (
+            <EditableImage path={media.path} src={media.src} className="h-full" />
+          ) : (
+            <img data-photo-cursor src={media.src} alt="" fetchPriority="high" />
+          )}
+        </div>
+      )}
+      <div className="editorial-hero__content">
+        {back ? <Link className="editorial-hero__kicker" to={back.to}>{back.label}</Link>
+          : kicker && <p className="editorial-hero__kicker">{kicker}</p>}
+        <h1>{title}</h1>
+        {text && <p className="editorial-hero__summary">{text}</p>}
+        {action && (
+          <Link className="editorial-button" to={action.to}>
+            {action.label} <ArrowUpRight aria-hidden="true" />
+          </Link>
         )}
       </div>
     </header>
@@ -201,51 +211,28 @@ export function PageHeader({ index, kicker, title, text }: { index?: string; kic
 }
 
 /* ---------- секция-CTA с формой заявки ---------- */
-interface Lead { name: string; phone: string; message: string; date: string }
-const LEADS_KEY = 'r59-leads'
-
-function saveLead(lead: Lead): boolean {
-  try {
-    const raw = localStorage.getItem(LEADS_KEY)
-    const leads: Lead[] = raw ? JSON.parse(raw) : []
-    leads.push(lead)
-    localStorage.setItem(LEADS_KEY, JSON.stringify(leads))
-    return true
-  } catch {
-    return false
-  }
-}
-
 export function LeadForm({ compact = false }: { compact?: boolean }) {
   const { t, set, editing } = useContent()
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [message, setMessage] = useState('')
   const [errors, setErrors] = useState<{ name?: string; phone?: string }>({})
-  const [sending, setSending] = useState(false)
-  const [done, setDone] = useState(false)
+  const email = t('contacts.email').trim() || DEFAULT_CONTENT.contacts.email
+  const emailHref = `mailto:${encodeURIComponent(email).replace(/%40/g, '@')}`
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
     if (editing) return
     const errs: { name?: string; phone?: string } = {}
     if (name.trim().length < 2) errs.name = 'Укажите имя'
-    if (!/^[+\d][\d\s()\-]{6,}$/.test(phone.trim())) errs.phone = 'Укажите корректный телефон'
+    if (!/^\+?[\d\s()-]+$/.test(phone.trim()) || phone.replace(/\D/g, '').length < 7) errs.phone = 'Укажите корректный телефон'
     setErrors(errs)
     if (Object.keys(errs).length > 0) return
-    setSending(true)
-    const lead: Lead = { name: name.trim(), phone: phone.trim(), message: message.trim(), date: new Date().toISOString() }
-    window.setTimeout(() => {
-      setSending(false)
-      if (saveLead(lead)) {
-        setDone(true)
-        setName(''); setPhone(''); setMessage('')
-        toast.success(t('form.success'), { description: lead.name })
-        window.setTimeout(() => setDone(false), 4000)
-      } else {
-        toast.error('Не удалось сохранить заявку в этом браузере')
-      }
-    }, 600)
+
+    const body = [`Имя — ${name.trim()}`, `Телефон — ${phone.trim()}`]
+    if (!compact && message.trim()) body.push('', message.trim())
+    const subject = encodeURIComponent('Заявка на звонок с сайта Реклама59')
+    window.location.assign(`${emailHref}?subject=${subject}&body=${encodeURIComponent(body.join('\r\n'))}`)
   }
 
   const inputCls = (hasError?: string) =>
@@ -254,8 +241,8 @@ export function LeadForm({ compact = false }: { compact?: boolean }) {
     }`
 
   return (
-    <section className="mx-auto w-full max-w-5xl px-5 py-12 md:px-8 md:py-16" id="lead-form">
-      <div className="grid gap-8 md:grid-cols-[1fr_1.1fr] md:gap-12">
+    <section className="editorial-inquiry" id="lead-form">
+      <div className="editorial-wrap editorial-inquiry__layout">
         <div>
           <Reveal>
             <EditableText
@@ -263,7 +250,7 @@ export function LeadForm({ compact = false }: { compact?: boolean }) {
               value={t('form.heading')}
               onChange={(v) => set('form.heading', v)}
               editing={editing}
-              className="font-display text-[clamp(1.7rem,3.6vw,2.6rem)] font-extrabold leading-[1.05] tracking-tight text-[#16150F]"
+              className="editorial-title"
               placeholder="Заголовок формы"
             />
           </Reveal>
@@ -274,40 +261,43 @@ export function LeadForm({ compact = false }: { compact?: boolean }) {
               onChange={(v) => set('form.note', v)}
               editing={editing}
               multiline
-              className="mt-4 whitespace-pre-wrap text-[15px] leading-relaxed text-[#6B675C]"
+              className="editorial-copy mt-5 whitespace-pre-wrap"
               placeholder="Текст рядом с формой"
             />
           </Reveal>
         </div>
         <Reveal>
-          <form onSubmit={submit} noValidate className="blueprint rounded-[1.75rem] border border-[#16150F]/15 bg-[#F4F4F2] p-5 md:p-7">
+          <form onSubmit={submit} noValidate className="editorial-inquiry__form">
             <div className="grid gap-4">
               <div>
                 <label htmlFor="lead-name" className="mb-1.5 block text-xs font-bold uppercase tracking-[0.2em] text-[#16150F]/50">Ваше имя *</label>
-                <input id="lead-name" type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Иван" className={inputCls(errors.name)} disabled={sending} />
-                {errors.name && <p className="mt-1.5 text-xs text-[#F44B43]">{errors.name}</p>}
+                <input id="lead-name" type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Иван" className={inputCls(errors.name)} aria-invalid={Boolean(errors.name)} aria-describedby={errors.name ? 'lead-name-error' : undefined} required />
+                {errors.name && <p id="lead-name-error" className="mt-1.5 text-xs text-[#F44B43]" role="alert">{errors.name}</p>}
               </div>
               <div>
                 <label htmlFor="lead-phone" className="mb-1.5 block text-xs font-bold uppercase tracking-[0.2em] text-[#16150F]/50">Телефон *</label>
-                <input id="lead-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+7 (___) ___-__-__" className={inputCls(errors.phone)} disabled={sending} />
-                {errors.phone && <p className="mt-1.5 text-xs text-[#F44B43]">{errors.phone}</p>}
+                <input id="lead-phone" type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+7 (___) ___-__-__" className={inputCls(errors.phone)} aria-invalid={Boolean(errors.phone)} aria-describedby={errors.phone ? 'lead-phone-error' : undefined} required />
+                {errors.phone && <p id="lead-phone-error" className="mt-1.5 text-xs text-[#F44B43]" role="alert">{errors.phone}</p>}
               </div>
               {!compact && (
                 <div>
                   <label htmlFor="lead-msg" className="mb-1.5 block text-xs font-bold uppercase tracking-[0.2em] text-[#16150F]/50">О задаче</label>
-                  <textarea id="lead-msg" value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Например: нужна световая вывеска 3×1 м" rows={3} className={`${inputCls()} resize-y rounded-3xl`} disabled={sending} />
+                  <textarea id="lead-msg" value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Например: нужна световая вывеска 3×1 м" rows={3} className={`${inputCls()} resize-y rounded-3xl`} />
                 </div>
               )}
               <button
                 type="submit"
-                disabled={sending || done}
-                className="group inline-flex cursor-pointer items-center justify-center gap-3 rounded-full bg-[#16150F] px-7 py-3.5 text-sm font-bold uppercase tracking-wider text-white transition-all duration-300 hover:bg-[#1813F1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1813F1] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+                disabled={editing}
+                aria-describedby="lead-email-instructions"
+                className="inline-flex cursor-pointer items-center justify-center gap-3 rounded-full bg-[#16150F] px-5 py-3.5 text-sm font-bold text-white transition-colors hover:bg-[#1813F1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1813F1] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : done ? <Check className="h-4 w-4" /> : <Send className="h-4 w-4" />}
-                {sending ? 'Отправляем…' : done ? 'Отправлено!' : t('form.button')}
-                {!sending && !done && <span className="h-2 w-2 rounded-full bg-[#F44B43] transition-transform duration-300 group-hover:scale-125" />}
+                <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
+                Открыть черновик письма
               </button>
-              <p className="text-xs leading-relaxed text-[#16150F]/40">Нажимая кнопку, вы соглашаетесь на обработку персональных данных.</p>
+              <p id="lead-email-instructions" className="text-xs leading-relaxed text-[#50544f]">
+                Проверьте и отправьте письмо в почтовом приложении. Если оно не открылось, напишите нам на{' '}
+                <a className="break-all underline" href={emailHref}>{email}</a>.
+              </p>
             </div>
           </form>
         </Reveal>

@@ -1,123 +1,184 @@
+import { Fragment, useEffect, useRef } from 'react'
+import { gsap } from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { ArrowDownLeft, ArrowUpRight } from 'lucide-react'
 import { Link } from 'react-router'
-import { ArrowRight } from 'lucide-react'
+import { EditableBlock, LeadForm, PageHeader } from '@/components/site/ui'
 import { DIRECTIONS, PROJECTS } from '@/data/content'
-import { EditableBlock, EditableImage, LeadForm, PageHeader, Reveal } from '@/components/site/ui'
 import { useContent } from '@/lib/content'
 
+gsap.registerPlugin(ScrollTrigger)
+
+const contact = { to: '/contacts', label: 'Обсудить проект' }
+
+const process = [
+  { title: 'Обсуждаем задачу', text: 'Уточняем, где будет использоваться реклама, что необходимо изготовить и какие требования есть к месту размещения.' },
+  { title: 'Готовим решение', text: 'Разрабатываем макет, выбираем материалы и определяем, как изготовить и установить конструкцию.' },
+  { title: 'Изготавливаем и монтируем', text: 'Выпускаем продукцию на своём производстве. Для проектов с монтажом подключаем штатную бригаду.' },
+]
+
 export default function Directions() {
+  const { editing, t } = useContent()
+  const catalog = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (editing || !catalog.current) return
+    const cards = [...catalog.current.querySelectorAll('.editorial-service')]
+    const media = gsap.matchMedia()
+
+    media.add('(prefers-reduced-motion: no-preference)', () => {
+      cards.forEach((card, index) => {
+        gsap.from(card, {
+          y: 30,
+          scale: 0.975,
+          opacity: 0.2,
+          duration: 0.75,
+          delay: (index % 2) * 0.07,
+          ease: 'power3.out',
+          clearProps: 'opacity,transform',
+          scrollTrigger: { trigger: card, start: 'top 94%', once: true },
+        })
+      })
+    })
+
+    return () => media.revert()
+  }, [editing])
+
   return (
     <div>
       <PageHeader
-        kicker="Услуги"
         title="Направления"
-        text="Десять направлений — одна команда. Дизайн, производство и монтаж под ключ для любого сегмента рынка."
+        text="Проектируем, производим и монтируем рекламу. Оформляем предприятия, магазины и городские пространства, брендируем транспорт и размещаем рекламу."
+        media={{ src: '/projects/krasnaya/1.jpg' }}
+        action={contact}
       />
-      <EditableBlock bid="pg-directions" noPad sizeControl={false} className="mx-auto w-full max-w-[1400px] px-5 pb-20 md:px-8 md:pb-28">
-        <div>
-          {DIRECTIONS.map((d, i) => (
-            <Reveal key={d.slug} delay={0.02 * i}>
-              <Link
-                to={`/directions/${d.slug}`}
-                className="group flex items-center gap-5 border-b border-[#16150F]/15 py-6 transition-colors first:border-t hover:bg-[#16150F]/[0.03] md:gap-8 md:py-8"
-              >
-                <span className="font-display w-10 shrink-0 text-sm font-bold text-[#F44B43]">{String(i + 1).padStart(2, '0')}</span>
-                <div className="min-w-0">
-                  <h2 className="font-display text-lg font-extrabold leading-tight tracking-tight text-[#16150F] transition-colors group-hover:text-[#1813F1] md:text-2xl">
-                    {d.menu}
-                  </h2>
-                  <p className="mt-1.5 hidden max-w-xl text-sm text-[#6B675C] md:block">{d.short}</p>
+      <EditableBlock bid="pg-directions" noPad sizeControl={false} defaultAnim="none" className="editorial-wrap editorial-section">
+        <h2 className="editorial-title editorial-title--center">Что мы делаем</h2>
+        <div className="editorial-bento" ref={catalog}>
+          {DIRECTIONS.map((direction) => (
+            <Link key={direction.slug} className="editorial-service" to={`/directions/${direction.slug}`}>
+              <div className="editorial-service__caption">
+                <div>
+                  <h3>{direction.menu}</h3>
+                  <p>{direction.short}</p>
                 </div>
-                <ArrowRight className="ml-auto h-5 w-5 shrink-0 text-[#16150F]/35 transition-all duration-300 group-hover:translate-x-1 group-hover:text-[#1813F1]" />
-              </Link>
-            </Reveal>
+                <span className="editorial-arrow"><ArrowUpRight aria-hidden="true" /></span>
+              </div>
+              <div className="editorial-service__image">
+                <img data-photo-cursor src={t(`dir.${direction.slug}.image`) || direction.image} alt="" loading="lazy" decoding="async" />
+              </div>
+            </Link>
           ))}
         </div>
       </EditableBlock>
-      <div className="border-t border-[#E4E4E0]">
-        <LeadForm compact />
-      </div>
+      <LeadForm compact />
     </div>
   )
 }
 
 export function DirectionDetail({ slug }: { slug: string }) {
-  const { editing } = useContent()
-  const d = DIRECTIONS.find((x) => x.slug === slug)
-  if (!d) return null
-  const projects = PROJECTS.filter((p) => d.projectSlugs.includes(p.slug))
+  const { editing, t } = useContent()
+  const caseStack = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (editing || !caseStack.current) return
+    const cards = [...caseStack.current.querySelectorAll<HTMLElement>('.editorial-case')]
+    const markers = [...caseStack.current.querySelectorAll('.editorial-cases__marker')]
+    if (cards.length < 2) return
+
+    const media = gsap.matchMedia()
+    media.add('(min-width: 900px) and (min-height: 760px) and (prefers-reduced-motion: no-preference)', () => {
+      cards.slice(0, -1).forEach((card, index) => {
+        gsap.to(card, {
+          scale: 0.94,
+          opacity: 0.62,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: markers[index + 1],
+            start: 'top 78%',
+            end: () => `top ${getComputedStyle(card).top}`,
+            scrub: true,
+          },
+        })
+      })
+    })
+
+    return () => media.revert()
+  }, [editing, slug])
+
+  const direction = DIRECTIONS.find((item) => item.slug === slug)
+  if (!direction) {
+    return <PageHeader title="Направление не найдено" action={{ to: '/directions', label: 'Все направления' }} />
+  }
+
+  const path = `dir.${direction.slug}.image`
+  const projects = PROJECTS.map((project, index) => ({ project, index }))
+    .filter(({ project }) => direction.projectSlugs.includes(project.slug))
 
   return (
     <div>
-      {/* хиро-фото */}
-      <header className="relative overflow-hidden bg-[#16150F] pt-16">
-        <div className="relative h-[52vh] min-h-[320px] md:h-[64vh]">
-          <EditableImage path={`dir.${d.slug}.image`} src={d.image} alt={d.title} className="absolute inset-0" imgClassName="opacity-90" />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#16150F] via-transparent to-transparent" />
-          <div className="absolute inset-x-0 bottom-0 mx-auto w-full max-w-6xl px-5 pb-10 md:px-8">
-            <Reveal>
-              <p className="mb-3 flex items-center gap-3 text-xs font-bold tracking-[0.3em] text-white/70">
-                <Link to="/directions" className="transition-colors hover:text-white">Направления</Link>
-                <span className="text-white/40">/</span>
-              </p>
-            </Reveal>
-            <Reveal>
-              <h1 className="font-display max-w-3xl text-[clamp(1.8rem,5vw,3.6rem)] font-extrabold leading-[1.02] tracking-tight text-white">
-                {d.title}
-              </h1>
-            </Reveal>
-          </div>
-        </div>
-      </header>
+      <PageHeader
+        back={{ to: '/directions', label: 'Все направления' }}
+        title={direction.title}
+        text={direction.short}
+        media={{ src: t(path) || direction.image, path }}
+        action={contact}
+      />
 
-      <EditableBlock bid={`pg-dir-${slug}`} noPad sizeControl={false} className="mx-auto w-full max-w-6xl px-5 py-16 md:px-8">
-        <div className="grid gap-12 md:grid-cols-[1.4fr_1fr]">
-          <Reveal>
-            <p className="whitespace-pre-wrap text-base leading-[1.8] text-[#6B675C] md:text-[17px]">{d.text}</p>
-          </Reveal>
-          <Reveal>
-            <div className="rounded-2xl border border-[#E4E4E0] bg-[#F4F4F2] p-6">
-              <h2 className="text-xs font-bold tracking-[0.25em] text-[#16150F]/50">Что делаем</h2>
-              <ul className="mt-4 grid gap-3">
-                {d.points.map((p, i) => (
-                  <li key={i} className="flex items-start gap-3 text-sm font-semibold text-[#16150F]">
-                    <span className="mt-1.5 h-2 w-2 shrink-0 rotate-45 bg-[#1813F1]" />
-                    {p}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </Reveal>
+      <EditableBlock bid={`pg-dir-${slug}`} noPad sizeControl={false} className="editorial-wrap editorial-section">
+        <h2 className="editorial-title editorial-title--center">Что мы делаем</h2>
+        <div className="editorial-offer">
+          <div className="editorial-offer__intro"><p>{direction.text}</p></div>
+          <ul className="editorial-offer__items">
+            {direction.points.map((point) => <li key={point}>{point}</li>)}
+          </ul>
         </div>
       </EditableBlock>
 
       {projects.length > 0 && (
-        <EditableBlock bid={`pg-dir-${slug}-projects`} noPad sizeControl={false} className="mx-auto w-full max-w-6xl px-5 pb-16 md:px-8">
-          <Reveal>
-            <h2 className="font-display text-[clamp(1.4rem,3vw,2.2rem)] font-extrabold tracking-tight text-[#16150F]">
-              Проекты по направлению
-            </h2>
-          </Reveal>
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {projects.map((p) => (
-              <Reveal key={p.slug}>
-                <Link to={`/projects/${p.slug}`} className="group block overflow-hidden rounded-2xl border border-[#E4E4E0]">
-                  <div className="relative aspect-[4/3] overflow-hidden">
-                    <img src={p.cover} alt={p.title} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.05]" loading="lazy" />
-                  </div>
-                  <div className="p-4">
-                    <h3 className="text-sm font-bold text-[#16150F] transition-colors group-hover:text-[#1813F1]">{p.title}</h3>
-                  </div>
-                </Link>
-              </Reveal>
-            ))}
+        <EditableBlock bid={`pg-dir-${slug}-projects`} noPad sizeControl={false} defaultAnim="none" className="editorial-dark editorial-section">
+          <div className="editorial-wrap">
+            <h2 className="editorial-title">Избранные проекты</h2>
+            <div className="editorial-cases" ref={caseStack} data-stack={!editing && projects.length > 1}>
+              {projects.map(({ project, index }, row) => (
+                <Fragment key={project.slug}>
+                  <span className="editorial-cases__marker" style={{ gridRow: row + 1 }} aria-hidden="true" />
+                  <Link to={`/projects/${project.slug}`} className="editorial-case" style={{ gridRow: row + 1 }}>
+                    <div className="editorial-case__caption">
+                      <div>
+                        <p className="editorial-case__client">{t(`projects.items.${index}.client`) || project.client}</p>
+                        <h3>{t(`projects.items.${index}.title`) || project.title}</h3>
+                        <p>{t(`projects.items.${index}.text`) || project.text}</p>
+                      </div>
+                      <span className="editorial-arrow"><ArrowUpRight aria-hidden="true" /></span>
+                    </div>
+                    <div className="editorial-case__image">
+                      <img data-photo-cursor src={t(`projects.items.${index}.cover`) || project.cover} alt="" loading="lazy" decoding="async" />
+                    </div>
+                  </Link>
+                </Fragment>
+              ))}
+            </div>
           </div>
         </EditableBlock>
       )}
 
-      <div className="border-t border-[#E4E4E0]">
-        <LeadForm compact />
-      </div>
-      {editing && null}
+      <LeadForm />
+
+      <section className="editorial-wrap editorial-section editorial-process">
+        <h2 className="editorial-title">Как мы работаем</h2>
+        <ol>
+          {process.map(({ title, text }) => (
+            <li key={title}>
+              <h3>{title}</h3>
+              <p>{text}</p>
+            </li>
+          ))}
+        </ol>
+        <Link className="editorial-button editorial-button--outline" to="/directions">
+          <ArrowDownLeft aria-hidden="true" /> Все направления
+        </Link>
+      </section>
     </div>
   )
 }

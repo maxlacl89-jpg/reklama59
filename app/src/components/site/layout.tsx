@@ -1,46 +1,44 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, NavLink, useLocation, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowLeft, ArrowUpRight, Download, Menu, PenLine, RotateCcw, Upload, X } from 'lucide-react'
+import { ArrowLeft, Download, Menu, PenLine, RotateCcw, Upload, X } from 'lucide-react'
+import { Root as DialogRoot, Trigger as DialogTrigger } from '@radix-ui/react-dialog'
 import { DIRECTIONS } from '@/data/content'
 import { useContent } from '@/lib/content'
-import { Brackets, Corners } from './ui'
+import { Brackets } from './ui'
+import { InteriorHeader } from './InteriorHeader'
+import { HomeNavigation } from './HomeNavigation'
 
 /* ===================== МЕНЮ ===================== */
 
 const MENU = [
-  { label: 'Компания', to: '/company', index: '01' },
-  { label: 'Направления', to: '/directions', index: '02' },
-  { label: 'Продукция', to: '/production', index: '03' },
-  { label: 'Проекты', to: '/projects', index: '04' },
-  { label: 'Карьера', to: '/career', index: '05' },
-  { label: 'Статьи', to: '/articles', index: '06' },
-  { label: 'Контакты', to: '/contacts', index: '07' },
+  { label: 'Компания', to: '/company' },
+  { label: 'Направления', to: '/directions' },
+  { label: 'Продукция', to: '/production' },
+  { label: 'Проекты', to: '/projects' },
+  { label: 'Карьера', to: '/career' },
+  { label: 'Статьи', to: '/articles' },
+  { label: 'Контакты', to: '/contacts' },
 ]
-
-function goTo(to: string) {
-  const [path, hash] = to.split('#')
-  if (window.location.pathname === path && hash) {
-    document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth' })
-  } else {
-    window.location.href = to
-  }
-}
 
 /* ===================== ШАПКА ===================== */
 
 export function Header() {
+  const { pathname } = useLocation()
+
+  return pathname === '/' ? <HomeHeader /> : <InteriorHeader key={pathname} items={MENU} />
+}
+
+function HomeHeader() {
   const { editing, setEditing } = useContent()
-  const [mobileOpen, setMobileOpen] = useState(false)
   const location = useLocation()
   const navigate = useNavigate()
   const [canBack, setCanBack] = useState(false)
 
-  useEffect(() => setMobileOpen(false), [location.pathname])
   useEffect(() => setCanBack(window.history.length > 1 && window.location.pathname !== '/'), [location.pathname])
 
   return (
-    <>
+    <DialogRoot>
       <header className={`fixed inset-x-0 top-0 z-50 border-b border-[#16150F]/10 bg-white/85 backdrop-blur-md ${location.pathname === '/' ? 'site-header--home' : ''}`}>
         <div className="mx-auto flex h-16 w-full max-w-[1400px] items-center justify-between gap-4 px-5 md:h-[72px] md:px-8">
           <Link to="/" className="site-logo flex shrink-0 items-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1813F1]/50" aria-label="На главную">
@@ -74,134 +72,20 @@ export function Header() {
               {editing ? <X className="h-3.5 w-3.5" /> : <PenLine className="h-3.5 w-3.5" />}
               <span className="hidden sm:inline">{editing ? 'Готово' : 'Править'}</span>
             </button>
-            <button
-              onClick={() => setMobileOpen(true)}
-              aria-label="Открыть меню"
-              className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[#16150F]/25 text-[#16150F] transition-colors hover:bg-[#16150F] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1813F1]/60"
-            >
-              <Menu className="h-4 w-4" />
-            </button>
+            <DialogTrigger asChild>
+              <button
+                aria-label="Открыть меню"
+                className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[#16150F]/25 text-[#16150F] transition-colors hover:bg-[#16150F] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1813F1]/60"
+              >
+                <Menu className="h-4 w-4" />
+              </button>
+            </DialogTrigger>
           </div>
         </div>
       </header>
 
-      {/* полноэкранное меню */}
-      <AnimatePresence>
-        {mobileOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: -24 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -24 }}
-            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-            className="blueprint fixed inset-0 z-[70] flex flex-col overflow-hidden bg-white"
-          >
-            <div className="flex h-16 items-center justify-between px-5 md:h-[72px] md:px-8">
-              <Link to="/" onClick={() => setMobileOpen(false)} className="flex items-center">
-                <img src="/brand/logo-full.png" alt="Реклама59" className="h-6 w-auto md:h-7" draggable={false} />
-              </Link>
-              <button
-                onClick={() => setMobileOpen(false)}
-                aria-label="Закрыть меню"
-                className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[#16150F]/25 text-[#16150F] transition-colors hover:bg-[#16150F] hover:text-white"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="mx-auto grid w-full max-w-[1400px] flex-1 gap-10 overflow-y-auto px-5 pb-10 pt-6 md:grid-cols-[1.3fr_1fr] md:px-8 lg:grid-cols-[1.5fr_1fr_1fr]">
-              {/* основные разделы */}
-              <nav>
-                {MENU.map((item, i) => (
-                  <motion.div
-                    key={item.to}
-                    initial={{ opacity: 0, y: 18 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.06 * i, duration: 0.35 }}
-                  >
-                    <NavLink
-                      to={item.to}
-                      className={({ isActive }) =>
-                        `group flex items-baseline gap-4 border-b border-[#16150F]/10 py-3.5 transition-colors ${
-                          isActive ? 'text-[#1813F1]' : 'text-[#16150F] hover:text-[#1813F1]'
-                        }`
-                      }
-                    >
-                      <span className="font-display text-sm font-bold text-[#1813F1]">{item.index}/</span>
-                      <span className="font-display text-[clamp(1.5rem,3.4vw,2.6rem)] font-extrabold leading-none tracking-tight">
-                        {item.label}
-                      </span>
-                      <ArrowUpRight className="ml-auto h-5 w-5 shrink-0 self-center opacity-0 transition-opacity group-hover:opacity-100" />
-                    </NavLink>
-                  </motion.div>
-                ))}
-                <motion.div
-                  initial={{ opacity: 0, y: 18 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.45, duration: 0.35 }}
-                >
-                  <NavLink
-                    to="/excursions"
-                    className="group flex items-baseline gap-4 py-3.5 text-[#16150F] transition-colors hover:text-[#1813F1]"
-                  >
-                    <span className="font-display text-sm font-bold text-[#1813F1]">08/</span>
-                    <span className="font-display text-[clamp(1.5rem,3.4vw,2.6rem)] font-extrabold leading-none tracking-tight">
-                      Бизнес-экскурсии
-                    </span>
-                    <ArrowUpRight className="ml-auto h-5 w-5 shrink-0 self-center opacity-0 transition-opacity group-hover:opacity-100" />
-                  </NavLink>
-                </motion.div>
-              </nav>
-
-              {/* направления */}
-              <motion.div
-                initial={{ opacity: 0, y: 18 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.2, duration: 0.35 }}
-                className="hidden md:block"
-              >
-                <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#16150F]/45">Направления</p>
-                <div className="mt-4 grid gap-2.5">
-                  {DIRECTIONS.map((d) => (
-                    <button
-                      key={d.slug}
-                      onClick={() => goTo(`/directions/${d.slug}`)}
-                      className="cursor-pointer text-left text-sm font-semibold text-[#16150F]/70 transition-colors hover:text-[#1813F1]"
-                    >
-                      {d.menu}
-                    </button>
-                  ))}
-                </div>
-              </motion.div>
-
-              {/* контакты */}
-              <motion.div
-                initial={{ opacity: 0, y: 18 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.3, duration: 0.35 }}
-              >
-                <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#16150F]/45">Контакты</p>
-                <div className="mt-4 grid gap-3 text-sm font-semibold text-[#16150F]/80">
-                  <a href="tel:+73422148200" className="transition-colors hover:text-[#1813F1]">+7 (342) 214-82-00</a>
-                  <a href="mailto:zakaz@rpkreklama59.ru" className="break-all transition-colors hover:text-[#1813F1]">zakaz@rpkreklama59.ru</a>
-                  <span className="text-[#16150F]/60">614010, г. Пермь, ул. Маршрутная, д. 15</span>
-                  <span className="text-[#16150F]/60">Пн–Пт с 9:00 до 18:00</span>
-                </div>
-                <Corners className="mt-8 hidden h-20 w-20 text-[#16150F]/30 lg:block" />
-              </motion.div>
-            </div>
-
-            <div className="border-t border-[#16150F]/10">
-              <div className="mx-auto flex w-full max-w-[1400px] flex-wrap items-center justify-between gap-3 px-5 py-4 text-xs text-[#16150F]/45 md:px-8">
-                <span>© {new Date().getFullYear()} Реклама59 · Рекламно-производственная компания</span>
-                <span className="flex items-center gap-2">
-                  <Brackets className="h-4 w-4" /> Пермь, 16 лет на рынке
-                </span>
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </>
+      <HomeNavigation items={MENU} />
+    </DialogRoot>
   )
 }
 

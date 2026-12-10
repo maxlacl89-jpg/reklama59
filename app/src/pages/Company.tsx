@@ -7,10 +7,10 @@ import { LeadForm, PageHeader, Reveal, Star, EditableBlock } from '@/components/
 
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
-    <EditableBlock id={id} bid={`pg-company-${id}`} noPad sizeControl={false} className="scroll-mt-24 border-t border-[#E4E4E0] py-16 first:border-t-0 md:py-20">
-      <div className="mx-auto w-full max-w-6xl px-5 md:px-8">
+    <EditableBlock id={id} bid={`pg-company-${id}`} noPad sizeControl={false} className="editorial-body__section scroll-mt-24 border-t border-[#E4E4E0]">
+      <div className="editorial-wrap">
         <Reveal>
-          <h2 className="font-display text-[clamp(1.5rem,3.6vw,2.6rem)] font-extrabold leading-none tracking-tight text-[#16150F]">
+          <h2 className="editorial-body__heading">
             {title}
           </h2>
         </Reveal>
@@ -29,8 +29,13 @@ export default function Company() {
   const vacancies = get('company.vacancies') as { title: string; text: string }[]
 
   return (
-    <div>
-      <PageHeader kicker="Компания" title={t('company.heading')} />
+    <div className="editorial-body">
+      <PageHeader
+        title={t('company.heading')}
+        text="Рекламно-производственная компания из Перми. Разрабатываем дизайн, выпускаем конструкции на своём производстве и монтируем их."
+        media={{ src: '/projects/sibur/2.jpg' }}
+        action={{ to: '/projects', label: 'Посмотреть работы' }}
+      />
 
       {/* О компании */}
       <Section id="about" title="Кто мы">
@@ -41,7 +46,7 @@ export default function Company() {
             onChange={(v) => set('company.about', v)}
             editing={editing}
             multiline
-            className="max-w-[70ch] whitespace-pre-wrap text-base leading-[1.8] text-[#6B675C] md:text-[17px]"
+            className="editorial-copy max-w-[65ch] whitespace-pre-wrap"
           />
         </Reveal>
         <Reveal>
@@ -51,10 +56,10 @@ export default function Company() {
               ['Штатные монтажные бригады', 'Высотные работы, согласования'],
               ['Дизайн-студия', 'От макета до фирменного стиля'],
             ].map(([ti, tx]) => (
-              <div key={ti} className="rounded-2xl border border-[#E4E4E0] bg-[#F4F4F2] p-5">
+              <div key={ti} className="editorial-body__panel p-6 md:p-8">
                 <Star className="h-5 w-5 text-[#F44B43]" />
-                <h3 className="mt-3 text-sm font-bold tracking-wide text-[#16150F]">{ti}</h3>
-                <p className="mt-1 text-sm text-[#6B675C]">{tx}</p>
+                <h3 className="mt-5 text-2xl font-semibold leading-tight tracking-tight">{ti}</h3>
+                <p className="mt-2 text-base text-[#50544f]">{tx}</p>
               </div>
             ))}
           </div>

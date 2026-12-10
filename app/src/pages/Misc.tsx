@@ -3,7 +3,7 @@ import { ArrowRight, Clock, Mail, MapPin, Phone } from 'lucide-react'
 import EditableText from '@/components/EditableText'
 import { useContent } from '@/lib/content'
 import type { Article } from '@/data/content'
-import { EditableBlock, EditableImage, LeadForm, PageHeader, Reveal, Star } from '@/components/site/ui'
+import { EditableBlock, LeadForm, PageHeader, Reveal } from '@/components/site/ui'
 
 /* ===================== ЭКСКУРСИИ ===================== */
 
@@ -12,35 +12,28 @@ export function Excursions() {
   const points = get('excursions.points') as string[]
 
   return (
-    <div>
-      <PageHeader kicker="Проекты" title={t('excursions.heading')} text={t('excursions.intro')} />
-      <EditableBlock bid="pg-excursions" noPad sizeControl={false} className="mx-auto w-full max-w-6xl px-5 pb-16 md:px-8">
-        <Reveal>
-          <EditableImage
-            path="excursions.image"
-            src={t('excursions.image')}
-            alt="Бизнес-экскурсия по производству"
-            className="aspect-[16/8] rounded-3xl border border-[#E4E4E0] md:aspect-[16/6]"
-          />
-        </Reveal>
-        <div className="mt-12 grid gap-10 md:grid-cols-[1.3fr_1fr]">
-          <Reveal>
-            <h2 className="font-display text-[clamp(1.3rem,2.6vw,2rem)] font-extrabold tracking-tight text-[#16150F]">
-              Что вас ждёт
-            </h2>
+    <div className="editorial-body">
+      <PageHeader
+        title={t('excursions.heading')}
+        text={t('excursions.intro')}
+        media={{ src: t('excursions.image'), path: 'excursions.image' }}
+        action={{ to: '/contacts', label: 'Записаться' }}
+      />
+      <EditableBlock bid="pg-excursions" noPad sizeControl={false} className="editorial-wrap editorial-section">
+        <h2 className="editorial-title editorial-title--center">Что вас ждёт</h2>
+        <div className="grid gap-8 md:grid-cols-[1.3fr_1fr]">
+          <div>
             <ul className="mt-6 grid gap-4">
               {points.map((p, i) => (
-                <li key={i} className="flex items-start gap-4 rounded-2xl border border-[#E4E4E0] bg-[#F4F4F2] px-5 py-4">
-                  <Star className="mt-0.5 h-4 w-4 shrink-0 text-[#F44B43]" />
-                  <EditableText as="span" value={p} onChange={(v) => set(`excursions.points.${i}`, v)} editing={editing} multiline className="text-sm font-semibold leading-relaxed text-[#16150F]" />
+                <li key={i} className="editorial-body__panel px-5 py-5 md:px-7">
+                  <EditableText as="span" value={p} onChange={(v) => set(`excursions.points.${i}`, v)} editing={editing} multiline className="text-lg font-semibold leading-tight tracking-tight" />
                 </li>
               ))}
             </ul>
-          </Reveal>
+          </div>
           <Reveal>
-            <div className="rounded-2xl bg-[#16150F] p-7 text-white">
-              <Clock className="h-6 w-6 text-[#F44B43]" />
-              <h3 className="font-display mt-4 text-lg font-extrabold">Как попасть</h3>
+            <div className="rounded-3xl bg-[#111311] p-8 text-white">
+              <h3 className="text-3xl font-semibold tracking-tight">Как попасть</h3>
               <EditableText
                 as="p"
                 value={t('excursions.note')}
@@ -70,25 +63,16 @@ export function Career() {
   const items = get('career.items') as { title: string; text: string }[]
 
   return (
-    <div>
-      <PageHeader kicker="Команда" title={t('career.heading')} text={t('career.intro')} />
-      <EditableBlock bid="pg-career" noPad sizeControl={false} className="mx-auto w-full max-w-6xl px-5 pb-16 md:px-8">
-        <div className="grid gap-3">
+    <div className="editorial-body">
+      <PageHeader title={t('career.heading')} text={t('career.intro')} />
+      <EditableBlock bid="pg-career" noPad sizeControl={false} className="editorial-wrap pb-20 md:pb-32">
+        <div className="grid gap-4 md:grid-cols-2">
           {items.map((v, i) => (
             <Reveal key={i}>
-              <div className="relative flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#E4E4E0] bg-white px-5 py-6 transition-colors hover:border-[#1813F1]/50 md:px-8">
+              <div className="editorial-body__panel relative flex h-full flex-col items-start justify-between gap-6 px-6 py-7 md:px-9 md:py-10">
                 <div className="min-w-0">
-                  <div className="flex items-center gap-3">
-                    <span
-                      aria-hidden="true"
-                      className="font-display text-xl font-extrabold"
-                      style={{ WebkitTextStroke: '1.5px #1813F1', color: 'transparent' }}
-                    >
-                      {String(i + 1).padStart(2, '0')}
-                    </span>
-                    <EditableText as="h2" value={v.title} onChange={(val) => set(`career.items.${i}.title`, val)} editing={editing} className="text-lg font-bold text-[#16150F] md:text-xl" />
-                  </div>
-                  <EditableText as="p" value={v.text} onChange={(val) => set(`career.items.${i}.text`, val)} editing={editing} multiline className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-[#6B675C]" />
+                  <EditableText as="h2" value={v.title} onChange={(val) => set(`career.items.${i}.title`, val)} editing={editing} className="text-2xl font-semibold leading-tight tracking-tight md:text-3xl" />
+                  <EditableText as="p" value={v.text} onChange={(val) => set(`career.items.${i}.text`, val)} editing={editing} multiline className="mt-3 whitespace-pre-wrap text-base leading-relaxed text-[#50544f]" />
                 </div>
                 <Link to="/contacts" className="shrink-0 rounded-full bg-[#16150F] px-5 py-3 text-xs font-bold tracking-wider text-white transition-colors hover:bg-[#1813F1]">
                   Откликнуться
@@ -120,21 +104,21 @@ export function Articles() {
   const items = get('articles.items') as Article[]
 
   return (
-    <div>
-      <PageHeader kicker="Блог" title={t('articles.heading')} text={t('articles.intro')} />
-      <EditableBlock bid="pg-articles" noPad sizeControl={false} className="mx-auto w-full max-w-6xl px-5 pb-20 md:px-8">
+    <div className="editorial-body">
+      <PageHeader title={t('articles.heading')} text={t('articles.intro')} />
+      <EditableBlock bid="pg-articles" noPad sizeControl={false} className="editorial-wrap pb-20 md:pb-32">
         <div className="grid gap-4 md:grid-cols-2">
           {items.map((a, i) => (
             <Reveal key={i}>
-              <article className="relative flex h-full flex-col rounded-2xl border border-[#E4E4E0] bg-white p-6 transition-colors hover:border-[#1813F1]/50 md:p-8">
+              <article className="editorial-body__panel relative flex h-full flex-col p-6 md:p-9">
                 <div className="flex items-center gap-3 text-xs font-bold tracking-[0.2em]">
                   <span className="rounded-full bg-[#1813F1]/10 px-3 py-1 text-[#1813F1]">
                     <EditableText as="span" value={a.tag} onChange={(v) => set(`articles.items.${i}.tag`, v)} editing={editing} />
                   </span>
                   <EditableText as="span" value={a.date} onChange={(v) => set(`articles.items.${i}.date`, v)} editing={editing} className="text-[#16150F]/40" />
                 </div>
-                <EditableText as="h2" value={a.title} onChange={(v) => set(`articles.items.${i}.title`, v)} editing={editing} multiline className="font-display mt-4 text-lg font-extrabold leading-snug text-[#16150F] md:text-xl" />
-                <EditableText as="p" value={a.text} onChange={(v) => set(`articles.items.${i}.text`, v)} editing={editing} multiline className="mt-3 flex-1 whitespace-pre-wrap text-sm leading-relaxed text-[#6B675C]" />
+                <EditableText as="h2" value={a.title} onChange={(v) => set(`articles.items.${i}.title`, v)} editing={editing} multiline className="mt-6 text-2xl font-semibold leading-tight tracking-tight md:text-3xl" />
+                <EditableText as="p" value={a.text} onChange={(v) => set(`articles.items.${i}.text`, v)} editing={editing} multiline className="mt-3 flex-1 whitespace-pre-wrap text-base leading-relaxed text-[#50544f]" />
                 {editing && (
                   <button onClick={() => removeAt('articles.items', i)} className="absolute right-3 top-3 cursor-pointer text-xs font-bold text-[#F44B43] hover:underline">Удалить</button>
                 )}
@@ -164,13 +148,13 @@ export function Contacts() {
   ] as const
 
   return (
-    <div>
-      <PageHeader kicker="Свяжемся" title="Контакты" text={t('contacts.note')} />
-      <EditableBlock bid="pg-contacts" noPad sizeControl={false} className="mx-auto w-full max-w-6xl px-5 pb-16 md:px-8">
-        <div className="grid gap-3 sm:grid-cols-2">
+    <div className="editorial-body">
+      <PageHeader title="Контакты" text={t('contacts.note')} />
+      <EditableBlock bid="pg-contacts" noPad sizeControl={false} className="editorial-wrap pb-20 md:pb-32">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {rows.map(({ icon: Icon, label, value, href }, i) => (
             <Reveal key={i}>
-              <div className="flex min-w-0 items-center gap-4 rounded-2xl border border-[#E4E4E0] bg-white px-5 py-5 transition-colors hover:border-[#1813F1]/50">
+              <div className="editorial-body__panel flex h-full min-w-0 items-center gap-4 px-5 py-6 md:gap-6 md:px-8 md:py-9">
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#1813F1]/10 text-[#1813F1]">
                   <Icon className="h-5 w-5" strokeWidth={1.75} />
                 </span>
@@ -182,7 +166,7 @@ export function Contacts() {
                     value={value}
                     onChange={(v) => set(`contacts.${['phone', 'email', 'address', 'hours'][i]}`, v)}
                     editing={editing}
-                    className="block break-words text-base font-semibold text-[#16150F]"
+                    className="mt-1 block break-words text-lg font-semibold tracking-tight md:text-2xl"
                   />
                 </div>
               </div>
