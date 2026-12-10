@@ -1,3 +1,6 @@
+import { textField, contentField } from '@/components/site/InlineField'
+import { SitePhoto } from '@/components/site/SitePhoto'
+import { useSiteValue } from '@/lib/site-fields'
 import { ArrowUpRight } from 'lucide-react'
 import { Link } from 'react-router'
 import EditableText from '@/components/EditableText'
@@ -10,7 +13,7 @@ export default function Projects() {
 
   return (
     <div>
-      <PageHeader title="Проекты" text="Вывески, навигация, оформление пространств и брендирование транспорта. Посмотрите, как выглядят готовые работы." />
+      <PageHeader title={textField('site.projects.heading')} text={textField('site.projects.intro')} />
       <EditableBlock bid="pg-projects" noPad sizeControl={false} className="editorial-wrap pb-20 md:pb-32">
         <div className="editorial-project-grid">
           {PROJECTS.map((project, index) => {
@@ -24,8 +27,8 @@ export default function Projects() {
                 />
                 <div className="editorial-project-card__caption">
                   <div>
-                    <EditableText as="p" value={t(`${path}.category`) || project.category} onChange={(value) => set(`${path}.category`, value)} editing={editing} />
-                    <EditableText as="h2" value={t(`${path}.title`) || project.title} onChange={(value) => set(`${path}.title`, value)} editing={editing} />
+                    <EditableText path={`${path}.category`} as="p" value={t(`${path}.category`) || project.category} onChange={(value) => set(`${path}.category`, value)} editing={editing} />
+                    <EditableText path={`${path}.title`} as="h2" value={t(`${path}.title`) || project.title} onChange={(value) => set(`${path}.title`, value)} editing={editing} />
                   </div>
                   {!editing && <span className="editorial-arrow"><ArrowUpRight aria-hidden="true" /></span>}
                 </div>
@@ -43,11 +46,12 @@ export default function Projects() {
 }
 
 export function ProjectDetail({ slug }: { slug: string }) {
+  const field = useSiteValue()
   const { t, set, editing } = useContent()
   const index = PROJECTS.findIndex((project) => project.slug === slug)
   const project = PROJECTS[index]
   if (!project) {
-    return <PageHeader title="Проект не найден" action={{ to: '/projects', label: 'Все проекты' }} />
+    return <PageHeader title={textField('site.projects.missing')} action={{ to: '/projects', label: textField('site.projects.back') }} />
   }
 
   const path = `projects.items.${index}`
@@ -58,34 +62,34 @@ export function ProjectDetail({ slug }: { slug: string }) {
   return (
     <div>
       <PageHeader
-        back={{ to: '/projects', label: 'Все проекты' }}
-        title={<EditableText value={title} onChange={(value) => set(`${path}.title`, value)} editing={editing} />}
+        back={{ to: '/projects', label: textField('site.projects.back') }}
+        title={<EditableText path={`${path}.title`} value={title} onChange={(value) => set(`${path}.title`, value)} editing={editing} />}
         media={{ src: cover, path: `${path}.cover` }}
       />
 
       <EditableBlock bid={`pg-project-${slug}`} noPad sizeControl={false} className="editorial-wrap editorial-section">
         <div className="editorial-inquiry__layout">
           <div>
-            <h2 className="editorial-title mb-5">О проекте</h2>
-            <EditableText as="p" value={t(`${path}.text`) || project.text} onChange={(value) => set(`${path}.text`, value)} editing={editing} multiline className="editorial-copy whitespace-pre-wrap" />
+            <h2 className="editorial-title mb-5">{textField('site.projects.about')}</h2>
+            <EditableText path={`${path}.text`} as="p" value={t(`${path}.text`) || project.text} onChange={(value) => set(`${path}.text`, value)} editing={editing} multiline className="editorial-copy whitespace-pre-wrap" />
           </div>
           <dl className="grid gap-5 border-y border-[#d6d8d4] py-6">
             <div>
-              <dt className="text-sm text-[#50544f]">Заказчик</dt>
+              <dt className="text-sm text-[#50544f]">{textField('site.projects.clientLabel')}</dt>
               <dd className="mt-1 text-xl font-semibold">
-                <EditableText value={t(`${path}.client`) || project.client} onChange={(value) => set(`${path}.client`, value)} editing={editing} />
+                <EditableText path={`${path}.client`} value={t(`${path}.client`) || project.client} onChange={(value) => set(`${path}.client`, value)} editing={editing} />
               </dd>
             </div>
             <div>
-              <dt className="text-sm text-[#50544f]">Направление</dt>
+              <dt className="text-sm text-[#50544f]">{textField('site.projects.directionLabel')}</dt>
               <dd className="mt-1 text-xl font-semibold">
-                <EditableText value={t(`${path}.category`) || project.category} onChange={(value) => set(`${path}.category`, value)} editing={editing} />
+                <EditableText path={`${path}.category`} value={t(`${path}.category`) || project.category} onChange={(value) => set(`${path}.category`, value)} editing={editing} />
               </dd>
             </div>
             <div>
-              <dt className="sr-only">Виды работ</dt>
+              <dt className="sr-only">{textField('site.projects.workLabel')}</dt>
               <dd className="flex flex-wrap gap-2">
-                {project.tags.map((tag) => <span className="rounded-full bg-[#f1f2f6] px-3 py-1 text-sm" key={tag}>{tag}</span>)}
+                {project.tags.map((tag, i) => <span className="rounded-full bg-[#f1f2f6] px-3 py-1 text-sm" key={i}>{textField(`site.project.${slug}.tags.${i}`, tag)}</span>)}
               </dd>
             </div>
           </dl>
@@ -93,14 +97,14 @@ export function ProjectDetail({ slug }: { slug: string }) {
 
         <div className="editorial-gallery">
           {project.images.map((image, imageIndex) => (
-            <img key={image} data-photo-cursor src={image} alt={`${title} — фото ${imageIndex + 1}`} loading="lazy" decoding="async" />
+            <SitePhoto key={image} data-photo-cursor src={field(`site.project.${slug}.images.${imageIndex}`, image)} alt={`${title} — фото ${imageIndex + 1}`} loading="lazy" decoding="async" />
           ))}
         </div>
 
         <Link to={`/projects/${next.slug}`} className="editorial-next">
           <span>
-            <small>Следующий проект</small>
-            <strong>{t(`projects.items.${(index + 1) % PROJECTS.length}.title`) || next.title}</strong>
+            <small>{textField('site.projects.next')}</small>
+            <strong>{contentField(`projects.items.${(index + 1) % PROJECTS.length}.title`, next.title)}</strong>
           </span>
           <span className="editorial-arrow"><ArrowUpRight aria-hidden="true" /></span>
         </Link>

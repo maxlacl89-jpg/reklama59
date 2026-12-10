@@ -1,0 +1,51 @@
+/* Staff login and controls live outside the site's animated sections. */
+.cms-login{min-height:100svh;display:grid;place-items:center;padding:20px;background:#f5f5f2;color:#151518}
+.cms-login-card{width:min(100%,420px);border:1px solid #deded9;border-radius:20px;background:white;padding:clamp(22px,4vw,40px)}
+.cms-login h1,.inline-dialog h2{margin:12px 0 18px;font-size:clamp(23px,3vw,34px);line-height:1.15;font-weight:750}
+.cms-wordmark{font-weight:800;letter-spacing:-.04em}
+.cms-login form,.cms-login label,.inline-dialog label{display:grid;gap:6px;margin-block:12px;min-width:0}
+.cms-login input,.inline-dialog :is(input:not([type=range]),textarea,select){width:100%;border:1px solid #b4b4ba;border-radius:8px;padding:8px 10px;background:white;color:#151518}
+.cms-login button,.inline-tools button,.inline-dialog button{cursor:pointer;border:1px solid #bebec4;border-radius:20px;padding:7px 12px;font-weight:650;line-height:1.3}
+.cms-primary,.inline-tools .primary{background:#211bd4;color:white}
+.inline-tools{position:fixed;z-index:110;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:6px;width:max-content;max-width:calc(100% - 16px);padding:7px;border:1px solid #d5d5db;border-radius:22px;background:#fff;color:#16161a;box-shadow:0 4px 24px #1515252b;font:600 13px/1.3 Manrope,Arial,sans-serif}
+.inline-state{padding:0 5px;max-width:260px;overflow-wrap:anywhere}
+.inline-tools button:disabled,.inline-dialog button:disabled{opacity:.42;cursor:default}
+.inline-tools [role=alert],.inline-dialog [role=alert],.cms-login [role=alert]{color:#a11623}
+.inline-dialog{position:fixed;inset:auto 16px 70px auto;margin:0;width:min(380px,calc(100vw - 32px));max-height:75svh;overflow:auto;background:white;color:#151518;border:1px solid #ddd;border-radius:18px;padding:18px;box-shadow:0 10px 40px #15152530}
+.inline-dialog::backdrop{background:#14152628}.inline-dialog h2{max-width:87%;font-size:20px;overflow-wrap:anywhere}.inline-close{float:right}
+.inline-thumb{width:100%;height:130px;object-fit:cover;border-radius:10px;background:#eee}.inline-dialog:not(.preview)>button:not(.inline-close){margin:4px 2px}
+.inline-dialog.preview{inset:2svh 2vw auto;width:96vw;height:94svh;max-height:94svh}.inline-frame{margin-top:8px;height:calc(100% - 44px);overflow:auto}.inline-frame iframe{max-width:none;height:100%;display:block;margin:auto;background:white}
+[data-site-editing] [data-edit-text],[data-site-editing] [data-edit-photo]{pointer-events:auto!important;cursor:text!important}
+[data-site-editing] [data-edit-photo]{cursor:pointer!important}
+[data-edit-text]{white-space:pre-wrap;overflow-wrap:anywhere}
+[data-edit-text]:empty::after{content:'…';opacity:.65}
+[data-edit-text]:hover,[data-edit-text]:focus,[data-edit-photo]:hover,[data-edit-photo]:focus-visible{outline:2px dashed #6660fc;outline-offset:1px}
+[data-edit-text]:focus{outline-style:solid;text-transform:none}
+[data-site-editing] .editorial-hero__media::after{pointer-events:none}
+[data-site-editing] .projects-scene{height:auto}
+[data-site-editing] .projects-track{display:block;width:100%;height:auto;transform:none!important}
+[data-site-editing] .project-panel{height:auto;min-height:80svh}
+[data-site-editing] .marquee-track{animation:none}
+body:has(.inline-tools){padding-bottom:84px}
+.inline-actions { display: flex; align-items: center; gap: 6px; }
+.inline-tools .inline-exit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  border-color: transparent;
+  white-space: nowrap;
+}
+.inline-exit:hover, .inline-exit:focus-visible { background: #f0effb; color: #211bd4; }
+@media (max-width: 680px) {
+  .inline-tools { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 6px; border-radius: 14px; }
+  .inline-state { max-width: none; }
+  .inline-actions { grid-column: 1 / -1; grid-row: 2; justify-content: center; flex-wrap: wrap; gap: 3px; }
+  .inline-tools button { padding: 6px 8px; font-size: 12px; }
+  .inline-tools .inline-exit { grid-column: 2; grid-row: 1; min-height: 44px; }
+  .inline-dialog { bottom: 102px; }
+  body:has(.inline-tools) { padding-bottom: 112px; }
+}
+
+[data-site-editing] .marquee-track,[data-site-editing] .marquee-track>div{max-width:100%;flex-wrap:wrap;white-space:normal}

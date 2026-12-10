@@ -1,10 +1,14 @@
+import { useInlineEditing } from './InlineField'
+import { textField, contentField } from '@/components/site/InlineField'
+import { SitePhoto } from '@/components/site/SitePhoto'
+import { useSiteValue } from '@/lib/site-fields'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { motion } from 'framer-motion'
 import { Link } from 'react-router'
 import { ArrowDown, ArrowRight, ArrowUp, ArrowUpRight, ImagePlus, Mail } from 'lucide-react'
 import { toast } from 'sonner'
-import EditableText from '@/components/EditableText'
+import { useSiteSnapshot, textAt } from '@/lib/site-cms'
 import { DEFAULT_CONTENT } from '@/data/content'
 import { useContent } from '@/lib/content'
 import './EditorialPages.css'
@@ -25,7 +29,8 @@ export const C = {
 
 /* ---------- фирменный знак (крыло логотипа) ---------- */
 export function Brackets({ className = '', strokeWidth: _strokeWidth }: { className?: string; strokeWidth?: number }) {
-  return <img src="/brand/logo-wing.png" alt="" aria-hidden="true" className={className} draggable={false} />
+  const field = useSiteValue()
+  return <SitePhoto src={field('site.shared.emblem')} alt="" aria-hidden="true" className={className} draggable={false} />
 }
 
 /* ---------- уголки-скобки ⌐ ¬ (как у референса) ---------- */
@@ -67,15 +72,16 @@ export function Reveal({ children, className = '', delay = 0 }: { children: Reac
 
 /* ---------- бегущая строка слов ---------- */
 export function Marquee({ words, dark = false }: { words: string[]; dark?: boolean }) {
-  const row = [...words, ...words]
+  const { active } = useInlineEditing()
+  const row = active ? words : [...words, ...words]
   return (
-    <div className={`overflow-hidden py-4 ${dark ? 'bg-[#16150F]' : 'bg-[#1813F1]'}`} aria-hidden="true">
+    <div className={`overflow-hidden py-4 ${dark ? 'bg-[#16150F]' : 'bg-[#1813F1]'}`} aria-hidden={active ? undefined : true}>
       <div className="marquee-track flex w-max items-center gap-8 whitespace-nowrap">
-        {[0, 1].map((half) => (
+        {(active ? [0] : [0, 1]).map((half) => (
           <div key={half} className="flex items-center gap-8">
             {row.map((w, i) => (
               <span key={`${half}-${i}`} className="flex items-center gap-8">
-                <span className="font-display text-sm font-bold uppercase tracking-[0.25em] text-white">{w}</span>
+                <span className="font-display text-sm font-bold uppercase tracking-[0.25em] text-white">{contentField(`home.partners.${i % words.length}`, w)}</span>
                 <Star className="h-3.5 w-3.5 text-[#F44B43]" />
               </span>
             ))}
@@ -156,7 +162,7 @@ export function EditableImage({
       tabIndex={editing ? 0 : undefined}
       onKeyDown={editing ? (e) => e.key === 'Enter' && inputRef.current?.click() : undefined}
     >
-      <img data-photo-cursor src={src} alt={alt} className={`h-full w-full object-cover ${imgClassName}`} loading="lazy" />
+      <SitePhoto data-photo-cursor src={src} alt={alt} className={`h-full w-full object-cover ${imgClassName}`} loading="lazy" />
       {editing && (
         <span className="absolute inset-0 flex items-center justify-center gap-2 bg-black/35 text-xs font-bold uppercase tracking-widest text-white opacity-0 transition-opacity hover:opacity-100">
           <ImagePlus className="h-5 w-5" /> Заменить фото
@@ -180,8 +186,8 @@ export function PageHeader({ kicker, title, text, media, back, action }: {
   kicker?: string
   title: ReactNode
   text?: ReactNode
-  media?: { src: string; path?: string; alt?: string; position?: string }
-  back?: { to: string; label: string }
+  media?: { fieldKey?: string; src: string; path?: string; alt?: string; position?: string }
+  back?: { to: string; label: ReactNode }
   action?: { to: string; label: ReactNode; editing?: boolean }
 }) {
   return (
@@ -191,7 +197,7 @@ export function PageHeader({ kicker, title, text, media, back, action }: {
           {media.path ? (
             <EditableImage path={media.path} src={media.src} className="h-full" />
           ) : (
-            <img data-photo-cursor src={media.src} alt={media.alt ?? ''} style={{ objectPosition: media.position }} fetchPriority="high" />
+            <SitePhoto fieldKey={media.fieldKey} data-photo-cursor src={media.src} alt={media.alt ?? ''} style={{ objectPosition: media.position }} fetchPriority="high" />
           )}
         </div>
       )}
@@ -211,14 +217,12 @@ export function PageHeader({ kicker, title, text, media, back, action }: {
 }
 
 /* ---------- секция-CTA с формой заявки ---------- */
-export function LeadForm({ compact = false, copy, editingCopy = false, copyValue = (_field, fallback) => fallback }: {
-  compact?: boolean
-  copy?: (field: string, fallback: string) => ReactNode
-  editingCopy?: boolean
-  copyValue?: (field: string, fallback: string) => string
-}) {
-  const { t, set, editing } = useContent()
-  const label = copy ?? ((_field: string, fallback: string) => fallback)
+export function LeadForm({ compact = false }: { compact?: boolean }) {
+  const field = useSiteValue()
+  const { t, editing } = useContent()
+  const { content } = useSiteSnapshot()
+  const copyValue = (field: string, fallback: string) => textAt(content, `form.${field}`, fallback)
+  const label = (name: string, fallback: string) => textField('form.' + name, fallback)
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [message, setMessage] = useState('')
@@ -228,7 +232,7 @@ export function LeadForm({ compact = false, copy, editingCopy = false, copyValue
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (editing || editingCopy) return
+    if (editing) return
     const errs: { name?: string; phone?: string } = {}
     if (name.trim().length < 2) errs.name = copyValue('nameError', 'Укажите имя')
     if (!/^\+?[\d\s()-]+$/.test(phone.trim()) || phone.replace(/\D/g, '').length < 7) errs.phone = copyValue('phoneError', 'Укажите корректный телефон')
@@ -251,26 +255,10 @@ export function LeadForm({ compact = false, copy, editingCopy = false, copyValue
       <div className="editorial-wrap editorial-inquiry__layout">
         <div>
           <Reveal>
-            {copy ? <h2 className="editorial-title">{label('heading', t('form.heading'))}</h2> : <EditableText
-              as="h2"
-              value={t('form.heading')}
-              onChange={(v) => set('form.heading', v)}
-              editing={editing}
-              className="editorial-title"
-              placeholder="Заголовок формы"
-            />}
+            <h2 className="editorial-title">{label('heading', t('form.heading'))}</h2>
+            <p className="editorial-copy mt-5 whitespace-pre-wrap">{label('note', t('form.note'))}</p>
           </Reveal>
-          <Reveal>
-            {copy ? <p className="editorial-copy mt-5 whitespace-pre-wrap">{label('note', t('form.note'))}</p> : <EditableText
-              as="p"
-              value={t('form.note')}
-              onChange={(v) => set('form.note', v)}
-              editing={editing}
-              multiline
-              className="editorial-copy mt-5 whitespace-pre-wrap"
-              placeholder="Текст рядом с формой"
-            />}
-          </Reveal>
+
         </div>
         <Reveal>
           <form onSubmit={submit} noValidate className="editorial-inquiry__form">
@@ -287,23 +275,19 @@ export function LeadForm({ compact = false, copy, editingCopy = false, copyValue
               </div>
               {!compact && (
                 <div>
-                  <label htmlFor="lead-msg" className="mb-1.5 block text-xs font-bold uppercase tracking-[0.2em] text-[#16150F]/50">О задаче</label>
-                  <textarea id="lead-msg" value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Например: нужна световая вывеска 3×1 м" rows={3} className={`${inputCls()} resize-y rounded-3xl`} />
+                  <label htmlFor="lead-msg" className="mb-1.5 block text-xs font-bold uppercase tracking-[0.2em] text-[#16150F]/50">{textField('site.form.message')}</label>
+                  <textarea id="lead-msg" value={message} onChange={(e) => setMessage(e.target.value)} placeholder={field('site.form.messagePlaceholder')} rows={3} className={`${inputCls()} resize-y rounded-3xl`} />
                 </div>
               )}
-              {editingCopy ? (
-                <div className="rounded-full bg-[#16150F] px-5 py-3.5 text-center text-sm font-bold text-white">
-                  {label('submit', 'Открыть черновик письма')}
-                </div>
-              ) : <button
+              <button
                 type="submit"
-                disabled={editing || editingCopy}
+                disabled={editing}
                 aria-describedby="lead-email-instructions"
                 className="inline-flex cursor-pointer items-center justify-center gap-3 rounded-full bg-[#16150F] px-5 py-3.5 text-sm font-bold text-white transition-colors hover:bg-[#1813F1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1813F1] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
                 {label('submit', 'Открыть черновик письма')}
-              </button>}
+              </button>
               <p id="lead-email-instructions" className="text-xs leading-relaxed text-[#50544f]">
                 {label('instructions', 'Проверьте и отправьте письмо в почтовом приложении. Если оно не открылось, напишите нам на')}{' '}
                 <a className="break-all underline" href={emailHref}>{email}</a>.

@@ -1,4 +1,7 @@
-import { useDirectionsPublished, safeLink, textAt, photoAt } from '@/lib/directions-cms'
+import { textField, contentField, useInlineEditing } from '@/components/site/InlineField'
+import { SitePhoto } from '@/components/site/SitePhoto'
+import { useSiteValue } from '@/lib/site-fields'
+import { useSiteSnapshot, safeLink, textAt, photoAt } from '@/lib/site-cms'
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { Link } from 'react-router'
@@ -22,21 +25,12 @@ type HeroTile = {
   muted?: boolean
 }
 
-const HERO_TILES: readonly HeroTile[] = [
-  { path: 'home.heroImg1', src: '/projects/may9/1.jpg', alt: 'Арт-объект ко Дню Победы', active: true },
-  { src: '/projects/permperiod/1.jpg', alt: 'Брендирование городского пространства' },
-  { path: 'home.heroImg2', src: '/projects/ohara/1.jpg', alt: 'Оформление ресторана Охара', muted: true },
-  { path: 'home.heroImg3', src: '/projects/blogers/1.jpg', alt: 'Фестиваль Блогеры России', muted: true },
-  { src: '/projects/sibur/1.jpg', alt: 'Стела СИБУР' },
-  { src: '/projects/krasnaya/1.jpg', alt: 'Проект Красная машина' },
-  { src: '/projects/domschastya/1.jpg', alt: 'Оформление жилого комплекса' },
-] as const
-
 function getHeroTitleLines(text: string): string[] {
   const sourceLines = text.split('.').map((line) => line.trim()).filter(Boolean)
   const words = sourceLines.join(' ').split(/\s+/).filter(Boolean)
   if (words.length === 0) return ['']
 
+  if (words.length > 40) return [words.join(' ')]
   const totalLength = words.join(' ').length
   const automaticCount = totalLength > 70 ? 4 : totalLength > 42 ? 3 : totalLength > 18 ? 2 : 1
   const lineCount = Math.min(words.length, 4, Math.max(sourceLines.length, automaticCount))
@@ -71,7 +65,18 @@ function getHeroTitleLines(text: string): string[] {
 }
 
 export default function Home() {
+  const field = useSiteValue()
+  const HERO_TILES: readonly HeroTile[] = [
+    { path: 'home.heroImg1', src: '/projects/may9/1.jpg', alt: field('site.home.victoryAlt'), active: true },
+    { src: field('site.home.cityPhoto'), alt: field('site.home.cityAlt') },
+    { path: 'home.heroImg2', src: '/projects/ohara/1.jpg', alt: field('site.home.restaurantAlt'), muted: true },
+    { path: 'home.heroImg3', src: '/projects/blogers/1.jpg', alt: field('site.home.festivalAlt'), muted: true },
+    { src: field('site.home.stelePhoto'), alt: field('site.home.steleAlt') },
+    { src: field('site.home.arenaPhoto'), alt: field('site.home.arenaAlt') },
+    { src: field('site.home.housingPhoto'), alt: field('site.home.housingAlt') },
+  ] as const
   const { t, set, editing, get } = useContent()
+  const inline = useInlineEditing()
   const rootRef = useRef<HTMLDivElement>(null)
   const heroRef = useRef<HTMLElement>(null)
   const projectsRef = useRef<HTMLElement>(null)
@@ -95,12 +100,25 @@ export default function Home() {
     '--hero-font-size': `${Math.min(desktopBaseSize, 100 / longestLine)}vw`,
     '--hero-font-size-mobile': `${Math.min(mobileBaseSize, 150 / longestLine)}vw`,
   } as CSSProperties
-  const { content: directions, urls } = useDirectionsPublished()
+  const { content: directions, urls } = useSiteSnapshot()
   const direction = DIRECTIONS[activeDirection] ?? DIRECTIONS[0]!
   const directionPhoto = photoAt(directions, `card.${direction.slug}.photo`)
 
+  const [projectFlow, setProjectFlow] = useState(false)
   useLayoutEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const captions = projectsRef.current?.querySelectorAll<HTMLElement>('.project-copy')
+    if (!captions) return
+    const measure = () => setProjectFlow(window.innerWidth >= 768 &&
+      [...captions].some(el => el.scrollHeight > window.innerHeight - 235))
+    const observer = new ResizeObserver(measure)
+    captions.forEach(el => observer.observe(el))
+    window.addEventListener('resize', measure)
+    measure()
+    return () => { observer.disconnect(); window.removeEventListener('resize', measure) }
+  }, [featured.length, directions])
+
+  useLayoutEffect(() => {
+    if (inline.active || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
     const header = document.querySelector('.site-header--home')
     const setHeaderDark = (dark: boolean) => header?.classList.toggle('is-dark', dark)
@@ -108,7 +126,7 @@ export default function Home() {
     const context = gsap.context(() => {
       const setupHero = (mobile: boolean) => {
         const hero = heroRef.current
-        if (!hero) return
+        if (!hero || hero.classList.contains('hero-scene--long')) return
         const tiles = gsap.utils.toArray<HTMLElement>('.hero-tile', hero)
         const active = hero.querySelector<HTMLElement>('.hero-tile--active')
         const stackWidth = () => mobile ? window.innerWidth * 0.8 : Math.min(window.innerWidth * 0.36, 520)
@@ -168,7 +186,7 @@ export default function Home() {
         const section = projectsRef.current
         const track = trackRef.current
         if (!section || !track || featured.length < 2) return
-        const distance = () => window.innerWidth * (featured.length - 1)
+        const distance = () => Math.max(0, track.scrollWidth - section.clientWidth)
         const timeline = gsap.timeline({
           scrollTrigger: {
             trigger: section,
@@ -187,7 +205,7 @@ export default function Home() {
 
       media.add('(min-width: 768px)', () => {
         setupHero(false)
-        setupProjects()
+        if (!projectFlow) setupProjects()
       })
       media.add('(max-width: 767px)', () => setupHero(true))
 
@@ -242,19 +260,17 @@ export default function Home() {
       context.revert()
       header?.classList.remove('is-dark')
     }
-  }, [featured.length, editing, heroTitle])
+  }, [featured.length, editing, heroTitle, directions, projectFlow, inline.active])
 
   return (
     <div ref={rootRef} className="home-page">
-      <section ref={heroRef} className="hero-scene" aria-label="Реклама59 — дизайн, производство и монтаж">
-        <div className="hero-meta hero-meta--left">
-          Дизайн<br />Производство<br />Монтаж
-        </div>
-        <div className="hero-meta hero-meta--right">Начать проект <ArrowUpRight /></div>
+      <section ref={heroRef} className={`hero-scene${heroTitle.length > 110 ? ' hero-scene--long' : ''}`} aria-label={field('site.home.heroLabel')}>
+        <div className="hero-meta hero-meta--left">{textField('site.home.design')}<br />{textField('site.home.production')}<br />{textField('site.home.installation')}</div>
+        <div className="hero-meta hero-meta--right">{textField('site.home.startProject')}{' '}<ArrowUpRight /></div>
 
         <h1 className="hero-copy" style={heroTypeStyle}>
-          {editing ? (
-            <EditableText
+          {editing || inline.active ? (
+            <EditableText path={'home.title'}
               as="span"
               value={heroTitle}
               onChange={(value) => set('home.title', value)}
@@ -278,49 +294,47 @@ export default function Home() {
               {tile.path ? (
                 <EditableImage path={tile.path} src={t(tile.path)} alt={tile.alt} className="h-full w-full" />
               ) : (
-                <img data-photo-cursor src={tile.src} alt={tile.alt} className="h-full w-full object-cover" />
+                <SitePhoto data-photo-cursor src={tile.src} alt={tile.alt} className="h-full w-full object-cover" />
               )}
-              {index === 0 && <span className="hero-tile__tag">Реальный объект / Пермь</span>}
+              {index === 0 && <span className="hero-tile__tag">{textField('site.home.locationTag')}</span>}
               {index === 2 && (
-                <span className="hero-tile__tags"><i>Печать</i><i>Дизайн</i><i>Монтаж</i></span>
+                <span className="hero-tile__tags"><i>{textField('site.home.print')}</i><i>{textField('site.home.design')}</i><i>{textField('site.home.installation')}</i></span>
               )}
             </div>
           ))}
         </div>
 
-        <div className="hero-bottom hero-bottom--left">58.96° N<br />56.31° E</div>
-        <div className="hero-bottom hero-bottom--center">16 лет в производстве<br />2010 — 2026</div>
-        <div className="hero-bottom hero-bottom--right hero-scroll-note">Скролл<br />[ 00:00:00:01 ]</div>
+        <div className="hero-bottom hero-bottom--left">{textField('site.home.latitude')}<br />{textField('site.home.longitude')}</div>
+        <div className="hero-bottom hero-bottom--center">{textField('site.home.experience')}<br />{textField('site.home.years')}</div>
+        <div className="hero-bottom hero-bottom--right hero-scroll-note">{textField('site.home.scroll')}<br />{textField('site.home.timecode')}</div>
         <ArrowDown className="hero-arrow" strokeWidth={1.4} />
       </section>
 
       <section className="about-scene">
-        <div className="scene-kicker" data-reveal>01/ О компании</div>
-        <p className="about-statement" data-reveal>
-          Не просто макет в презентации. Проектируем, производим и устанавливаем рекламу в реальном пространстве.
-        </p>
+        <div className="scene-kicker" data-reveal>{textField('site.home.aboutKicker')}</div>
+        <p className="about-statement" data-reveal>{textField('site.home.statement')}</p>
         <div className="about-description" data-reveal>
-          <EditableText
+          <EditableText path={'home.subtitle'}
             as="p"
             value={t('home.subtitle')}
             onChange={(value) => set('home.subtitle', value)}
             editing={editing}
             multiline
           />
-          <Link to="/company" className="text-link">О компании <ArrowUpRight /></Link>
+          <Link to="/company" className="text-link">{textField('site.home.aboutLink')}{' '}<ArrowUpRight /></Link>
         </div>
         <div className="stats-row" data-reveal>
           {stats.map((stat, index) => (
             <div key={index} className="stat-cell">
-              <strong><EditableText as="span" value={stat.value} onChange={(value) => set(`home.stats.${index}.value`, value)} editing={editing} /></strong>
-              <EditableText as="span" value={stat.label} onChange={(value) => set(`home.stats.${index}.label`, value)} editing={editing} multiline />
+              <strong><EditableText path={`home.stats.${index}.value`} as="span" value={stat.value} onChange={(value) => set(`home.stats.${index}.value`, value)} editing={editing} /></strong>
+              <EditableText path={`home.stats.${index}.label`} as="span" value={stat.label} onChange={(value) => set(`home.stats.${index}.label`, value)} editing={editing} multiline />
             </div>
           ))}
         </div>
       </section>
 
       <section className="directions-scene">
-        <div className="scene-kicker" data-reveal>02/ Направления</div>
+        <div className="scene-kicker" data-reveal>{textField('site.home.directionsKicker')}</div>
         <div className="directions-layout">
           <div className="directions-list">
             {DIRECTIONS.map((item, index) => (
@@ -332,24 +346,24 @@ export default function Home() {
                 onFocus={() => setActiveDirection(index)}
                 data-reveal
               >
-                <span>{textAt(directions, `card.${item.slug}.title`, item.menu)}<sup>{String(index + 1).padStart(2, '0')}</sup></span>
+                <span>{textField(`card.${item.slug}.title`, item.menu)}<sup>{String(index + 1).padStart(2, '0')}</sup></span>
                 <ArrowUpRight />
               </Link>
             ))}
             <div className="direction-row-end" data-reveal aria-hidden="true" />
           </div>
-          <div className="direction-preview" aria-hidden="true">
-            <img key={direction.slug} data-photo-cursor src={(directionPhoto?.object && urls[directionPhoto.object]) || direction.image} alt={directionPhoto?.alt ?? ''}
+          <div className="direction-preview" aria-hidden={inline.active ? undefined : true}>
+            <SitePhoto fieldKey={`card.${direction.slug}.photo`} key={direction.slug} data-photo-cursor src={(directionPhoto?.object && urls[directionPhoto.object]) || direction.image} alt={directionPhoto?.alt ?? ''}
               style={{ objectPosition: directionPhoto ? `${directionPhoto.x}% ${directionPhoto.y}%` : undefined }} />
             <span>{String(activeDirection + 1).padStart(2, '0')} / {String(DIRECTIONS.length).padStart(2, '0')}</span>
           </div>
         </div>
       </section>
 
-      <section ref={projectsRef} className="projects-scene">
+      <section ref={projectsRef} className={projectFlow ? 'projects-scene projects-scene--flow' : 'projects-scene'}>
         <div className="projects-head">
-          <span>03/ Выбранные проекты</span>
-          <Link to="/projects">Все проекты <ArrowUpRight /></Link>
+          <span>{textField('site.home.projectsKicker')}</span>
+          <Link to="/projects">{textField('site.home.allProjects')}{' '}<ArrowUpRight /></Link>
         </div>
         <div ref={trackRef} className="projects-track">
           {featured.map((project, index) => {
@@ -358,27 +372,27 @@ export default function Home() {
               <article key={project.slug} className="project-panel">
                 <div className="project-copy">
                   <span className="project-index">{String(index + 1).padStart(2, '0')} / {String(featured.length).padStart(2, '0')}</span>
-                  <EditableText
+                  <EditableText path={`projects.items.${projectIndex}.category`}
                     as="p"
                     value={t(`projects.items.${projectIndex}.category`) || project.category}
                     onChange={(value) => set(`projects.items.${projectIndex}.category`, value)}
                     editing={editing}
                     className="project-category"
                   />
-                  <EditableText
+                  <EditableText path={`projects.items.${projectIndex}.title`}
                     as="h2"
                     value={t(`projects.items.${projectIndex}.title`) || project.title}
                     onChange={(value) => set(`projects.items.${projectIndex}.title`, value)}
                     editing={editing}
                   />
-                  <EditableText
+                  <EditableText path={`projects.items.${projectIndex}.client`}
                     as="p"
                     value={t(`projects.items.${projectIndex}.client`) || project.client}
                     onChange={(value) => set(`projects.items.${projectIndex}.client`, value)}
                     editing={editing}
                     className="project-client"
                   />
-                  <Link to={`/projects/${project.slug}`} className="project-link">Смотреть проект <ArrowUpRight /></Link>
+                  <Link to={`/projects/${project.slug}`} className="project-link">{textField('site.home.projectLink')}{' '}<ArrowUpRight /></Link>
                 </div>
                 <Link to={`/projects/${project.slug}`} className="project-visual" tabIndex={editing ? -1 : undefined} onClick={(event) => editing && event.preventDefault()}>
                   <EditableImage
@@ -398,14 +412,14 @@ export default function Home() {
 
       <section className="team-scene">
         <div className="team-copy" data-reveal>
-          <div className="scene-kicker">04/ Команда</div>
-          <h2>Свои люди.<br />Своё производство.<br />Одна ответственность.</h2>
-          <p>Дизайнеры, печатники, инженеры и монтажные бригады работают в одном процессе. Поэтому не теряем смысл между идеей и готовым объектом.</p>
-          <Link to="/production" className="text-link">Производство <ArrowUpRight /></Link>
+          <div className="scene-kicker">{textField('site.home.teamKicker')}</div>
+          <h2>{textField('site.home.teamLine1')}<br />{textField('site.home.teamLine2')}<br />{textField('site.home.teamLine3')}</h2>
+          <p>{textField('site.home.teamIntro')}</p>
+          <Link to="/production" className="text-link">{textField('site.home.production')}{' '}<ArrowUpRight /></Link>
         </div>
-        <div className="team-photos" aria-hidden="true">
-          {['/projects/goodlife/2.jpg', '/projects/sibur/2.jpg', '/projects/domschastya/2.jpg'].map((image, index) => (
-            <img key={image} data-photo-cursor src={image} alt="" data-team-photo className={`team-photo team-photo--${index + 1}`} loading="lazy" />
+        <div className="team-photos" aria-hidden={inline.active ? undefined : true}>
+          {[field('site.home.teamPhoto1'), field('site.home.teamPhoto2'), field('site.home.teamPhoto3')].map((image, index) => (
+            <SitePhoto key={image} data-photo-cursor src={image} alt="" data-team-photo className={`team-photo team-photo--${index + 1}`} loading="lazy" />
           ))}
         </div>
       </section>
@@ -415,15 +429,15 @@ export default function Home() {
       </div>
 
       <section className="final-scene">
-        <div className="scene-kicker">05/ Новый проект</div>
+        <div className="scene-kicker">{textField('site.home.finalKicker')}</div>
         <div className="final-title">
-          <span className="final-line">Давайте</span>
-          <span className="final-line">сделаем</span>
-          <span className="final-line">вместе.</span>
+          <span className="final-line">{textField('site.home.finalLine1')}</span>
+          <span className="final-line">{textField('site.home.finalLine2')}</span>
+          <span className="final-line">{textField('site.home.finalLine3')}</span>
         </div>
-        <p>{marqueeWords.slice(0, 4).join(' · ')}</p>
+        <p>{marqueeWords.slice(0, 4).map((word,i) => <span key={i}>{i > 0 && ' · '}{contentField(`home.marquee.${i}`, word)}</span>)}</p>
         <Link to="/contacts" className="final-cta">
-          <EditableText as="span" value={t('home.cta')} onChange={(value) => set('home.cta', value)} editing={editing} />
+          <EditableText path={'home.cta'} as="span" value={t('home.cta')} onChange={(value) => set('home.cta', value)} editing={editing} />
           <ArrowUpRight />
         </Link>
       </section>

@@ -300,7 +300,7 @@
   font: inherit;
   line-height: inherit;
   letter-spacing: inherit;
-  white-space: nowrap;
+  white-space: normal;
 }
 
 .stat-cell > span {
@@ -755,3 +755,22 @@
   .final-line { will-change: auto; }
   .direction-preview img { animation: none; }
 }
+
+.home-page :is(.project-copy,.direction-row>span,.stat-cell,.team-copy,.final-line,.hero-meta,.hero-bottom){min-width:0;overflow-wrap:anywhere}
+.hero-scene--long{height:auto;min-height:100svh;display:grid;align-content:center;padding:155px 4vw}
+.hero-scene--long .hero-copy{position:relative;inset:auto;transform:none;width:100%;font-size:clamp(24px,5vw,68px)}
+.hero-scene--long .hero-copy__line{white-space:normal}
+.projects-scene--flow{height:auto}
+.projects-scene--flow .projects-track{display:block;width:100%;height:auto}
+.projects-scene--flow .project-panel{height:auto;min-height:100svh}
+.projects-scene--flow .projects-progress{display:none}
+@media(prefers-reduced-motion:reduce){
+  .projects-scene{height:auto}
+  .projects-track{display:block;width:100%;height:auto}
+  .project-panel{height:auto;min-height:80svh}
+  .projects-progress{display:none}
+}
+
+.hero-meta,.hero-bottom{max-width:31%;overflow-wrap:anywhere}
+.home-navigation__links a,.home-navigation__project-caption,.home-navigation__directions{overflow-wrap:anywhere}
+@media(min-width:768px){.hero-meta,.hero-bottom{max-width:28%}}

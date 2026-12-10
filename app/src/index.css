@@ -187,3 +187,6 @@
     transition: none;
   }
 }
+
+:where(main,footer,.editorial-wrap,.editorial-hero,.home-page){overflow-wrap:anywhere}
+.site-logo img,.interior-header__logo img,.home-navigation__top img{max-width:min(36vw,150px);max-height:38px;object-fit:contain}

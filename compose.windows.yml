@@ -12,7 +12,7 @@ services:
       - database:/var/lib/postgresql/data
       - ./local/init-db.sh:/docker-entrypoint-initdb.d/10-init.sh:ro
       - ./local/prepare.sh:/kit/prepare.sh:ro
-      - ./supabase/migrations/20261210000000_directions.sql:/kit/directions.sql:ro
+      - ./supabase/migrations:/kit/migrations:ro
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
       interval: 3s

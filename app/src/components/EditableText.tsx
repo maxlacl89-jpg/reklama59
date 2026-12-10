@@ -1,9 +1,12 @@
+import { InlineText, useInlineEditing } from '@/components/site/InlineField'
+import { contentKey } from '@/lib/site-fields'
 import { createElement, forwardRef, useEffect, useRef } from 'react'
 import type { CSSProperties, KeyboardEvent } from 'react'
 
 type Tag = 'h1' | 'h2' | 'h3' | 'p' | 'span' | 'div' | 'a' | 'blockquote'
 
 interface EditableTextProps {
+  path?: string
   value: string
   onChange: (value: string) => void
   editing: boolean
@@ -79,6 +82,7 @@ export default function EditableText({
   value,
   onChange,
   editing,
+  path,
   as = 'span',
   className,
   multiline = false,
@@ -88,6 +92,10 @@ export default function EditableText({
   href,
 }: EditableTextProps) {
   const ref = useRef<HTMLElement | null>(null)
+
+  const inline = useInlineEditing()
+  if (inline.active && path) return createElement(as, { className, style, href },
+    <InlineText fieldKey={contentKey(path)} fallback={value} />)
 
   return (
     <Inner

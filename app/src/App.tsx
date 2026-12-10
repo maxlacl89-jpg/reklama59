@@ -3,16 +3,20 @@ import { Route, Routes, useLocation, useParams } from 'react-router'
 import { AnimatePresence } from 'framer-motion'
 import Lenis from 'lenis'
 import { Toaster } from 'sonner'
-import { DirectionsPublished } from '@/lib/DirectionsPublished'
+import { SitePublished } from '@/lib/SitePublished'
 import { ContentProvider, useContent } from '@/lib/content'
 import { EditorBar, Footer, Header, PageShell, TransitionCurtain } from '@/components/site/layout'
 import { PhotoCursor } from '@/components/site/PhotoCursor'
+import { useSiteValue } from '@/lib/site-fields'
 import Home from '@/pages/Home'
 import Company from '@/pages/Company'
 import Directions, { DirectionDetail } from '@/pages/Directions'
 import Production from '@/pages/Production'
 import Projects, { ProjectDetail } from '@/pages/Projects'
 import { Articles, Career, Contacts, Excursions, NotFound } from '@/pages/Misc'
+
+import EditorSession from '@/pages/Admin'
+import { useInlineEditing } from '@/components/site/InlineField'
 
 function DirectionRoute() {
   const { slug } = useParams()
@@ -25,8 +29,12 @@ function ProjectRoute() {
 }
 
 function Shell() {
+  const field = useSiteValue()
   const location = useLocation()
+  const browserTitle = field('site.shared.browserTitle')
+  useEffect(() => { document.title = browserTitle }, [browserTitle])
   const { editing } = useContent()
+  const inline = useInlineEditing()
   const lenisRef = useRef<Lenis | null>(null)
 
   // плавный скролл
@@ -62,7 +70,7 @@ function Shell() {
 
   return (
     <div className={editing ? 'editing' : ''}>
-      {!editing && <PhotoCursor key={location.pathname} />}
+      {!editing && !inline.active && <PhotoCursor key={location.pathname} />}
       <Header />
       <TransitionCurtain />
       <AnimatePresence mode="wait">
@@ -92,11 +100,7 @@ function Shell() {
 }
 
 export default function App() {
-  return (
-    <ContentProvider>
-      <DirectionsPublished>
-        <Shell />
-      </DirectionsPublished>
-    </ContentProvider>
-  )
+  const site = <ContentProvider><Shell /></ContentProvider>
+  const preview = new URLSearchParams(useLocation().search).get('cms-preview') === 'draft'
+  return <SitePublished>{preview ? site : <EditorSession>{site}</EditorSession>}</SitePublished>
 }

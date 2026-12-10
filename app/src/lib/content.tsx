@@ -3,7 +3,8 @@ import type { ReactNode } from 'react'
 import { toast } from 'sonner'
 import { DEFAULT_CONTENT } from '@/data/content'
 import type { SiteContent } from '@/data/content'
-import { legacyEditor } from '@/lib/directions-cms'
+import { fieldValue, contentKey } from './site-fields'
+import { useSiteSnapshot, legacyEditor } from '@/lib/site-cms'
 
 const STORAGE_KEY = 'r59-content-v1'
 
@@ -112,7 +113,18 @@ export function resizeImage(file: File, maxSide = 1800): Promise<string> {
 }
 
 export function ContentProvider({ children }: { children: ReactNode }) {
-  const [content, setContent] = useState<SiteContent>(loadContent)
+  const [localContent, setContent] = useState<SiteContent>(loadContent)
+  const snapshot = useSiteSnapshot()
+  const content = useMemo(() => {
+    if (!snapshot.annotate && !Object.keys(snapshot.content).length) return localContent
+    function apply(value: unknown, path: string): unknown {
+      if (typeof value === 'string') return fieldValue(snapshot, contentKey(path), value)
+      if (Array.isArray(value)) return value.map((child, i) => apply(child, path + '.' + i))
+      if (isObj(value)) return Object.fromEntries(Object.entries(value).map(([k, child]) => [k, apply(child, path ? path + '.' + k : k)]))
+      return value
+    }
+    return apply(localContent, '') as SiteContent
+  }, [localContent, snapshot])
   const [editing, setEditing] = useState(false)
 
   useEffect(() => {

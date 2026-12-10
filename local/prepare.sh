@@ -18,8 +18,9 @@ select to_regclass('public.cms_directions') is null as install \gset
 grant usage on schema storage to anon, authenticated, service_role;
 grant select on storage.buckets to anon, authenticated, service_role;
 grant select, insert, update, delete on storage.objects to anon, authenticated, service_role;
-\i /kit/directions.sql
+\i /kit/migrations/20261210000000_directions.sql
 \endif
+\i /kit/migrations/20261210010000_site_content.sql
 notify pgrst, 'reload schema';
 SQL
 email='editor@example.test'

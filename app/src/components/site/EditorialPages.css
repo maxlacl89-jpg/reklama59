@@ -545,7 +545,8 @@ a.editorial-hero__kicker {
 
 .editorial-gallery img {
   width: 100%;
-  height: 100%;
+  height: auto;
+  aspect-ratio: auto 16 / 10;
   max-height: 74svh;
   border-radius: clamp(15px, 2vw, 28px);
   background: #f1f2f6;
@@ -729,3 +730,5 @@ a.editorial-hero__kicker {
     transition: none;
   }
 }
+
+.editorial-case__caption,.editorial-service__caption>div,.editorial-project-card__caption>div,.editorial-button{min-width:0;max-width:100%;overflow-wrap:anywhere}

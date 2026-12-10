@@ -11,5 +11,5 @@ export default mergeConfig(base, defineConfig({
     name: 'local-cms-configuration',
     transformIndexHtml: () => [{ tag: 'script', attrs: { src: '/runtime.js' }, injectTo: 'head-prepend' }],
   }],
-  build: { outDir: '../local/client', copyPublicDir: false },
+  build: { outDir: '../local/client', emptyOutDir: true, copyPublicDir: false },
 }))

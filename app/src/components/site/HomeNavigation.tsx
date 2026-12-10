@@ -1,4 +1,7 @@
-import { useDirectionsPublished, safeLink, textAt } from '@/lib/directions-cms'
+import { textField, contentField } from '@/components/site/InlineField'
+import { SitePhoto } from '@/components/site/SitePhoto'
+import { useSiteValue } from '@/lib/site-fields'
+import { useSiteSnapshot, safeLink, textAt } from '@/lib/site-cms'
 import { Close, Content, Overlay, Portal, Title } from '@radix-ui/react-dialog'
 import { ArrowUpRight, ChevronDown, X } from 'lucide-react'
 import { useRef } from 'react'
@@ -11,12 +14,13 @@ const featuredIndex = PROJECTS.findIndex(({ slug }) => slug === 'krasnaya')
 const featuredProject = PROJECTS[featuredIndex]
 
 export function HomeNavigation({ items }: { items: readonly { label: string; to: string }[] }) {
-  const { content: publishedDirections } = useDirectionsPublished()
+  const field = useSiteValue()
+  const { content: publishedDirections } = useSiteSnapshot()
   const { t } = useContent()
   const closeButton = useRef<HTMLButtonElement>(null)
   const phone = t('contacts.phone')
   const email = t('contacts.email')
-  const links = [...items, { label: 'Бизнес-экскурсии', to: '/excursions' }]
+  const links = [...items, { label: field('site.shared.excursions'), to: '/excursions' }]
 
   return (
     <Portal>
@@ -30,24 +34,23 @@ export function HomeNavigation({ items }: { items: readonly { label: string; to:
             closeButton.current?.focus()
           }}
         >
-          <Title className="sr-only">Меню сайта</Title>
+          <Title className="sr-only">{textField('site.shared.menuTitle')}</Title>
           <div className="home-navigation__top">
             <Close asChild>
-              <Link to="/" aria-label="На главную">
-                <img src="/brand/logo-full.png" alt="Реклама59" width="123" height="28" />
+              <Link to="/" aria-label={field('site.shared.home')}>
+                <SitePhoto src={field('site.shared.logo')} alt={field('site.shared.logoAlt')} width="123" height="28" />
               </Link>
             </Close>
-            <Close ref={closeButton} className="home-navigation__close" aria-label="Закрыть меню">
-              Закрыть <X aria-hidden="true" />
+            <Close ref={closeButton} className="home-navigation__close" aria-label={field('site.shared.closeMenu')}>{textField('site.shared.close')}{' '}<X aria-hidden="true" />
             </Close>
           </div>
 
           <div className="home-navigation__body">
-            <nav className="home-navigation__links" aria-label="Основная навигация">
+            <nav className="home-navigation__links" aria-label={field('site.shared.navLabel')}>
               {links.map(({ label, to }) => (
                 <Close asChild key={to}>
                   <Link to={to}>
-                    <span>{label}</span>
+                    <span>{textField('site.shared.'+to.slice(1),label)}</span>
                     <ArrowUpRight aria-hidden="true" />
                   </Link>
                 </Close>
@@ -59,12 +62,12 @@ export function HomeNavigation({ items }: { items: readonly { label: string; to:
                 <Close asChild>
                   <Link to={`/projects/${featuredProject.slug}`} className="home-navigation__project">
                     <div className="home-navigation__project-image">
-                      <img data-photo-cursor src={t(`projects.items.${featuredIndex}.cover`) || featuredProject.cover} alt="" />
+                      <SitePhoto data-photo-cursor src={t(`projects.items.${featuredIndex}.cover`) || featuredProject.cover} alt="" />
                     </div>
                     <div className="home-navigation__project-caption">
                       <span>
-                        <small>Из портфолио</small>
-                        <strong>{t(`projects.items.${featuredIndex}.title`) || featuredProject.title}</strong>
+                        <small>{textField('site.shared.featured')}</small>
+                        <strong>{contentField(`projects.items.${featuredIndex}.title`, featuredProject.title)}</strong>
                       </span>
                       <ArrowUpRight aria-hidden="true" />
                     </div>
@@ -73,17 +76,17 @@ export function HomeNavigation({ items }: { items: readonly { label: string; to:
               )}
 
               <div className="home-navigation__contacts">
-                <a className="home-navigation__phone" href={`tel:${phone.replace(/[^+\d]/g, '')}`}>{phone}</a>
-                <a href={`mailto:${email}`}>{email}</a>
-                <p>{t('contacts.address')}<br />{t('contacts.hours')}</p>
+                <a className="home-navigation__phone" href={`tel:${phone.replace(/[^+\d]/g, '')}`}>{contentField('contacts.phone',phone)}</a>
+                <a href={`mailto:${email}`}>{contentField('contacts.email',email)}</a>
+                <p>{contentField('contacts.address')}<br />{contentField('contacts.hours')}</p>
               </div>
 
               <details className="home-navigation__directions">
-                <summary>Список направлений <ChevronDown aria-hidden="true" /></summary>
+                <summary>{textField('site.shared.catalog')}{' '}<ChevronDown aria-hidden="true" /></summary>
                 <ul>
                   {DIRECTIONS.map(({ slug, menu }) => (
                     <li key={slug}>
-                      <Close asChild><Link to={safeLink(textAt(publishedDirections, `card.${slug}.link`, ''), `/directions/${slug}`)}>{textAt(publishedDirections, `card.${slug}.title`, menu)}</Link></Close>
+                      <Close asChild><Link to={safeLink(textAt(publishedDirections, `card.${slug}.link`, ''), `/directions/${slug}`)}>{textField(`card.${slug}.title`, menu)}</Link></Close>
                     </li>
                   ))}
                 </ul>

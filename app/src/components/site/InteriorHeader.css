@@ -526,3 +526,10 @@
     transition: none;
   }
 }
+
+.interior-header__panel,.interior-header__nav,.interior-header__label,.interior-header__actions{min-width:0;overflow-wrap:anywhere}
+@media(min-width:1180px){
+  .interior-header__bar{height:auto;min-height:71px}
+  .interior-header__panel-content{max-height:45svh;overflow-y:auto}
+  .interior-header__panel-content:has(.interior-header__directions[data-open=true]){overflow:visible}
+}

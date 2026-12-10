@@ -1,4 +1,8 @@
-import { useDirectionsPublished, legacyEditor, safeLink, textAt } from '@/lib/directions-cms'
+import { useInlineEditing } from './InlineField'
+import { textField, contentField } from '@/components/site/InlineField'
+import { SitePhoto } from '@/components/site/SitePhoto'
+import { useSiteValue } from '@/lib/site-fields'
+import { useSiteSnapshot, legacyEditor, safeLink, textAt } from '@/lib/site-cms'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowUpRight, ChevronDown, PenLine, Phone, X } from 'lucide-react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router'
@@ -9,7 +13,8 @@ import './InteriorHeader.css'
 const mobileNavigation = '(max-width: 1179px)'
 
 export function InteriorHeader({ items }: { items: readonly { label: string; to: string }[] }) {
-  const { content: publishedDirections } = useDirectionsPublished()
+  const field = useSiteValue()
+  const { content: publishedDirections } = useSiteSnapshot()
   const { editing, setEditing, t } = useContent()
   const { pathname } = useLocation()
   const navigate = useNavigate()
@@ -88,13 +93,13 @@ export function InteriorHeader({ items }: { items: readonly { label: string; to:
       }}
     >
       <div className="interior-header__bar">
-        <Link to="/" className="interior-header__logo" aria-label="На главную" onClick={closeNavigation}>
-          <img src="/brand/logo-full.png" alt="Реклама59" draggable={false} />
+        <Link to="/" className="interior-header__logo" aria-label={field('site.shared.home')} onClick={closeNavigation}>
+          <SitePhoto src={field('site.shared.logo')} alt={field('site.shared.logoAlt')} draggable={false} />
         </Link>
 
         <div className="interior-header__tools">
           {window.history.length > 1 && (
-            <button type="button" title="Назад" aria-label="Вернуться назад" onClick={() => { closeNavigation(); navigate(-1) }}>
+            <button type="button" title={field('site.shared.back')} aria-label={field('site.shared.backLabel')} onClick={() => { closeNavigation(); navigate(-1) }}>
               <ArrowLeft aria-hidden="true" />
             </button>
           )}
@@ -114,7 +119,7 @@ export function InteriorHeader({ items }: { items: readonly { label: string; to:
             ref={menuToggle}
             type="button"
             className="interior-header__toggle"
-            aria-label={menuOpen ? 'Закрыть меню' : 'Открыть меню'}
+            aria-label={menuOpen ? field('site.shared.closeMenu') : field('site.shared.openMenu')}
             aria-expanded={menuOpen}
             aria-controls="interior-navigation"
             onClick={() => menuOpen ? closeNavigation() : setMenuOpen(true)}
@@ -126,7 +131,7 @@ export function InteriorHeader({ items }: { items: readonly { label: string; to:
 
         <div id="interior-navigation" className="interior-header__panel" data-open={menuOpen} data-lenis-prevent>
           <div className="interior-header__panel-content">
-            <nav className="interior-header__nav" aria-label="Основная навигация">
+            <nav className="interior-header__nav" aria-label={field('site.shared.navLabel')}>
               <div
                 ref={directions}
                 className="interior-header__directions"
@@ -156,33 +161,33 @@ export function InteriorHeader({ items }: { items: readonly { label: string; to:
                   aria-controls="interior-directions"
                   onClick={() => setDirectionsMode((mode) => mode === 'toggle' ? null : 'toggle')}
                 >
-                  <NavigationLabel label="Направления" />
+                  <NavigationLabel label={textField('site.shared.directions')} />
                   <ChevronDown aria-hidden="true" />
                 </button>
                 <div id="interior-directions" className="interior-header__dropdown" data-open={directionsOpen} inert={!directionsOpen}>
                   <div className="interior-header__dropdown-body">
-                    <NavLink to="/directions" end onClick={closeNavigation}>Все направления</NavLink>
+                    <NavLink to="/directions" end onClick={closeNavigation}>{textField('site.shared.allDirections')}</NavLink>
                     {DIRECTIONS.map(({ slug, menu }) => (
-                      <NavLink key={slug} to={safeLink(textAt(publishedDirections, `card.${slug}.link`, ''), `/directions/${slug}`)} end onClick={closeNavigation}>{textAt(publishedDirections, `card.${slug}.title`, menu)}</NavLink>
+                      <NavLink key={slug} to={safeLink(textAt(publishedDirections, `card.${slug}.link`, ''), `/directions/${slug}`)} end onClick={closeNavigation}>{textField(`card.${slug}.title`, menu)}</NavLink>
                     ))}
                   </div>
                 </div>
               </div>
               {items.filter(({ to }) => to !== '/directions' && to !== '/contacts').map(({ label, to }) => (
                 <NavLink key={to} to={to} className="interior-header__nav-link" onClick={closeNavigation}>
-                  <NavigationLabel label={label} />
+                  <NavigationLabel label={textField('site.shared.'+to.slice(1),label)} />
                 </NavLink>
               ))}
               <NavLink to="/excursions" className="interior-header__nav-link" onClick={closeNavigation}>
-                <NavigationLabel label="Бизнес-экскурсии" />
+                <NavigationLabel label={textField('site.shared.excursions')} />
               </NavLink>
             </nav>
             <div className="interior-header__actions">
               <NavLink to="/contacts" className="interior-header__contacts" onClick={closeNavigation}>
-                <NavigationLabel label="Контакты" />
+                <NavigationLabel label={textField('site.shared.contacts')} />
                 <ArrowUpRight aria-hidden="true" />
               </NavLink>
-              <a href={phoneHref} className="interior-header__mobile-phone">{phone}</a>
+              <a href={phoneHref} className="interior-header__mobile-phone">{contentField('contacts.phone',phone)}</a>
             </div>
           </div>
         </div>
@@ -191,7 +196,9 @@ export function InteriorHeader({ items }: { items: readonly { label: string; to:
   )
 }
 
-function NavigationLabel({ label }: { label: string }) {
+function NavigationLabel({ label }: { label: React.ReactNode }) {
+  const { active } = useInlineEditing()
+  if (active) return <span className="interior-header__label">{label}</span>
   return (
     <span className="interior-header__label">
       <span className="interior-header__label-track">

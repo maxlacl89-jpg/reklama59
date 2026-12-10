@@ -14,19 +14,19 @@ export interface CmsPhoto {
   y: number
 }
 
-export type DirectionsContent = Record<string, string | CmsPhoto>
-export interface DirectionsDraft {
+export type CmsContent = Record<string, string | CmsPhoto>
+export interface CmsDraft {
   revision: number
-  draft: DirectionsContent
+  draft: CmsContent
   canRollback: boolean
 }
 
-export function textAt(content: DirectionsContent, field: string, fallback: string) {
+export function textAt(content: CmsContent, field: string, fallback: string) {
   const value = content[field]
   return typeof value === 'string' ? value : fallback
 }
 
-export function photoAt(content: DirectionsContent, field: string) {
+export function photoAt(content: CmsContent, field: string) {
   const value = content[field]
   return typeof value === 'object' && value !== null ? value : undefined
 }
@@ -36,7 +36,7 @@ export function safeLink(value: string, fallback: string) {
   return fallback
 }
 
-export async function signedPhotos(content: DirectionsContent) {
+export async function signedPhotos(content: CmsContent) {
   const paths = [...new Set(Object.values(content).flatMap((value) =>
     typeof value === 'object' && value?.object ? [value.object] : [],
   ))]
@@ -46,23 +46,24 @@ export async function signedPhotos(content: DirectionsContent) {
   return Object.fromEntries(data.map((photo) => [photo.path, photo.signedUrl]))
 }
 
-export async function directionsAdmin(operation: 'read' | 'save' | 'publish' | 'rollback', revision?: number, payload?: DirectionsContent) {
+export async function siteAdmin(operation: 'read' | 'save' | 'publish' | 'rollback', revision?: number, payload?: CmsContent) {
   if (!cms) throw new Error('Админка не подключена')
   const { data, error } = await cms.rpc('cms_directions_admin', {
     operation, expected_revision: revision, payload,
   })
   if (error) throw error
-  return data as DirectionsDraft
+  return data as CmsDraft
 }
 
-export interface DirectionsSnapshot {
-  content: DirectionsContent
+export interface SiteSnapshot {
+  annotate?: boolean
+  content: CmsContent
   urls: Record<string, string>
 }
 
-export const defaultSnapshot: DirectionsSnapshot = { content: {}, urls: {} }
-export const PublishedDirections = createContext<DirectionsSnapshot & {
+export const defaultSnapshot: SiteSnapshot = { content: {}, urls: {} }
+export const PublishedSite = createContext<SiteSnapshot & {
   refresh: () => Promise<void>
   failed: boolean
 }>({ ...defaultSnapshot, refresh: async () => {}, failed: false })
-export const useDirectionsPublished = () => useContext(PublishedDirections)
+export const useSiteSnapshot = () => useContext(PublishedSite)

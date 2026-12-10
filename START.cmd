@@ -3,8 +3,9 @@ setlocal
 chcp 65001 >nul
 pushd "%~dp0" || exit /b 1
 if not exist "local\client\index.html" goto :extract
-docker info --format "{{.OSType}}" 2>nul | findstr /x "linux" >nul
-if errorlevel 1 goto :docker
+set "R59_ENGINE="
+for /f "delims=" %%T in ('docker info --format "{{.OSType}}" 2^>nul') do set "R59_ENGINE=%%T"
+if /i not "%R59_ENGINE%"=="linux" goto :docker
 echo Подготовка локальной админки. При первом запуске Docker скачает компоненты.
 if not exist ".r59-local" mkdir ".r59-local"
 if exist ".r59-local\env" goto :configured
@@ -17,7 +18,7 @@ if not exist ".r59-local\env" goto :failed
 for /f "usebackq tokens=1,* delims==" %%A in (".r59-local\env") do if "%%A"=="EDITOR_PASSWORD" set "R59_EDITOR=%%B"
 if not defined R59_EDITOR goto :failed
 (
-  echo http://127.0.0.1:5959/directions
+  echo http://127.0.0.1:5959/admin
   echo Email: editor@example.test
   echo Password: %R59_EDITOR%
 ) > ".r59-local\LOGIN.txt"
@@ -26,8 +27,8 @@ if errorlevel 1 goto :failed
 docker compose --env-file ".r59-local\env" -f compose.windows.yml exec -T db sh /kit/prepare.sh
 if errorlevel 1 goto :failed
 type ".r59-local\LOGIN.txt"
-start "" "http://127.0.0.1:5959/directions"
-echo Откройте «Вход для сотрудников» под формой «Заказать звонок».
+start "" "http://127.0.0.1:5959/admin"
+echo Откройте /admin и войдите с данными выше.
 pause
 popd
 exit /b 0
