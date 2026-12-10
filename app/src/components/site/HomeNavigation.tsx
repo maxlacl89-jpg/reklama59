@@ -1,3 +1,4 @@
+import { useDirectionsPublished, safeLink, textAt } from '@/lib/directions-cms'
 import { Close, Content, Overlay, Portal, Title } from '@radix-ui/react-dialog'
 import { ArrowUpRight, ChevronDown, X } from 'lucide-react'
 import { useRef } from 'react'
@@ -10,6 +11,7 @@ const featuredIndex = PROJECTS.findIndex(({ slug }) => slug === 'krasnaya')
 const featuredProject = PROJECTS[featuredIndex]
 
 export function HomeNavigation({ items }: { items: readonly { label: string; to: string }[] }) {
+  const { content: publishedDirections } = useDirectionsPublished()
   const { t } = useContent()
   const closeButton = useRef<HTMLButtonElement>(null)
   const phone = t('contacts.phone')
@@ -81,7 +83,7 @@ export function HomeNavigation({ items }: { items: readonly { label: string; to:
                 <ul>
                   {DIRECTIONS.map(({ slug, menu }) => (
                     <li key={slug}>
-                      <Close asChild><Link to={`/directions/${slug}`}>{menu}</Link></Close>
+                      <Close asChild><Link to={safeLink(textAt(publishedDirections, `card.${slug}.link`, ''), `/directions/${slug}`)}>{textAt(publishedDirections, `card.${slug}.title`, menu)}</Link></Close>
                     </li>
                   ))}
                 </ul>

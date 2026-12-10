@@ -179,10 +179,10 @@ export function EditableImage({
 export function PageHeader({ kicker, title, text, media, back, action }: {
   kicker?: string
   title: ReactNode
-  text?: string
-  media?: { src: string; path?: string }
+  text?: ReactNode
+  media?: { src: string; path?: string; alt?: string; position?: string }
   back?: { to: string; label: string }
-  action?: { to: string; label: string }
+  action?: { to: string; label: ReactNode; editing?: boolean }
 }) {
   return (
     <header className={media ? 'editorial-hero editorial-hero--media' : 'editorial-hero'}>
@@ -191,7 +191,7 @@ export function PageHeader({ kicker, title, text, media, back, action }: {
           {media.path ? (
             <EditableImage path={media.path} src={media.src} className="h-full" />
           ) : (
-            <img data-photo-cursor src={media.src} alt="" fetchPriority="high" />
+            <img data-photo-cursor src={media.src} alt={media.alt ?? ''} style={{ objectPosition: media.position }} fetchPriority="high" />
           )}
         </div>
       )}
@@ -200,7 +200,7 @@ export function PageHeader({ kicker, title, text, media, back, action }: {
           : kicker && <p className="editorial-hero__kicker">{kicker}</p>}
         <h1>{title}</h1>
         {text && <p className="editorial-hero__summary">{text}</p>}
-        {action && (
+        {action?.editing ? <span className="editorial-button">{action.label} <ArrowUpRight aria-hidden="true" /></span> : action && (
           <Link className="editorial-button" to={action.to}>
             {action.label} <ArrowUpRight aria-hidden="true" />
           </Link>
@@ -211,8 +211,14 @@ export function PageHeader({ kicker, title, text, media, back, action }: {
 }
 
 /* ---------- секция-CTA с формой заявки ---------- */
-export function LeadForm({ compact = false }: { compact?: boolean }) {
+export function LeadForm({ compact = false, copy, editingCopy = false, copyValue = (_field, fallback) => fallback }: {
+  compact?: boolean
+  copy?: (field: string, fallback: string) => ReactNode
+  editingCopy?: boolean
+  copyValue?: (field: string, fallback: string) => string
+}) {
   const { t, set, editing } = useContent()
+  const label = copy ?? ((_field: string, fallback: string) => fallback)
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [message, setMessage] = useState('')
@@ -222,16 +228,16 @@ export function LeadForm({ compact = false }: { compact?: boolean }) {
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (editing) return
+    if (editing || editingCopy) return
     const errs: { name?: string; phone?: string } = {}
-    if (name.trim().length < 2) errs.name = 'Укажите имя'
-    if (!/^\+?[\d\s()-]+$/.test(phone.trim()) || phone.replace(/\D/g, '').length < 7) errs.phone = 'Укажите корректный телефон'
+    if (name.trim().length < 2) errs.name = copyValue('nameError', 'Укажите имя')
+    if (!/^\+?[\d\s()-]+$/.test(phone.trim()) || phone.replace(/\D/g, '').length < 7) errs.phone = copyValue('phoneError', 'Укажите корректный телефон')
     setErrors(errs)
     if (Object.keys(errs).length > 0) return
 
     const body = [`Имя — ${name.trim()}`, `Телефон — ${phone.trim()}`]
     if (!compact && message.trim()) body.push('', message.trim())
-    const subject = encodeURIComponent('Заявка на звонок с сайта Реклама59')
+    const subject = encodeURIComponent(copyValue('subject', 'Заявка на звонок с сайта Реклама59'))
     window.location.assign(`${emailHref}?subject=${subject}&body=${encodeURIComponent(body.join('\r\n'))}`)
   }
 
@@ -245,17 +251,17 @@ export function LeadForm({ compact = false }: { compact?: boolean }) {
       <div className="editorial-wrap editorial-inquiry__layout">
         <div>
           <Reveal>
-            <EditableText
+            {copy ? <h2 className="editorial-title">{label('heading', t('form.heading'))}</h2> : <EditableText
               as="h2"
               value={t('form.heading')}
               onChange={(v) => set('form.heading', v)}
               editing={editing}
               className="editorial-title"
               placeholder="Заголовок формы"
-            />
+            />}
           </Reveal>
           <Reveal>
-            <EditableText
+            {copy ? <p className="editorial-copy mt-5 whitespace-pre-wrap">{label('note', t('form.note'))}</p> : <EditableText
               as="p"
               value={t('form.note')}
               onChange={(v) => set('form.note', v)}
@@ -263,20 +269,20 @@ export function LeadForm({ compact = false }: { compact?: boolean }) {
               multiline
               className="editorial-copy mt-5 whitespace-pre-wrap"
               placeholder="Текст рядом с формой"
-            />
+            />}
           </Reveal>
         </div>
         <Reveal>
           <form onSubmit={submit} noValidate className="editorial-inquiry__form">
             <div className="grid gap-4">
               <div>
-                <label htmlFor="lead-name" className="mb-1.5 block text-xs font-bold uppercase tracking-[0.2em] text-[#16150F]/50">Ваше имя *</label>
-                <input id="lead-name" type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Иван" className={inputCls(errors.name)} aria-invalid={Boolean(errors.name)} aria-describedby={errors.name ? 'lead-name-error' : undefined} required />
+                <label htmlFor="lead-name" className="mb-1.5 block text-xs font-bold uppercase tracking-[0.2em] text-[#16150F]/50">{label('name', 'Ваше имя *')}</label>
+                <input id="lead-name" type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder={copyValue('namePlaceholder', 'Иван')} className={inputCls(errors.name)} aria-invalid={Boolean(errors.name)} aria-describedby={errors.name ? 'lead-name-error' : undefined} required />
                 {errors.name && <p id="lead-name-error" className="mt-1.5 text-xs text-[#F44B43]" role="alert">{errors.name}</p>}
               </div>
               <div>
-                <label htmlFor="lead-phone" className="mb-1.5 block text-xs font-bold uppercase tracking-[0.2em] text-[#16150F]/50">Телефон *</label>
-                <input id="lead-phone" type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+7 (___) ___-__-__" className={inputCls(errors.phone)} aria-invalid={Boolean(errors.phone)} aria-describedby={errors.phone ? 'lead-phone-error' : undefined} required />
+                <label htmlFor="lead-phone" className="mb-1.5 block text-xs font-bold uppercase tracking-[0.2em] text-[#16150F]/50">{label('phone', 'Телефон *')}</label>
+                <input id="lead-phone" type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={copyValue('phonePlaceholder', '+7 (___) ___-__-__')} className={inputCls(errors.phone)} aria-invalid={Boolean(errors.phone)} aria-describedby={errors.phone ? 'lead-phone-error' : undefined} required />
                 {errors.phone && <p id="lead-phone-error" className="mt-1.5 text-xs text-[#F44B43]" role="alert">{errors.phone}</p>}
               </div>
               {!compact && (
@@ -285,17 +291,21 @@ export function LeadForm({ compact = false }: { compact?: boolean }) {
                   <textarea id="lead-msg" value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Например: нужна световая вывеска 3×1 м" rows={3} className={`${inputCls()} resize-y rounded-3xl`} />
                 </div>
               )}
-              <button
+              {editingCopy ? (
+                <div className="rounded-full bg-[#16150F] px-5 py-3.5 text-center text-sm font-bold text-white">
+                  {label('submit', 'Открыть черновик письма')}
+                </div>
+              ) : <button
                 type="submit"
-                disabled={editing}
+                disabled={editing || editingCopy}
                 aria-describedby="lead-email-instructions"
                 className="inline-flex cursor-pointer items-center justify-center gap-3 rounded-full bg-[#16150F] px-5 py-3.5 text-sm font-bold text-white transition-colors hover:bg-[#1813F1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1813F1] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
-                Открыть черновик письма
-              </button>
+                {label('submit', 'Открыть черновик письма')}
+              </button>}
               <p id="lead-email-instructions" className="text-xs leading-relaxed text-[#50544f]">
-                Проверьте и отправьте письмо в почтовом приложении. Если оно не открылось, напишите нам на{' '}
+                {label('instructions', 'Проверьте и отправьте письмо в почтовом приложении. Если оно не открылось, напишите нам на')}{' '}
                 <a className="break-all underline" href={emailHref}>{email}</a>.
               </p>
             </div>

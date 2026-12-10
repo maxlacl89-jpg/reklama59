@@ -156,7 +156,7 @@
 }
 
 /* редактируемые элементы */
-.editing [contenteditable='true'] {
+.editing :is([contenteditable='true'], [contenteditable='plaintext-only']) {
   cursor: text;
   outline: 1.5px dashed rgba(24, 19, 241, 0.5);
   outline-offset: 4px;
@@ -164,14 +164,14 @@
   transition: outline-color 0.15s ease-out;
   min-width: 1ch;
 }
-.editing [contenteditable='true']:hover {
+.editing :is([contenteditable='true'], [contenteditable='plaintext-only']):hover {
   outline-color: rgba(24, 19, 241, 0.9);
 }
-.editing [contenteditable='true']:focus {
+.editing :is([contenteditable='true'], [contenteditable='plaintext-only']):focus {
   outline: 2px solid #1813f1;
   background: rgba(24, 19, 241, 0.05);
 }
-.editing [contenteditable='true']:empty::before {
+.editing :is([contenteditable='true'], [contenteditable='plaintext-only']):empty::before {
   content: attr(data-placeholder);
   color: rgba(22, 21, 15, 0.3);
   font-style: normal;

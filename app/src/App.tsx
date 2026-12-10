@@ -3,6 +3,7 @@ import { Route, Routes, useLocation, useParams } from 'react-router'
 import { AnimatePresence } from 'framer-motion'
 import Lenis from 'lenis'
 import { Toaster } from 'sonner'
+import { DirectionsPublished } from '@/lib/DirectionsPublished'
 import { ContentProvider, useContent } from '@/lib/content'
 import { EditorBar, Footer, Header, PageShell, TransitionCurtain } from '@/components/site/layout'
 import { PhotoCursor } from '@/components/site/PhotoCursor'
@@ -93,7 +94,9 @@ function Shell() {
 export default function App() {
   return (
     <ContentProvider>
-      <Shell />
+      <DirectionsPublished>
+        <Shell />
+      </DirectionsPublished>
     </ContentProvider>
   )
 }

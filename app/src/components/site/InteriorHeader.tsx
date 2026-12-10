@@ -1,3 +1,4 @@
+import { useDirectionsPublished, legacyEditor, safeLink, textAt } from '@/lib/directions-cms'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowUpRight, ChevronDown, PenLine, Phone, X } from 'lucide-react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router'
@@ -8,6 +9,7 @@ import './InteriorHeader.css'
 const mobileNavigation = '(max-width: 1179px)'
 
 export function InteriorHeader({ items }: { items: readonly { label: string; to: string }[] }) {
+  const { content: publishedDirections } = useDirectionsPublished()
   const { editing, setEditing, t } = useContent()
   const { pathname } = useLocation()
   const navigate = useNavigate()
@@ -99,7 +101,7 @@ export function InteriorHeader({ items }: { items: readonly { label: string; to:
           <a className="interior-header__call" href={phoneHref} title={phone} aria-label={`Позвонить ${phone}`}>
             <Phone aria-hidden="true" />
           </a>
-          <button
+          {legacyEditor && (<button
             type="button"
             title={editing ? 'Готово' : 'Править'}
             aria-label={editing ? 'Завершить редактирование' : 'Править страницу'}
@@ -107,7 +109,7 @@ export function InteriorHeader({ items }: { items: readonly { label: string; to:
             onClick={() => setEditing((value) => !value)}
           >
             {editing ? <X aria-hidden="true" /> : <PenLine aria-hidden="true" />}
-          </button>
+          </button>)}
           <button
             ref={menuToggle}
             type="button"
@@ -161,7 +163,7 @@ export function InteriorHeader({ items }: { items: readonly { label: string; to:
                   <div className="interior-header__dropdown-body">
                     <NavLink to="/directions" end onClick={closeNavigation}>Все направления</NavLink>
                     {DIRECTIONS.map(({ slug, menu }) => (
-                      <NavLink key={slug} to={`/directions/${slug}`} end onClick={closeNavigation}>{menu}</NavLink>
+                      <NavLink key={slug} to={safeLink(textAt(publishedDirections, `card.${slug}.link`, ''), `/directions/${slug}`)} end onClick={closeNavigation}>{textAt(publishedDirections, `card.${slug}.title`, menu)}</NavLink>
                     ))}
                   </div>
                 </div>

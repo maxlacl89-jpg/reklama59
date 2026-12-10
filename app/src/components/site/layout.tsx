@@ -1,3 +1,4 @@
+import { useDirectionsPublished, legacyEditor, safeLink, textAt } from '@/lib/directions-cms'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { AnimatePresence, motion } from 'framer-motion'
@@ -63,15 +64,17 @@ function HomeHeader() {
               Связаться
               <span className="h-2 w-2 rounded-full bg-[#F44B43]" />
             </a>
-            <button
-              onClick={() => setEditing((e) => !e)}
-              className={`inline-flex cursor-pointer items-center gap-2 rounded-full px-4 py-2.5 text-xs font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1813F1]/70 ${
-                editing ? 'bg-[#1813F1] text-white' : 'border border-[#16150F]/20 text-[#16150F]/80 hover:border-[#1813F1] hover:text-[#1813F1]'
-              }`}
-            >
-              {editing ? <X className="h-3.5 w-3.5" /> : <PenLine className="h-3.5 w-3.5" />}
-              <span className="hidden sm:inline">{editing ? 'Готово' : 'Править'}</span>
-            </button>
+            {legacyEditor && (
+              <button
+                onClick={() => setEditing((e) => !e)}
+                className={`inline-flex cursor-pointer items-center gap-2 rounded-full px-4 py-2.5 text-xs font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1813F1]/70 ${
+                  editing ? 'bg-[#1813F1] text-white' : 'border border-[#16150F]/20 text-[#16150F]/80 hover:border-[#1813F1] hover:text-[#1813F1]'
+                }`}
+              >
+                {editing ? <X className="h-3.5 w-3.5" /> : <PenLine className="h-3.5 w-3.5" />}
+                <span className="hidden sm:inline">{editing ? 'Готово' : 'Править'}</span>
+              </button>
+            )}
             <DialogTrigger asChild>
               <button
                 aria-label="Открыть меню"
@@ -92,6 +95,7 @@ function HomeHeader() {
 /* ===================== ПОДВАЛ ===================== */
 
 export function Footer() {
+  const { content: directions } = useDirectionsPublished()
   const { t } = useContent()
   return (
     <footer className="rounded-t-[2.5rem] bg-[#16150F] text-white">
@@ -110,8 +114,8 @@ export function Footer() {
             <h4 className="mb-4 text-xs font-bold uppercase tracking-[0.25em] text-white/40">Направления</h4>
             <div className="grid gap-2">
               {DIRECTIONS.slice(0, 6).map((d) => (
-                <Link key={d.slug} to={`/directions/${d.slug}`} className="text-sm text-white/65 transition-colors hover:text-white">
-                  {d.menu}
+                <Link key={d.slug} to={safeLink(textAt(directions, `card.${d.slug}.link`, ''), `/directions/${d.slug}`)} className="text-sm text-white/65 transition-colors hover:text-white">
+                  {textAt(directions, `card.${d.slug}.title`, d.menu)}
                 </Link>
               ))}
             </div>

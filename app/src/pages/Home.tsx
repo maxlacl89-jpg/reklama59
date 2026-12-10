@@ -1,3 +1,4 @@
+import { useDirectionsPublished, safeLink, textAt, photoAt } from '@/lib/directions-cms'
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { Link } from 'react-router'
@@ -94,7 +95,9 @@ export default function Home() {
     '--hero-font-size': `${Math.min(desktopBaseSize, 100 / longestLine)}vw`,
     '--hero-font-size-mobile': `${Math.min(mobileBaseSize, 150 / longestLine)}vw`,
   } as CSSProperties
+  const { content: directions, urls } = useDirectionsPublished()
   const direction = DIRECTIONS[activeDirection] ?? DIRECTIONS[0]!
+  const directionPhoto = photoAt(directions, `card.${direction.slug}.photo`)
 
   useLayoutEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
@@ -323,20 +326,21 @@ export default function Home() {
             {DIRECTIONS.map((item, index) => (
               <Link
                 key={item.slug}
-                to={`/directions/${item.slug}`}
+                to={safeLink(textAt(directions, `card.${item.slug}.link`, ''), `/directions/${item.slug}`)}
                 className={`direction-row ${activeDirection === index ? 'is-active' : ''}`}
                 onMouseEnter={() => setActiveDirection(index)}
                 onFocus={() => setActiveDirection(index)}
                 data-reveal
               >
-                <span>{item.menu}<sup>{String(index + 1).padStart(2, '0')}</sup></span>
+                <span>{textAt(directions, `card.${item.slug}.title`, item.menu)}<sup>{String(index + 1).padStart(2, '0')}</sup></span>
                 <ArrowUpRight />
               </Link>
             ))}
             <div className="direction-row-end" data-reveal aria-hidden="true" />
           </div>
           <div className="direction-preview" aria-hidden="true">
-            <img key={direction.slug} data-photo-cursor src={direction.image} alt="" />
+            <img key={direction.slug} data-photo-cursor src={(directionPhoto?.object && urls[directionPhoto.object]) || direction.image} alt={directionPhoto?.alt ?? ''}
+              style={{ objectPosition: directionPhoto ? `${directionPhoto.x}% ${directionPhoto.y}%` : undefined }} />
             <span>{String(activeDirection + 1).padStart(2, '0')} / {String(DIRECTIONS.length).padStart(2, '0')}</span>
           </div>
         </div>

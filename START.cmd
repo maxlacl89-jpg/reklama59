@@ -1,0 +1,45 @@
+@echo off
+setlocal
+chcp 65001 >nul
+pushd "%~dp0" || exit /b 1
+if not exist "local\client\index.html" goto :extract
+docker info --format "{{.OSType}}" 2>nul | findstr /x "linux" >nul
+if errorlevel 1 goto :docker
+echo Подготовка локальной админки. При первом запуске Docker скачает компоненты.
+if not exist ".r59-local" mkdir ".r59-local"
+if exist ".r59-local\env" goto :configured
+set "R59_TEMP_FILE=.r59-local\env-%RANDOM%-%RANDOM%.tmp"
+docker run --rm -i --entrypoint node supabase/storage-api:v1.98.7 - < "local\bootstrap-config.cjs" > "%R59_TEMP_FILE%"
+if errorlevel 1 goto :failed
+ren "%R59_TEMP_FILE%" env
+if not exist ".r59-local\env" goto :failed
+:configured
+for /f "usebackq tokens=1,* delims==" %%A in (".r59-local\env") do if "%%A"=="EDITOR_PASSWORD" set "R59_EDITOR=%%B"
+if not defined R59_EDITOR goto :failed
+(
+  echo http://127.0.0.1:5959/directions
+  echo Email: editor@example.test
+  echo Password: %R59_EDITOR%
+) > ".r59-local\LOGIN.txt"
+docker compose --env-file ".r59-local\env" -f compose.windows.yml up -d
+if errorlevel 1 goto :failed
+docker compose --env-file ".r59-local\env" -f compose.windows.yml exec -T db sh /kit/prepare.sh
+if errorlevel 1 goto :failed
+type ".r59-local\LOGIN.txt"
+start "" "http://127.0.0.1:5959/directions"
+echo Откройте «Вход для сотрудников» под формой «Заказать звонок».
+pause
+popd
+exit /b 0
+:extract
+echo Сначала распакуйте весь ZIP в отдельную папку, затем откройте START.cmd.
+goto :failed
+:docker
+echo Установите и запустите Docker Desktop для Windows в режиме Linux containers.
+echo https://docs.docker.com/desktop/setup/install/windows-install/
+echo Когда Docker будет готов, снова откройте START.cmd.
+:failed
+echo Запуск остановлен. Сохраните сообщение выше, если потребуется помощь.
+pause
+popd
+exit /b 1

@@ -1,0 +1,4 @@
+*.cmd text eol=crlf
+*.sh text eol=lf
+brand_new export-ignore
+node-v22.23.5-x64.msi export-ignore

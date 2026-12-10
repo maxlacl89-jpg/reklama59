@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { toast } from 'sonner'
 import { DEFAULT_CONTENT } from '@/data/content'
 import type { SiteContent } from '@/data/content'
+import { legacyEditor } from '@/lib/directions-cms'
 
 const STORAGE_KEY = 'r59-content-v1'
 
@@ -42,6 +43,7 @@ function deepMerge(base: Record<string, unknown>, over: Record<string, unknown>)
 }
 
 function loadContent(): SiteContent {
+  if (!legacyEditor) return clone(DEFAULT_CONTENT)
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (raw) {
@@ -114,6 +116,7 @@ export function ContentProvider({ children }: { children: ReactNode }) {
   const [editing, setEditing] = useState(false)
 
   useEffect(() => {
+    if (!legacyEditor) return
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(content))
     } catch {

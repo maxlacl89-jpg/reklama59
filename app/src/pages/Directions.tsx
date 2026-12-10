@@ -5,6 +5,10 @@ import { ArrowDownLeft, ArrowUpRight } from 'lucide-react'
 import { Link } from 'react-router'
 import { EditableBlock, LeadForm, PageHeader } from '@/components/site/ui'
 import { DIRECTIONS, PROJECTS } from '@/data/content'
+import EditableText from '@/components/EditableText'
+import { useDirectionsPublished, photoAt, safeLink, textAt } from '@/lib/directions-cms'
+import type { DirectionsContent } from '@/lib/directions-cms'
+import { DirectionsEditor } from './DirectionsEditor'
 import { useContent } from '@/lib/content'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -18,11 +22,37 @@ const process = [
 ]
 
 export default function Directions() {
+  return <DirectionsEditor>{(view) => <DirectionsCatalog {...view} />}</DirectionsEditor>
+}
+
+function DirectionsCatalog({ content, urls, update }: {
+  content: DirectionsContent
+  urls: Record<string, string>
+  update?: (field: string, value: string) => void
+}) {
   const { editing, t } = useContent()
+  const editingPage = Boolean(update)
+  const copy = (key: string, fallback: string) => {
+    const value = textAt(content, key, fallback)
+    return update ? <EditableText value={value} editing live placeholder="Введите текст" onChange={(next) => { if (next !== value) update(key, next) }} /> : value
+  }
+  const link = (key: string, fallback: string) => safeLink(textAt(content, key, fallback), fallback)
+  const linkInput = (key: string, fallback: string) => update && (
+    <label className="block text-sm">Ссылка <input className="border px-1" value={textAt(content, key, fallback)}
+      onChange={(event) => update(key, event.target.value)} /></label>
+  )
+  const photo = (key: string, fallback: string) => {
+    const image = photoAt(content, key)
+    return {
+      src: (image?.object && urls[image.object]) || fallback,
+      alt: image?.alt ?? '',
+      position: image ? `${image.x}% ${image.y}%` : undefined,
+    }
+  }
   const catalog = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    if (editing || !catalog.current) return
+    if (editing || editingPage || !catalog.current) return
     const cards = [...catalog.current.querySelectorAll('.editorial-service')]
     const media = gsap.matchMedia()
 
@@ -42,42 +72,67 @@ export default function Directions() {
     })
 
     return () => media.revert()
-  }, [editing])
+  }, [editing, editingPage])
 
   return (
     <div>
       <PageHeader
-        title="Направления"
-        text="Проектируем, производим и монтируем рекламу. Оформляем предприятия, магазины и городские пространства, брендируем транспорт и размещаем рекламу."
-        media={{ src: '/projects/krasnaya/1.jpg' }}
-        action={contact}
+        title={copy('hero.title', 'Направления')}
+        text={copy('hero.summary', 'Проектируем, производим и монтируем рекламу. Оформляем предприятия, магазины и городские пространства, брендируем транспорт и размещаем рекламу.')}
+        media={photo('hero.photo', '/projects/krasnaya/1.jpg')}
+        action={{ to: link('hero.link', contact.to), label: copy('hero.action', contact.label), editing: editingPage }}
       />
+      {editingPage && <div className="editorial-wrap py-3">{linkInput('hero.link', contact.to)}</div>}
       <EditableBlock bid="pg-directions" noPad sizeControl={false} defaultAnim="none" className="editorial-wrap editorial-section">
-        <h2 className="editorial-title editorial-title--center">Что мы делаем</h2>
+        <h2 className="editorial-title editorial-title--center">{copy('catalog.title', 'Что мы делаем')}</h2>
         <div className="editorial-bento" ref={catalog}>
-          {DIRECTIONS.map((direction) => (
-            <Link key={direction.slug} className="editorial-service" to={`/directions/${direction.slug}`}>
+          {DIRECTIONS.map((direction) => {
+            const field = `card.${direction.slug}`
+            const path = `/directions/${direction.slug}`
+            const image = photo(`${field}.photo`, t(`dir.${direction.slug}.image`) || direction.image)
+            const card = <>
               <div className="editorial-service__caption">
                 <div>
-                  <h3>{direction.menu}</h3>
-                  <p>{direction.short}</p>
+                  <h3>{copy(`${field}.title`, direction.menu)}</h3>
+                  <p>{copy(`${field}.summary`, direction.short)}</p>
+                  {linkInput(`${field}.link`, path)}
                 </div>
                 <span className="editorial-arrow"><ArrowUpRight aria-hidden="true" /></span>
               </div>
               <div className="editorial-service__image">
-                <img data-photo-cursor src={t(`dir.${direction.slug}.image`) || direction.image} alt="" loading="lazy" decoding="async" />
+                <img data-photo-cursor src={image.src} alt={image.alt} style={{ objectPosition: image.position }} loading="lazy" decoding="async" />
               </div>
-            </Link>
-          ))}
+            </>
+            return editingPage
+              ? <div key={direction.slug} className="editorial-service">{card}</div>
+              : <Link key={direction.slug} className="editorial-service" to={link(`${field}.link`, path)}>{card}</Link>
+          })}
         </div>
       </EditableBlock>
-      <LeadForm compact />
+      <LeadForm compact copy={(field, fallback) => copy(`form.${field}`, fallback)}
+        copyValue={(field, fallback) => textAt(content, `form.${field}`, fallback)} editingCopy={editingPage} />
+      {update && <details className="editorial-wrap py-4">
+        <summary>Подсказки и сообщения формы</summary>
+        {[
+          ['namePlaceholder', 'Подсказка к имени', 'Иван'],
+          ['phonePlaceholder', 'Подсказка к телефону', '+7 (___) ___-__-__'],
+          ['nameError', 'Ошибка имени', 'Укажите имя'],
+          ['phoneError', 'Ошибка телефона', 'Укажите корректный телефон'],
+          ['subject', 'Тема письма', 'Заявка на звонок с сайта Реклама59'],
+        ].map(([field, label, fallback]) => (
+          <label key={field} className="flex flex-wrap gap-2 py-1">{label}
+            <input className="border px-1" value={textAt(content, `form.${field}`, fallback)}
+              onChange={(event) => update(`form.${field}`, event.target.value)} />
+          </label>
+        ))}
+      </details>}
     </div>
   )
 }
 
 export function DirectionDetail({ slug }: { slug: string }) {
   const { editing, t } = useContent()
+  const { content, urls } = useDirectionsPublished()
   const caseStack = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -112,6 +167,8 @@ export function DirectionDetail({ slug }: { slug: string }) {
   }
 
   const path = `dir.${direction.slug}.image`
+  const sharedPhoto = photoAt(content, `card.${slug}.photo`)
+  const sharedSrc = sharedPhoto?.object ? urls[sharedPhoto.object] : undefined
   const projects = PROJECTS.map((project, index) => ({ project, index }))
     .filter(({ project }) => direction.projectSlugs.includes(project.slug))
 
@@ -120,8 +177,13 @@ export function DirectionDetail({ slug }: { slug: string }) {
       <PageHeader
         back={{ to: '/directions', label: 'Все направления' }}
         title={direction.title}
-        text={direction.short}
-        media={{ src: t(path) || direction.image, path }}
+        text={textAt(content, `card.${slug}.summary`, direction.short)}
+        media={{
+          src: sharedSrc || t(path) || direction.image,
+          path: editing ? path : undefined,
+          alt: sharedPhoto?.alt,
+          position: sharedPhoto ? `${sharedPhoto.x}% ${sharedPhoto.y}%` : undefined,
+        }}
         action={contact}
       />
 

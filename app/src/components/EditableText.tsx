@@ -10,6 +10,7 @@ interface EditableTextProps {
   as?: Tag
   className?: string
   multiline?: boolean
+  live?: boolean
   placeholder?: string
   style?: CSSProperties
   href?: string
@@ -23,12 +24,13 @@ interface InnerProps {
   value: string
   editing: boolean
   multiline: boolean
+  live: boolean
   placeholder?: string
   onCommit: (value: string) => void
 }
 
 const Inner = forwardRef<HTMLSpanElement, InnerProps>(function Inner(props, outerRef) {
-  const { tag, className, style, href, value, editing, multiline, placeholder, onCommit } = props
+  const { tag, className, style, href, value, editing, multiline, live, placeholder, onCommit } = props
   const innerRef = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
@@ -40,7 +42,8 @@ const Inner = forwardRef<HTMLSpanElement, InnerProps>(function Inner(props, oute
 
   const editableProps: Record<string, unknown> = editing
     ? {
-        contentEditable: true,
+        contentEditable: live ? 'plaintext-only' : true,
+        onInput: live ? () => onCommit(innerRef.current?.textContent ?? '') : undefined,
         suppressContentEditableWarning: true,
         spellCheck: false,
         'data-placeholder': placeholder,
@@ -79,6 +82,7 @@ export default function EditableText({
   as = 'span',
   className,
   multiline = false,
+  live = false,
   placeholder,
   style,
   href,
@@ -95,6 +99,7 @@ export default function EditableText({
       value={value}
       editing={editing}
       multiline={multiline}
+      live={live}
       placeholder={placeholder}
       onCommit={onChange}
     />
