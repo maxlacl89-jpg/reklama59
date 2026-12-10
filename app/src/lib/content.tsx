@@ -182,7 +182,11 @@ export function ContentProvider({ children }: { children: ReactNode }) {
     reader.onload = () => {
       try {
         const parsed = JSON.parse(String(reader.result)) as SiteContent
-        if (!parsed || !parsed.brand || !Array.isArray(parsed.home?.stats)) throw new Error('bad')
+        if (!parsed?.brand || !parsed.home) throw new Error('bad')
+        if (!Array.isArray(parsed.home.missionStats)) {
+          if (!('stats' in parsed.home) || !Array.isArray(parsed.home.stats)) throw new Error('bad')
+          parsed.home.missionStats = clone(DEFAULT_CONTENT.home.missionStats)
+        }
         setContent(parsed)
         toast.success('Контент импортирован')
       } catch {

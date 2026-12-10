@@ -14,7 +14,6 @@ export function HomeNavigation({ items }: { items: readonly { label: string; to:
   const closeButton = useRef<HTMLButtonElement>(null)
   const phone = t('contacts.phone')
   const email = t('contacts.email')
-  const links = [...items, { label: 'Бизнес-экскурсии', to: '/excursions' }]
 
   return (
     <Portal>
@@ -42,7 +41,7 @@ export function HomeNavigation({ items }: { items: readonly { label: string; to:
 
           <div className="home-navigation__body">
             <nav className="home-navigation__links" aria-label="Основная навигация">
-              {links.map(({ label, to }) => (
+              {items.map(({ label, to }) => (
                 <Close asChild key={to}>
                   <Link to={to}>
                     <span>{label}</span>

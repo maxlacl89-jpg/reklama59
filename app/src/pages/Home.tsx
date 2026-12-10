@@ -78,7 +78,7 @@ export default function Home() {
   const progressRef = useRef<HTMLDivElement>(null)
   const [activeDirection, setActiveDirection] = useState(0)
 
-  const stats = get('home.stats') as StatItem[]
+  const stats = get('home.missionStats') as StatItem[]
   const marqueeWords = get('home.marquee') as string[]
   const partners = get('home.partners') as string[]
   const featuredSlugs = get('home.featured') as string[]
@@ -286,31 +286,21 @@ export default function Home() {
         </div>
 
         <div className="hero-bottom hero-bottom--left">58.96° N<br />56.31° E</div>
-        <div className="hero-bottom hero-bottom--center">16 лет в производстве<br />2010 — 2026</div>
+        <div className="hero-bottom hero-bottom--center">16 лет в производстве<br />визуальной информации</div>
         <div className="hero-bottom hero-bottom--right hero-scroll-note">Скролл<br />[ 00:00:00:01 ]</div>
         <ArrowDown className="hero-arrow" strokeWidth={1.4} />
       </section>
 
       <section className="about-scene">
-        <div className="scene-kicker" data-reveal>01/ О компании</div>
+        <div className="scene-kicker" data-reveal>01/ Миссия</div>
         <p className="about-statement" data-reveal>
-          Не просто макет в презентации. Проектируем, производим и устанавливаем рекламу в реальном пространстве.
+          Помогаем выстраивать визуальные коммуникации, создавая эффективный продукт через системный подход.
         </p>
-        <div className="about-description" data-reveal>
-          <EditableText
-            as="p"
-            value={t('home.subtitle')}
-            onChange={(value) => set('home.subtitle', value)}
-            editing={editing}
-            multiline
-          />
-          <Link to="/company" className="text-link">О компании <ArrowUpRight /></Link>
-        </div>
         <div className="stats-row" data-reveal>
           {stats.map((stat, index) => (
             <div key={index} className="stat-cell">
-              <strong><EditableText as="span" value={stat.value} onChange={(value) => set(`home.stats.${index}.value`, value)} editing={editing} /></strong>
-              <EditableText as="span" value={stat.label} onChange={(value) => set(`home.stats.${index}.label`, value)} editing={editing} multiline />
+              <strong><EditableText as="span" value={stat.value} onChange={(value) => set(`home.missionStats.${index}.value`, value)} editing={editing} /></strong>
+              <EditableText as="span" value={stat.label} onChange={(value) => set(`home.missionStats.${index}.label`, value)} editing={editing} multiline />
             </div>
           ))}
         </div>

@@ -16,8 +16,9 @@ const MENU = [
   { label: 'Направления', to: '/directions' },
   { label: 'Продукция', to: '/production' },
   { label: 'Проекты', to: '/projects' },
+  { label: 'Бизнес-экскурсии', to: '/excursions' },
   { label: 'Карьера', to: '/career' },
-  { label: 'Статьи', to: '/articles' },
+  { label: 'Пресс-центр', to: '/articles' },
   { label: 'Контакты', to: '/contacts' },
 ]
 
