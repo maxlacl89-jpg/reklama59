@@ -1,11 +1,12 @@
 import { textField, contentField, useInlineEditing } from '@/components/site/InlineField'
 import { SitePhoto } from '@/components/site/SitePhoto'
-import { useSiteValue } from '@/lib/site-fields'
-import { useSiteSnapshot, safeLink, textAt, photoAt } from '@/lib/site-cms'
+import { RollingFact } from '@/components/site/RollingFact'
+import { contentKey, useSiteValue } from '@/lib/site-fields'
+import { legacyEditor, useSiteSnapshot, safeLink, textAt, photoAt } from '@/lib/site-cms'
 import { useLayoutEffect, useRef, useState } from 'react'
-import type { CSSProperties } from 'react'
+import HomeHero from './HomeHero'
 import { Link } from 'react-router'
-import { ArrowDown, ArrowUpRight, Plus } from 'lucide-react'
+import { ArrowUpRight, Plus } from 'lucide-react'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import EditableText from '@/components/EditableText'
@@ -17,68 +18,11 @@ import './Home.css'
 
 gsap.registerPlugin(ScrollTrigger)
 
-type HeroTile = {
-  src: string
-  alt: string
-  path?: string
-  active?: boolean
-  muted?: boolean
-}
-
-function getHeroTitleLines(text: string): string[] {
-  const sourceLines = text.split('.').map((line) => line.trim()).filter(Boolean)
-  const words = sourceLines.join(' ').split(/\s+/).filter(Boolean)
-  if (words.length === 0) return ['']
-
-  if (words.length > 40) return [words.join(' ')]
-  const totalLength = words.join(' ').length
-  const automaticCount = totalLength > 70 ? 4 : totalLength > 42 ? 3 : totalLength > 18 ? 2 : 1
-  const lineCount = Math.min(words.length, 4, Math.max(sourceLines.length, automaticCount))
-  if (lineCount === 1) return [words.join(' ')]
-
-  const target = totalLength / lineCount
-  const costs = Array.from({ length: lineCount + 1 }, () => Array<number>(words.length + 1).fill(Infinity))
-  const cuts = Array.from({ length: lineCount + 1 }, () => Array<number>(words.length + 1).fill(0))
-  costs[0]![0] = 0
-
-  for (let count = 1; count <= lineCount; count += 1) {
-    for (let end = 1; end <= words.length; end += 1) {
-      for (let start = count - 1; start < end; start += 1) {
-        const lineLength = words.slice(start, end).join(' ').length
-        const cost = costs[count - 1]![start]! + (lineLength - target) ** 2
-        if (cost < costs[count]![end]!) {
-          costs[count]![end] = cost
-          cuts[count]![end] = start
-        }
-      }
-    }
-  }
-
-  const lines: string[] = []
-  let end = words.length
-  for (let count = lineCount; count > 0; count -= 1) {
-    const start = cuts[count]![end]!
-    lines.unshift(words.slice(start, end).join(' '))
-    end = start
-  }
-  return lines
-}
-
 export default function Home() {
   const field = useSiteValue()
-  const HERO_TILES: readonly HeroTile[] = [
-    { path: 'home.heroImg1', src: '/projects/may9/1.jpg', alt: field('site.home.victoryAlt'), active: true },
-    { src: field('site.home.cityPhoto'), alt: field('site.home.cityAlt') },
-    { path: 'home.heroImg2', src: '/projects/ohara/1.jpg', alt: field('site.home.restaurantAlt'), muted: true },
-    { path: 'home.heroImg3', src: '/projects/blogers/1.jpg', alt: field('site.home.festivalAlt'), muted: true },
-    { src: field('site.home.stelePhoto'), alt: field('site.home.steleAlt') },
-    { src: field('site.home.arenaPhoto'), alt: field('site.home.arenaAlt') },
-    { src: field('site.home.housingPhoto'), alt: field('site.home.housingAlt') },
-  ] as const
   const { t, set, editing, get } = useContent()
   const inline = useInlineEditing()
   const rootRef = useRef<HTMLDivElement>(null)
-  const heroRef = useRef<HTMLElement>(null)
   const projectsRef = useRef<HTMLElement>(null)
   const trackRef = useRef<HTMLDivElement>(null)
   const progressRef = useRef<HTMLDivElement>(null)
@@ -91,18 +35,37 @@ export default function Home() {
   const featured = featuredSlugs
     .map((slug) => PROJECTS.find((project) => project.slug === slug))
     .filter((project): project is (typeof PROJECTS)[number] => Boolean(project))
-  const heroTitle = t('home.title')
-  const titleLines = getHeroTitleLines(heroTitle)
-  const longestLine = Math.max(1, ...titleLines.map((line) => line.length))
-  const desktopBaseSize = [7.2, 6.3, 5.65, 4.9][titleLines.length - 1] ?? 4.9
-  const mobileBaseSize = [14, 12.5, 11.2, 9.8][titleLines.length - 1] ?? 9.8
-  const heroTypeStyle = {
-    '--hero-font-size': `${Math.min(desktopBaseSize, 100 / longestLine)}vw`,
-    '--hero-font-size-mobile': `${Math.min(mobileBaseSize, 150 / longestLine)}vw`,
-  } as CSSProperties
   const { content: directions, urls } = useSiteSnapshot()
   const direction = DIRECTIONS[activeDirection] ?? DIRECTIONS[0]!
   const directionPhoto = photoAt(directions, `card.${direction.slug}.photo`)
+
+  useLayoutEffect(() => {
+    const header = document.querySelector<HTMLElement>('.site-header--home')
+    const page = rootRef.current
+    if (!header || !page) return
+    const hero = page.querySelector('.hero-scene')
+    const scenes = Array.from(page.querySelectorAll<HTMLElement>(':scope > section:not(.hero-scene), .projects-scene'))
+    const update = () => {
+      const current = scenes.find(section => {
+        const { top, bottom } = section.getBoundingClientRect()
+        return top <= 54 && bottom > 54
+      })
+      const dark = current ? !current.classList.contains('directions-scene')
+        : hero?.classList.contains('is-expanding') || (hero?.getBoundingClientRect().bottom ?? 0) <= 54
+      header.classList.toggle('is-dark', dark)
+    }
+    const observer = new MutationObserver(update)
+    if (hero) observer.observe(hero, { attributes: true, attributeFilter: ['class'] })
+    window.addEventListener('scroll', update, { passive: true })
+    window.addEventListener('resize', update)
+    update()
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('scroll', update)
+      window.removeEventListener('resize', update)
+      header.classList.remove('is-dark')
+    }
+  }, [inline.active, directions])
 
   const [projectFlow, setProjectFlow] = useState(false)
   useLayoutEffect(() => {
@@ -120,68 +83,8 @@ export default function Home() {
   useLayoutEffect(() => {
     if (inline.active || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
-    const header = document.querySelector('.site-header--home')
-    const setHeaderDark = (dark: boolean) => header?.classList.toggle('is-dark', dark)
     const media = gsap.matchMedia()
     const context = gsap.context(() => {
-      const setupHero = (mobile: boolean) => {
-        const hero = heroRef.current
-        if (!hero || hero.classList.contains('hero-scene--long')) return
-        const tiles = gsap.utils.toArray<HTMLElement>('.hero-tile', hero)
-        const active = hero.querySelector<HTMLElement>('.hero-tile--active')
-        const stackWidth = () => mobile ? window.innerWidth * 0.8 : Math.min(window.innerWidth * 0.36, 520)
-        const stackHeight = () => mobile ? window.innerHeight * 0.44 : Math.min(window.innerHeight * 0.38, 370)
-        const timeline = gsap.timeline({
-          scrollTrigger: {
-            trigger: hero,
-            start: 'top top',
-            end: () => `+=${mobile ? 1350 : 2200}`,
-            pin: true,
-            scrub: 0.8,
-            anticipatePin: 1,
-            invalidateOnRefresh: true,
-            onUpdate: (self) => setHeaderDark(self.progress > 0.55),
-          },
-        })
-
-        timeline
-          .to('.hero-meta', { opacity: 0, duration: 0.16 }, 0)
-          .to('.hero-copy__line', {
-            xPercent: (index) => index % 2 === 0 ? -135 : 135,
-            opacity: 0,
-            duration: 0.28,
-            ease: 'power2.inOut',
-          }, 0)
-
-        tiles.forEach((tile, index) => {
-          timeline.to(tile, {
-            left: '50%',
-            top: '50%',
-            xPercent: -50,
-            yPercent: -50,
-            width: stackWidth,
-            height: stackHeight,
-            rotation: mobile ? (index - 3) * 1.5 : (index - 3) * 2.2,
-            duration: 0.44,
-            ease: 'power3.inOut',
-          }, 0.03 + index * 0.015)
-        })
-
-        timeline
-          .to('.hero-copy', { opacity: 0, duration: 0.16 }, 0.48)
-          .to(tiles.filter((tile) => tile !== active), { opacity: 0, scale: 0.88, duration: 0.18 }, 0.5)
-          .to(active, {
-            width: '100vw',
-            height: '100svh',
-            rotation: 0,
-            duration: 0.38,
-            ease: 'power2.inOut',
-          }, 0.54)
-          .to('.hero-scroll-note', { opacity: 0, duration: 0.15 }, 0.46)
-          .to('.hero-bottom', { opacity: 0, duration: 0.15 }, 0.5)
-          .to('.hero-tile__tag', { opacity: 0, duration: 0.15 }, 0.5)
-      }
-
       const setupProjects = () => {
         const section = projectsRef.current
         const track = trackRef.current
@@ -204,26 +107,7 @@ export default function Home() {
       }
 
       media.add('(min-width: 768px)', () => {
-        setupHero(false)
         if (!projectFlow) setupProjects()
-      })
-      media.add('(max-width: 767px)', () => setupHero(true))
-
-      const headerThemes = [
-        ['.about-scene', true],
-        ['.directions-scene', false],
-        ['.projects-scene', true],
-        ['.team-scene', true],
-        ['.final-scene', true],
-      ] as const
-      headerThemes.forEach(([selector, dark]) => {
-        ScrollTrigger.create({
-          trigger: selector,
-          start: 'top 72px',
-          end: 'bottom 72px',
-          onEnter: () => setHeaderDark(dark),
-          onEnterBack: () => setHeaderDark(dark),
-        })
       })
 
       gsap.utils.toArray<HTMLElement>('[data-reveal]').forEach((element) => {
@@ -258,69 +142,30 @@ export default function Home() {
       window.clearTimeout(refresh)
       media.revert()
       context.revert()
-      header?.classList.remove('is-dark')
     }
-  }, [featured.length, editing, heroTitle, directions, projectFlow, inline.active])
+  }, [featured.length, editing, directions, projectFlow, inline.active])
 
   return (
     <div ref={rootRef} className="home-page">
-      <section ref={heroRef} className={`hero-scene${heroTitle.length > 110 ? ' hero-scene--long' : ''}`} aria-label={field('site.home.heroLabel')}>
-        <div className="hero-meta hero-meta--left">{textField('site.home.design')}<br />{textField('site.home.production')}<br />{textField('site.home.installation')}</div>
-        <div className="hero-meta hero-meta--right">{textField('site.home.startProject')}{' '}<ArrowUpRight /></div>
-
-        <h1 className="hero-copy" style={heroTypeStyle}>
-          {editing || inline.active ? (
-            <EditableText path={'home.title'}
-              as="span"
-              value={heroTitle}
-              onChange={(value) => set('home.title', value)}
-              editing={editing}
-              className="block text-center"
-            />
-          ) : (
-            titleLines.map((line, index) => (
-              <span key={`${line}-${index}`} className="hero-copy__line">{line}</span>
-            ))
-          )}
-        </h1>
-
-        <div className="hero-media">
-          {HERO_TILES.map((tile, index) => (
-            <div
-              key={`${tile.src}-${index}`}
-              className={`hero-tile hero-tile--${index + 1} ${tile.active ? 'hero-tile--active' : ''} ${tile.muted ? 'hero-tile--muted' : ''}`}
-              style={{ '--rotation': `${index % 2 === 0 ? -2 + index * 0.35 : 2 - index * 0.2}deg` } as CSSProperties}
-            >
-              {tile.path ? (
-                <EditableImage path={tile.path} src={t(tile.path)} alt={tile.alt} className="h-full w-full" />
-              ) : (
-                <SitePhoto data-photo-cursor src={tile.src} alt={tile.alt} className="h-full w-full object-cover" />
-              )}
-              {index === 0 && <span className="hero-tile__tag">{textField('site.home.locationTag')}</span>}
-              {index === 2 && (
-                <span className="hero-tile__tags"><i>{textField('site.home.print')}</i><i>{textField('site.home.design')}</i><i>{textField('site.home.installation')}</i></span>
-              )}
-            </div>
-          ))}
-        </div>
-
-        <div className="hero-bottom hero-bottom--left">{textField('site.home.latitude')}<br />{textField('site.home.longitude')}</div>
-        <div className="hero-bottom hero-bottom--center">{textField('site.home.experience')}<br />{textField('site.home.years')}</div>
-        <div className="hero-bottom hero-bottom--right hero-scroll-note">{textField('site.home.scroll')}<br />{textField('site.home.timecode')}</div>
-        <ArrowDown className="hero-arrow" strokeWidth={1.4} />
-      </section>
+      <HomeHero />
 
       <section className="about-scene">
         <div className="scene-kicker" data-reveal>{textField('site.home.aboutKicker')}</div>
         <p className="about-statement" data-reveal>{textField('site.home.statement')}</p>
-        <div className="stats-row" data-reveal>
-          {stats.map((stat, index) => (
-            <div key={index} className="stat-cell">
-              <strong><EditableText path={`home.missionStats.${index}.value`} as="span" value={stat.value} onChange={(value) => set(`home.missionStats.${index}.value`, value)} editing={editing} /></strong>
-              <EditableText path={`home.missionStats.${index}.label`} as="span" value={stat.label} onChange={(value) => set(`home.missionStats.${index}.label`, value)} editing={editing} multiline />
-            </div>
-          ))}
-        </div>
+        <dl className="stats-row">
+          {stats.map((stat, index) => {
+            const path = `home.missionStats.${index}`
+            if (legacyEditor) {
+              return (
+                <div key={path}>
+                  <dt><EditableText path={path + '.label'} value={stat.label} onChange={value => set(path + '.label', value)} editing={editing} multiline /></dt>
+                  <dd><EditableText path={path + '.value'} value={stat.value} onChange={value => set(path + '.value', value)} editing={editing} /></dd>
+                </div>
+              )
+            }
+            return <RollingFact key={path} fieldKey={contentKey(path + '.value')} labelKey={contentKey(path + '.label')} />
+          })}
+        </dl>
       </section>
 
       <section className="directions-scene">

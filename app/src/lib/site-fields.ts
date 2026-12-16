@@ -2,7 +2,7 @@ import { useCallback } from 'react'
 import { DEFAULT_CONTENT, DIRECTIONS, PROJECTS } from '@/data/content'
 import copy from '@/data/site-copy.json'
 import { useSiteSnapshot } from './site-cms'
-import type { SiteSnapshot } from './site-cms'
+import type { CmsContent, SiteSnapshot } from './site-cms'
 
 export interface Field {
   key: string
@@ -66,12 +66,123 @@ for (const key of Object.keys(fields)) {
   if (/^site\.content\.home\.(featured\.|heroImage$|badge$|bigword$|kicker$)/.test(key) ||
     /^site\.content\.form\./.test(key) || /\.(newTitle|newText|newDate|newTag|historyDefault|notePlaceholder)$/.test(key)) delete fields[key]
 }
+// The original May case already has published cover, gallery and metric keys.
+const mayGallery = [
+  '/projects/blogers/1.jpg', '/projects/blogers/2.jpg',
+  '/projects/permperiod/1.jpg', '/projects/permperiod/2.jpg',
+]
+
+type Fact = [value: string, label: string]
+const projectFacts: Record<string, [Fact, Fact]> = {
+  may9: [['12 м', 'Длина стены'], ['48 ч', 'Время монтажа']],
+  sibur: [['1', 'Световая стела на площадке СИБУР'], ['2', 'Этапа работы — изготовление и монтаж']],
+  ohara: [['4', 'Элемента оформления — фасад, логотип, витрина и навигация'], ['1', 'Стандарт для всей сети']],
+  permperiod: [['2', 'Вида транспорта — городской и служебный'], ['3', 'Этапа — печать, оклейка и контроль качества']],
+  krasnaya: [['13', 'Букв в названии «Красная машина»'], ['1', 'Крышная установка над ледовой ареной']],
+  monetka: [['3', 'Отдела — «Хлеб», «Колбасы» и «Торты»'], ['2', 'Аудитории стендов — покупатели и персонал']],
+  blogers: [['20 000', 'Гостей вмещает площадка'], ['5 дней', 'Сборка и монтаж']],
+  maxidom: [['2', 'Вида указателей — потолочные и номера отделов'], ['2', 'Зоны оформления — кассы и сервис']],
+  orteka: [['3', 'Элемента фасада — буквы, фирменный декор и графика'], ['2', 'Зоны оформления — вывеска и витрина']],
+  aviateh: [['1', 'Стела у входа в кампус'], ['3', 'Вида оформления внутри — навигация по корпусам, стенды и указатели кабинетов']],
+  goodlife: [['3', 'Элемента навигации — указатели, неон и таблички'], ['2', 'Зоны — холлы и кабинеты']],
+  harats: [['4', 'Вида оформления — короба, экраны, навигация и декор'], ['1', 'Интерьер паба']],
+  domschastya: [['10', 'Букв в названии «Дом счастья»'], ['1', 'Световая установка на крыше торгового центра']],
+  uralhim: [['3', 'Формата — стенды безопасности, стенды-книги и доски'], ['1', 'Предприятие — «Уралхим»']],
+}
+
+export function projectCase(project: typeof PROJECTS[number]) {
+  const { slug } = project
+  const prefix = `site.project.${slug}.`
+  const images = slug === 'may9' ? mayGallery : project.images
+  const keys = slug === 'may9' ? ['length', 'time'] : ['fact1', 'fact2']
+  return {
+    coverKey: `site.content.projects.${slug}.cover`,
+    images,
+    // Preserve existing photo keys and keep the same order in the editor and on the site.
+    galleryOrder: images.map((_, i) => images[0] === project.cover ? (i + 1) % images.length : i),
+    galleryPrefix: prefix + 'images.',
+    factPrefix: prefix + 'facts.',
+    facts: (projectFacts[slug] ?? []).map(([value, label], i) => ({
+      key: prefix + keys[i], value, label,
+    })),
+  }
+}
+
 for (const p of PROJECTS) {
   const section = 'project-' + p.slug
   sections[section] = { name: 'Проект · ' + p.title, path: '/projects/' + p.slug }
-  p.images.forEach((value, i) => add(`site.project.${p.slug}.images.${i}`, value, section, 'Галерея · фото ' + (i + 1)))
+  const { coverKey, images, galleryPrefix, facts } = projectCase(p)
+  add(coverKey, p.slug === 'may9' ? '/projects/may9/2.jpg' : p.cover, section, 'Обложка проекта')
+  images.forEach((value, i) => add(galleryPrefix + i, value, section, 'Галерея · фото ' + (i + 1)))
   p.tags.forEach((value, i) => add(`site.project.${p.slug}.tags.${i}`, value, section))
+  facts.forEach(({ key, value, label }, i) => {
+    add(key, value, section, 'Показатель ' + (i + 1))
+    add(key + 'Note', label, section, 'Подпись к показателю ' + (i + 1))
+  })
 }
+
+// The original fields have published keys (including length/time on May 9).
+// Keep their visibility separate from the text so clearing an input never deletes a block.
+export function projectFactList(data: ReturnType<typeof projectCase>, content: CmsContent) {
+  const { facts, factPrefix } = data
+  const defaults = facts.map(fact => fact.key).filter(key => content[key + '.hidden'] !== '1')
+  const added = Object.keys(content)
+    .filter(key => key.startsWith(factPrefix) && /^\d+$/.test(key.slice(factPrefix.length)))
+    .map(key => Number(key.slice(factPrefix.length)))
+    .sort((a, b) => a - b)
+  const next = (added.at(-1) ?? facts.length) + 1
+  return { keys: [...defaults, ...added.map(id => factPrefix + id)], nextKey: factPrefix + next }
+}
+
+export function editorField(key: string): Field | undefined {
+  if (fields[key]) return fields[key]
+  const fact = /^site\.project\.([\w-]+)\.facts\.(\d+)(Note)?$/.exec(key)
+  if (fact && sections['project-' + fact[1]]) {
+    const label = (fact[3] ? 'Подпись к показателю ' : 'Показатель ') + fact[2]
+    return { key, section: 'project-' + fact[1], photo: false, label, value: '' }
+  }
+  const image = /^site\.project\.([\w-]+)\.images\.(\d+)$/.exec(key)
+  if (image && sections['project-' + image[1]]) {
+    return { key, section: 'project-' + image[1], photo: true, label: 'Фото проекта', value: '' }
+  }
+}
+
+export function pageFields(section: string, draft: CmsContent) {
+  const groups = new Set([section, 'shared', 'form'])
+  const list = Object.values(fields).filter(f => groups.has(f.section) ||
+    (section === 'directions' && f.key.startsWith('card.')))
+  const project = PROJECTS.find(p => 'project-' + p.slug === section)
+  if (!project) return list
+
+  const data = projectCase(project)
+  const builtIn = new Set(data.facts.flatMap(({ key }) => [key, key + 'Note']))
+  const result = list.filter(f => !builtIn.has(f.key))
+  projectFactList(data, draft).keys.forEach((key, index) => {
+    const value = editorField(key)
+    const note = editorField(key + 'Note')
+    if (value && note) {
+      result.push({ ...value, label: 'Показатель ' + (index + 1) },
+        { ...note, label: 'Подпись к показателю ' + (index + 1) })
+    }
+  })
+  return result
+}
+
+for (const [name, value] of Object.entries({
+  heroLine: 'Из мастерской',
+  heroEnd: 'на улицы города',
+  workshopPhoto: '/brand/company-workshop.png',
+  processHeading: 'От макета до монтажа',
+  processPhoto0: '/projects/uralhim/1.jpg',
+  processPhoto1: '/projects/krasnaya/2.jpg',
+  processPhoto2: '/projects/permperiod/1.jpg',
+  regions: '10+', regionsLabel: 'регионов',
+  years: '16', yearsLabel: 'лет в рекламе',
+  projects: '80 000+', projectsLabel: 'реализованных проектов',
+})) add('site.company.' + name, value, 'company')
+
+add('site.home.detailPhoto', '/projects/goodlife/2.jpg', 'home', 'Первый экран · интерьер')
+add('site.home.detailAlt', 'Навигация ЖК «Good Life»', 'home', 'Описание фотографии интерьера')
 for (const d of DIRECTIONS) {
   const section = 'direction-' + d.slug
   sections[section] = { name: 'Направление · ' + d.menu, path: '/directions/' + d.slug }
@@ -106,4 +217,3 @@ export function useSiteValue() {
   const snapshot = useSiteSnapshot()
   return useCallback((key: string, fallback?: string) => fieldValue(snapshot, key, fallback), [snapshot])
 }
-

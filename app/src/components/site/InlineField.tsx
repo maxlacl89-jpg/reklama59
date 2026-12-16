@@ -1,11 +1,11 @@
 import { createContext, useContext, useLayoutEffect, useRef } from 'react'
-import { contentKey, fields } from '@/lib/site-fields'
+import { contentKey, editorField } from '@/lib/site-fields'
 import { textAt, useSiteSnapshot } from '@/lib/site-cms'
 
 export const InlineEditing = createContext<{
   active: boolean
   busy: boolean
-  change: (key: string, value: string) => void
+  change: (key: string, value: string | undefined) => void
   choose: (key: string) => void
 }>({ active: false, busy: false, change: () => {}, choose: () => {} })
 export const useInlineEditing = () => useContext(InlineEditing)
@@ -13,7 +13,8 @@ export const useInlineEditing = () => useContext(InlineEditing)
 export function InlineText({ fieldKey, fallback }: { fieldKey: string; fallback?: string }) {
   const { active, change, busy } = useInlineEditing()
   const { content } = useSiteSnapshot()
-  const value = textAt(content, fieldKey, fallback ?? fields[fieldKey]?.value ?? '')
+  const field = editorField(fieldKey)
+  const value = textAt(content, fieldKey, fallback ?? field?.value ?? '')
   const ref = useRef<HTMLSpanElement>(null)
   useLayoutEffect(() => {
     const node = ref.current
@@ -21,7 +22,7 @@ export function InlineText({ fieldKey, fallback }: { fieldKey: string; fallback?
   }, [active, value])
   if (!active) return <>{value}</>
   return <span ref={ref} data-edit-text={fieldKey} role="textbox"
-    aria-label={fields[fieldKey]?.label ?? fallback} tabIndex={0} aria-multiline
+    aria-label={field?.label ?? fallback} tabIndex={0} aria-multiline
     contentEditable={busy ? false : 'plaintext-only'} suppressContentEditableWarning
     onClick={event => { event.preventDefault(); event.stopPropagation() }}
     onKeyDown={event => {

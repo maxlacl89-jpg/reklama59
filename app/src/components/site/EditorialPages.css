@@ -121,16 +121,8 @@ a.editorial-hero__kicker {
   color: rgb(255 255 255 / 88%);
 }
 
-.editorial-hero h1 {
-  animation: editorial-title-in .86s var(--editorial-ease) .08s backwards;
-}
-
 .editorial-hero__kicker {
   animation: editorial-fade-up .57s var(--editorial-ease) backwards;
-}
-
-.editorial-hero__summary {
-  animation: editorial-fade-up .72s var(--editorial-ease) .22s backwards;
 }
 
 .editorial-hero .editorial-button {
@@ -650,11 +642,6 @@ a.editorial-hero__kicker {
 :is(.editorial-hero, .editorial-wrap, .editorial-dark) :is(a, button):focus-visible {
   outline: 2px solid #525aff;
   outline-offset: 4px;
-}
-
-@keyframes editorial-title-in {
-  from { opacity: 0; transform: translateY(28px); clip-path: inset(0 0 100%); }
-  to { opacity: 1; transform: none; clip-path: inset(0); }
 }
 
 @keyframes editorial-fade-up {

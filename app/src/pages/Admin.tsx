@@ -5,7 +5,7 @@ import type { ReactNode } from 'react'
 import { InlineEditing } from '@/components/site/InlineField'
 import { cms, siteAdmin, signedPhotos, PublishedSite, useSiteSnapshot } from '@/lib/site-cms'
 import type { CmsPhoto, CmsContent, CmsDraft } from '@/lib/site-cms'
-import { fields, sections } from '@/lib/site-fields'
+import { editorField, pageFields, sections } from '@/lib/site-fields'
 import { LogOut } from 'lucide-react'
 import './Admin.css'
 
@@ -127,8 +127,15 @@ export default function EditorSession({ children }: { children: ReactNode }) {
     if (dirty && !window.confirm('Выйти и сбросить несохранённые правки?')) return
     void run(async () => { const result = await cms?.auth.signOut({ scope: 'local' }); if (result?.error) throw result.error; sessionStorage.removeItem('r59-edit'); setEnabled(false); setWriting(true); setSelected(''); setSettings(false) })
   }
-  function change(key: string, value: string | CmsPhoto) {
-    setDraft(old => old[key] === value ? old : { ...old, [key]: value }); setNotice('')
+  function change(key: string, value: string | CmsPhoto | undefined) {
+    setDraft(old => {
+      if (old[key] === value) return old
+      const next = { ...old }
+      if (value === undefined) delete next[key]
+      else next[key] = value
+      return next
+    })
+    setNotice('')
   }
   function mutate(op: 'save' | 'publish' | 'rollback') {
     if (!server) return
@@ -157,15 +164,13 @@ export default function EditorSession({ children }: { children: ReactNode }) {
     </section>
   </main>
   if (!enabled || !server) return <>{children}</>
-  const field = fields[selected]
+  const contextual = settings || selected ? pageFields(section, draft) : []
+  const field = contextual.find(f => f.key === selected) ?? editorField(selected)
   const current = draft[selected]
   const photo = current && typeof current === 'object' ? current : { alt: '', x: 50, y: 50 }
   const close = () => { setSelected(''); setSettings(false); setSavedPreview(0) }
-  const groups = new Set([section, 'shared', 'form'])
-  const contextual = Object.values(fields).filter(f => groups.has(f.section) ||
-    (section === 'directions' && f.key.startsWith('card.')))
   const tooLong = Object.entries(draft).find(([, v]) => typeof v === 'string' && Array.from(v).length > 4000)
-  const lengthError = tooLong ? 'Сократите текст «' + (fields[tooLong[0]]?.label || tooLong[0]) + '» до 4000 символов.' : ''
+  const lengthError = tooLong ? 'Сократите текст «' + (editorField(tooLong[0])?.label || tooLong[0]) + '» до 4000 символов.' : ''
   const status = error || lengthError || notice || (dirty ? 'Черновик изменён' : writing ? 'Нажмите на текст или фото' : 'Предпросмотр черновика')
   return <PublishedSite.Provider value={{ ...published, content: draft, urls, annotate: active }}>
     <InlineEditing.Provider value={{ active, busy, change, choose: key => { if (!busy) {setSettings(false); setSelected(key)} } }}>
@@ -192,8 +197,8 @@ export default function EditorSession({ children }: { children: ReactNode }) {
         </> : field ? <>
           <h2>{field.label}</h2>
           {field.photo ? <>
-            <img className="inline-thumb" src={photo.object ? urls[photo.object] : field.value} alt={photo.alt} style={{objectPosition: photo.x+'% '+photo.y+'%'}} />
-            <label>Заменить фото<input type="file" accept="image/*" disabled={busy} onChange={event => {
+            {(photo.object || field.value) && <img className="inline-thumb" src={photo.object ? urls[photo.object] : field.value} alt={photo.alt} style={{objectPosition: photo.x+'% '+photo.y+'%'}} />}
+            <label>{photo.object || field.value ? 'Заменить фото' : 'Добавить фото'}<input type="file" accept="image/*" disabled={busy} onChange={event => {
               const file = event.target.files?.[0]; event.target.value = ''; if (!file) return
               void run(async () => {
                 const object = await uploadPhoto(file)

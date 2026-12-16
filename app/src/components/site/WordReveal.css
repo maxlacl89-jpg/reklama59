@@ -1,0 +1,26 @@
+.reveal-words {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .reveal-word {
+    display: inline-block;
+    vertical-align: bottom;
+    max-width: 100%;
+    margin-block: -.2em;
+    overflow: visible clip;
+  }
+  .reveal-word > span {
+    display: block;
+    padding-block: .2em;
+  }
+  .reveal-words[data-visible="false"] .reveal-word > span {
+    transform: translateY(120%);
+  }
+  .reveal-words[data-visible="true"] .reveal-word > span {
+    animation: reveal-word-in 1.2s cubic-bezier(.16, 1, .3, 1) backwards;
+  }
+}
+
+@keyframes reveal-word-in { from { transform: translateY(120%); } }

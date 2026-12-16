@@ -1,7 +1,8 @@
-import { textField, contentField, useInlineEditing } from '@/components/site/InlineField'
+import { AnimatedField } from '@/components/site/WordReveal'
+import { textField, useInlineEditing } from '@/components/site/InlineField'
 import { SitePhoto } from '@/components/site/SitePhoto'
-import { useSiteValue } from '@/lib/site-fields'
-import { Fragment, useEffect, useRef } from 'react'
+import { contentKey, useSiteValue } from '@/lib/site-fields'
+import { useEffect, useRef } from 'react'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { ArrowDownLeft, ArrowUpRight } from 'lucide-react'
@@ -57,13 +58,13 @@ export default function Directions() {
   return (
     <div>
       <PageHeader
-        title={textField('hero.title', 'Направления')}
-        text={textField('hero.summary', 'Проектируем, производим и монтируем рекламу. Оформляем предприятия, магазины и городские пространства, брендируем транспорт и размещаем рекламу.')}
+        title={<AnimatedField fieldKey="hero.title" fallback="Направления" heading delay={60} />}
+        text={<AnimatedField fieldKey="hero.summary" fallback="Проектируем, производим и монтируем рекламу. Оформляем предприятия, магазины и городские пространства, брендируем транспорт и размещаем рекламу." delay={180} />}
         media={{ ...photo('hero.photo', '/projects/krasnaya/1.jpg'), fieldKey: 'hero.photo' }}
         action={{ to: link('hero.link', '/contacts'), label: textField('hero.action', 'Обсудить проект') }}
       />
       <EditableBlock bid="pg-directions" noPad sizeControl={false} defaultAnim="none" className="editorial-wrap editorial-section">
-        <h2 className="editorial-title editorial-title--center">{textField('catalog.title', 'Что мы делаем')}</h2>
+        <h2 className="editorial-title editorial-title--center"><AnimatedField fieldKey="catalog.title" fallback="Что мы делаем" heading /></h2>
         <div className="editorial-bento" ref={catalog}>
           {DIRECTIONS.map((direction) => {
             const field = `card.${direction.slug}`
@@ -72,8 +73,8 @@ export default function Directions() {
             const card = <>
               <div className="editorial-service__caption">
                 <div>
-                  <h3>{textField(`${field}.title`, direction.menu)}</h3>
-                  <p>{textField(`${field}.summary`, direction.short)}</p>
+                  <h3><AnimatedField fieldKey={`${field}.title`} fallback={direction.menu} heading /></h3>
+                  <p><AnimatedField fieldKey={`${field}.summary`} fallback={direction.short} /></p>
                 </div>
                 <span className="editorial-arrow"><ArrowUpRight aria-hidden="true" /></span>
               </div>
@@ -140,7 +141,7 @@ export function DirectionDetail({ slug }: { slug: string }) {
 
   const direction = DIRECTIONS.find((item) => item.slug === slug)
   if (!direction) {
-    return <PageHeader title={textField('site.directions.missing')} action={{ to: '/directions', label: textField('site.directions.all') }} />
+    return <PageHeader title={<AnimatedField fieldKey="site.directions.missing" heading delay={60} />} action={{ to: '/directions', label: textField('site.directions.all') }} />
   }
 
   const path = `dir.${direction.slug}.image`
@@ -153,8 +154,8 @@ export function DirectionDetail({ slug }: { slug: string }) {
     <div>
       <PageHeader
         back={{ to: '/directions', label: textField('site.directions.all') }}
-        title={textField(`site.direction.${slug}.title`, direction.title)}
-        text={textField(`card.${slug}.summary`, direction.short)}
+        title={<AnimatedField fieldKey={`site.direction.${slug}.title`} fallback={direction.title} heading delay={60} />}
+        text={<AnimatedField fieldKey={`card.${slug}.summary`} fallback={direction.short} delay={180} />}
         media={{
           fieldKey: `card.${slug}.photo`,
           src: sharedSrc || t(path) || direction.image,
@@ -165,12 +166,12 @@ export function DirectionDetail({ slug }: { slug: string }) {
         action={{ to: '/contacts', label: textField('site.directions.action') }}
       />
 
-      <EditableBlock bid={`pg-dir-${slug}`} noPad sizeControl={false} className="editorial-wrap editorial-section">
-        <h2 className="editorial-title editorial-title--center">{textField('site.directions.offer')}</h2>
+      <EditableBlock bid={`pg-dir-${slug}`} defaultAnim="none" noPad sizeControl={false} className="editorial-wrap editorial-section">
+        <h2 className="editorial-title editorial-title--center"><AnimatedField fieldKey="site.directions.offer" heading /></h2>
         <div className="editorial-offer">
-          <div className="editorial-offer__intro"><p>{textField(`site.direction.${slug}.text`, direction.text)}</p></div>
+          <div className="editorial-offer__intro"><p><AnimatedField fieldKey={`site.direction.${slug}.text`} fallback={direction.text} /></p></div>
           <ul className="editorial-offer__items">
-            {direction.points.map((point, i) => <li key={i}>{textField(`site.direction.${slug}.points.${i}`, point)}</li>)}
+            {direction.points.map((point, i) => <li key={i}><AnimatedField fieldKey={`site.direction.${slug}.points.${i}`} fallback={point} /></li>)}
           </ul>
         </div>
       </EditableBlock>
@@ -178,26 +179,24 @@ export function DirectionDetail({ slug }: { slug: string }) {
       {projects.length > 0 && (
         <EditableBlock bid={`pg-dir-${slug}-projects`} noPad sizeControl={false} defaultAnim="none" className="editorial-dark editorial-section">
           <div className="editorial-wrap">
-            <h2 className="editorial-title">{textField('site.directions.projects')}</h2>
+            <h2 className="editorial-title"><AnimatedField fieldKey="site.directions.projects" heading /></h2>
             <div className="editorial-cases" ref={caseStack} data-stack={!inline.active && !editing && projects.length > 1}>
-              {projects.map(({ project, index }, row) => (
-                <Fragment key={project.slug}>
-                  <span className="editorial-cases__marker" style={{ gridRow: row + 1 }} aria-hidden="true" />
-                  <Link to={`/projects/${project.slug}`} className="editorial-case" style={{ gridRow: row + 1 }}>
-                    <div className="editorial-case__caption">
-                      <div>
-                        <p className="editorial-case__client">{contentField(`projects.items.${index}.client`, project.client)}</p>
-                        <h3>{contentField(`projects.items.${index}.title`, project.title)}</h3>
-                        <p>{contentField(`projects.items.${index}.text`, project.text)}</p>
-                      </div>
-                      <span className="editorial-arrow"><ArrowUpRight aria-hidden="true" /></span>
+              {projects.flatMap(({ project, index }, row) => [
+                <span key={project.slug + "-marker"} className="editorial-cases__marker" style={{ gridRow: row + 1 }} aria-hidden="true" />,
+                <Link key={project.slug} to={`/projects/${project.slug}`} className="editorial-case" style={{ gridRow: row + 1 }}>
+                  <div className="editorial-case__caption">
+                    <div>
+                      <p className="editorial-case__client"><AnimatedField fieldKey={contentKey(`projects.items.${index}.client`)} fallback={project.client} /></p>
+                      <h3><AnimatedField fieldKey={contentKey(`projects.items.${index}.title`)} fallback={project.title} heading /></h3>
+                      <p><AnimatedField fieldKey={contentKey(`projects.items.${index}.text`)} fallback={project.text} /></p>
                     </div>
-                    <div className="editorial-case__image">
-                      <SitePhoto data-photo-cursor src={t(`projects.items.${index}.cover`) || project.cover} alt="" loading="lazy" decoding="async" />
-                    </div>
-                  </Link>
-                </Fragment>
-              ))}
+                    <span className="editorial-arrow"><ArrowUpRight aria-hidden="true" /></span>
+                  </div>
+                  <div className="editorial-case__image">
+                    <SitePhoto data-photo-cursor src={t(`projects.items.${index}.cover`) || project.cover} alt="" loading="lazy" decoding="async" />
+                  </div>
+                </Link>,
+              ])}
             </div>
           </div>
         </EditableBlock>
@@ -206,12 +205,12 @@ export function DirectionDetail({ slug }: { slug: string }) {
       <LeadForm />
 
       <section className="editorial-wrap editorial-section editorial-process">
-        <h2 className="editorial-title">{textField('site.directions.process')}</h2>
+        <h2 className="editorial-title"><AnimatedField fieldKey="site.directions.process" heading /></h2>
         <ol>
           {process.map(({ title, text }, i) => (
             <li key={i}>
-              <h3>{textField(`site.directions.step${i+1}`, title)}</h3>
-              <p>{textField(`site.directions.step${i+1}Text`, text)}</p>
+              <h3><AnimatedField fieldKey={`site.directions.step${i+1}`} fallback={title} heading /></h3>
+              <p><AnimatedField fieldKey={`site.directions.step${i+1}Text`} fallback={text} /></p>
             </li>
           ))}
         </ol>

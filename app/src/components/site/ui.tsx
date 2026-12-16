@@ -1,3 +1,4 @@
+import { AnimatedField } from './WordReveal'
 import { useInlineEditing } from './InlineField'
 import { textField, contentField } from '@/components/site/InlineField'
 import { SitePhoto } from '@/components/site/SitePhoto'
@@ -254,10 +255,8 @@ export function LeadForm({ compact = false }: { compact?: boolean }) {
     <section className="editorial-inquiry" id="lead-form">
       <div className="editorial-wrap editorial-inquiry__layout">
         <div>
-          <Reveal>
-            <h2 className="editorial-title">{label('heading', t('form.heading'))}</h2>
-            <p className="editorial-copy mt-5 whitespace-pre-wrap">{label('note', t('form.note'))}</p>
-          </Reveal>
+          <h2 className="editorial-title"><AnimatedField fieldKey="form.heading" fallback={t('form.heading')} heading /></h2>
+          <p className="editorial-copy mt-5 whitespace-pre-wrap"><AnimatedField fieldKey="form.note" fallback={t('form.note')} /></p>
 
         </div>
         <Reveal>

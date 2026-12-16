@@ -3,9 +3,9 @@ import { SitePhoto } from '@/components/site/SitePhoto'
 import { useSiteValue } from '@/lib/site-fields'
 import { useSiteSnapshot, legacyEditor, safeLink, textAt } from '@/lib/site-cms'
 import { useEffect, useRef, useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowLeft, Download, Menu, PenLine, RotateCcw, Upload, X } from 'lucide-react'
+import { ArrowUpRight, Download, PenLine, RotateCcw, Upload, X } from 'lucide-react'
 import { Root as DialogRoot, Trigger as DialogTrigger } from '@radix-ui/react-dialog'
 import { DIRECTIONS } from '@/data/content'
 import { useContent } from '@/lib/content'
@@ -40,63 +40,45 @@ export function Header() {
 
 function HomeHeader() {
   const field = useSiteValue()
-  const MENU = useMenu()
-  const { t } = useContent()
+  const items = useMenu()
   const { editing, setEditing } = useContent()
-  const location = useLocation()
-  const navigate = useNavigate()
-  const [canBack, setCanBack] = useState(false)
-
-  useEffect(() => setCanBack(window.history.length > 1 && window.location.pathname !== '/'), [location.pathname])
 
   return (
     <DialogRoot>
-      <header className={`fixed inset-x-0 top-0 z-50 border-b border-[#16150F]/10 bg-white/85 backdrop-blur-md ${location.pathname === '/' ? 'site-header--home' : ''}`}>
-        <div className="mx-auto flex h-16 w-full max-w-[1400px] items-center justify-between gap-4 px-5 md:h-[72px] md:px-8">
-          <Link to="/" className="site-logo flex shrink-0 items-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1813F1]/50" aria-label={field('site.shared.home')}>
-            <SitePhoto src={field('site.shared.logo')} alt={field('site.shared.logoAlt')} className="h-6 w-auto md:h-7" draggable={false} />
+      <header className="site-header--home">
+        <Link to="/" className="site-logo" aria-label={field('site.shared.home')}>
+          <SitePhoto src={field('site.shared.logo')} alt={field('site.shared.logoAlt')} draggable={false} />
+        </Link>
+        <DialogTrigger className="home-menu-button" aria-label={field('site.shared.openMenu')}>
+          <svg className="home-menu-mark" viewBox="0 0 16 16" aria-hidden="true">
+            {Array.from({ length: 8 }, (_, i) => (
+              <path key={i} transform={`rotate(${i * 22.5} 8 8)`} d="M8 0v16" />
+            ))}
+          </svg>
+          <span className="home-menu-arrows" aria-hidden="true">
+            <span>
+              {[0, 1, 2].map(i => (
+                <svg key={i} viewBox="0 0 12 12">
+                  <path d="M.5 6H11M6.5 1.5 11 6l-4.5 4.5" />
+                </svg>
+              ))}
+            </span>
+          </span>
+          <span>МЕНЮ</span>
+        </DialogTrigger>
+        <div className="home-header-actions">
+          {legacyEditor && (
+            <button type="button" onClick={() => setEditing(e => !e)} aria-label={editing ? 'Готово' : 'Править'}>
+              {editing ? <X size={16} /> : <PenLine size={16} />}
+            </button>
+          )}
+          <Link to="/contacts" className="home-header-contact" aria-label={field('site.home.startProject')}>
+            <span>{textField('site.home.startProject')}</span>
+            <ArrowUpRight size={17} strokeWidth={1.8} />
           </Link>
-
-          <div className="flex items-center gap-2.5">
-            {canBack && (
-              <button
-                onClick={() => navigate(-1)}
-                aria-label={field('site.shared.backLabel')}
-                title={field('site.shared.back')}
-                className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[#16150F]/25 text-[#16150F] transition-colors hover:bg-[#16150F] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1813F1]/60"
-              >
-                <ArrowLeft className="h-4 w-4" />
-              </button>
-            )}
-            <a
-              href={`tel:${t('contacts.phone').replace(/[^+\d]/g, '')}`}
-              className="hidden cursor-pointer items-center gap-2.5 rounded-full border border-[#16150F]/25 px-5 py-2.5 text-[13px] font-bold text-[#16150F] transition-all duration-300 hover:bg-[#16150F] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1813F1]/50 md:inline-flex"
-            >{textField('site.shared.contactAction')}{' '}<span className="h-2 w-2 rounded-full bg-[#F44B43]" />
-            </a>
-            {legacyEditor && (
-              <button
-                onClick={() => setEditing((e) => !e)}
-                className={`inline-flex cursor-pointer items-center gap-2 rounded-full px-4 py-2.5 text-xs font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1813F1]/70 ${
-                  editing ? 'bg-[#1813F1] text-white' : 'border border-[#16150F]/20 text-[#16150F]/80 hover:border-[#1813F1] hover:text-[#1813F1]'
-                }`}
-              >
-                {editing ? <X className="h-3.5 w-3.5" /> : <PenLine className="h-3.5 w-3.5" />}
-                <span className="hidden sm:inline">{editing ? 'Готово' : 'Править'}</span>
-              </button>
-            )}
-            <DialogTrigger asChild>
-              <button
-                aria-label={field('site.shared.openMenu')}
-                className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[#16150F]/25 text-[#16150F] transition-colors hover:bg-[#16150F] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1813F1]/60"
-              >
-                <Menu className="h-4 w-4" />
-              </button>
-            </DialogTrigger>
-          </div>
         </div>
       </header>
-
-      <HomeNavigation items={MENU} />
+      <HomeNavigation items={items} />
     </DialogRoot>
   )
 }
@@ -179,16 +161,17 @@ export function PageShell({ children, pageKey }: { children: React.ReactNode; pa
 export function TransitionCurtain() {
   const location = useLocation()
   const [active, setActive] = useState(false)
-  const first = useRef(true)
+  const previousPath = useRef(location.pathname)
 
   useEffect(() => {
-    if (first.current) {
-      first.current = false
-      return
-    }
-    setActive(true)
+    if (previousPath.current === location.pathname) return
+    previousPath.current = location.pathname
+    const start = window.requestAnimationFrame(() => setActive(true))
     const tm = window.setTimeout(() => setActive(false), 620)
-    return () => window.clearTimeout(tm)
+    return () => {
+      window.cancelAnimationFrame(start)
+      window.clearTimeout(tm)
+    }
   }, [location.pathname])
 
   return (
