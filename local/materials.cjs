@@ -32,7 +32,7 @@ async function request(path, token, body, type = 'application/json') {
     body: Buffer.isBuffer(body) ? body : JSON.stringify(body),
     signal: AbortSignal.timeout(30000), redirect: 'error',
   })
-  if (!response.ok) throw new Error(path + ' HTTP ' + response.status)
+  if (!response.ok) throw Object.assign(new Error(path + ' HTTP ' + response.status), { status: response.status })
   return response
 }
 
@@ -114,7 +114,7 @@ async function exportForGit(url, anon, expected) {
   fs.writeFileSync(marker, hash(current))
 }
 
-module.exports = { exportForGit }
+module.exports = { exportForGit, hash, marker, images, request, photo, photoType, setLocalURL(url) { base = url } }
 if (require.main === module) main().catch(error => {
   console.error('Ошибка переноса материалов:', error.message)
   process.exitCode = 1

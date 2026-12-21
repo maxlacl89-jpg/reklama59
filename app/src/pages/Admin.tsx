@@ -13,8 +13,8 @@ import { useTextSelection } from '@/components/site/text-selection'
 import { cms, siteAdmin, signedPhotos, PublishedSite, useSiteSnapshot } from '@/lib/site-cms'
 import type { CmsPhoto, CmsContent, CmsDraft } from '@/lib/site-cms'
 import { editorField, pageFields, sections } from '@/lib/site-fields'
-import { GitBranch, LogOut } from 'lucide-react'
-import { gitJob, sendToGit } from '@/lib/git-sync'
+import { Download, GitBranch, LogOut } from 'lucide-react'
+import { gitJob, runGit } from '@/lib/git-sync'
 import CallbackInbox from './CallbackInbox'
 import './Admin.css'
 
@@ -138,9 +138,11 @@ export default function EditorSession({ children }: { children: ReactNode }) {
   const [urls, setUrls] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
+  const [notice, setNotice] = useState(() => sessionStorage.getItem('r59-git-result') || '')
+  useEffect(() => { sessionStorage.removeItem('r59-git-result') }, [])
   const [gitAvailable, setGitAvailable] = useState(false)
   const [sending, setSending] = useState(false)
+  const [pulling, setPulling] = useState(false)
   const active = Boolean(server && enabled && writing && !login)
   const dialog = useRef<HTMLDialogElement>(null)
   const sessionId = useRef<string | null>(null)
@@ -308,9 +310,33 @@ export default function EditorSession({ children }: { children: ReactNode }) {
           await published.refresh()
         }
         setNotice('Отправляем проект в GitHub…')
-        setNotice(await sendToGit(version.revision))
+        setNotice((await runGit('push', version.revision)).message)
       } finally {
         setSending(false)
+      }
+    })
+  }
+  function pullProject() {
+    if (busy || !server) return
+    setTarget(null)
+    void run(async () => {
+      setPulling(true)
+      try {
+        let version = server
+        if (dirty) {
+          setNotice('Сохраняем черновик…')
+          version = await siteAdmin('save', server.revision, draft)
+          setServer(version); setDraft(version.draft)
+        }
+        setNotice('Проверяем файлы и материалы из Git…')
+        const result = await runGit('pull', version.revision)
+        setNotice(result.message)
+        if (result.applied) {
+          sessionStorage.setItem('r59-git-result', result.message)
+          window.location.reload()
+        }
+      } finally {
+        setPulling(false)
       }
     })
   }
@@ -362,6 +388,12 @@ export default function EditorSession({ children }: { children: ReactNode }) {
           <CallbackInbox />
           <button disabled={busy || !dirty || Boolean(tooLong)} onClick={() => mutate('save')}>Сохранить</button>
           <button className="primary" disabled={busy || dirty} onClick={() => mutate('publish')}>Опубликовать</button>
+          {(gitAvailable || pulling) && <button type="button" className="inline-git inline-pull"
+            disabled={busy || Boolean(tooLong) || published.failed} onClick={pullProject}
+            title="Сохранить черновик и получить код, тексты и фото из ветки site-admin">
+            <Download size={15} aria-hidden="true" />
+            {pulling ? 'Обновляем…' : 'Обновить из Git'}
+          </button>}
           {(gitAvailable || sending) && <button type="button" className="inline-git" disabled={busy || Boolean(tooLong) || published.failed}
             title="Отправить файлы проекта и публикацию с фотографиями в ветку site-admin"
             onClick={pushProject}>

@@ -4,6 +4,7 @@ const path = require('node:path')
 const { spawn } = require('node:child_process')
 const { randomUUID } = require('node:crypto')
 const { send, Stop, verifyRepo } = require('./git-send.cjs')
+const { pull } = require('./git-pull.cjs')
 
 process.chdir(path.join(__dirname,'..'))
 const agentFile = '.r59-local/git-agent'
@@ -37,11 +38,15 @@ async function serve(local, id) {
         let reply
         try {
           if (job.changed) throw new Stop('Публикация изменилась в другой вкладке. Обновите страницу.')
-          reply = { ok:true, result:await send(local,job.content) }
+          const result = job.action === 'pull' ? await pull(local,job) : await send(local,job.content)
+          reply = { ok:true, result }
         } catch (error) {
           reply = { ok:false, result:message(error) }
         }
-        await request(local,{ finished:job.ticket, ...reply })
+        for (let attempt = 0; attempt < 20; attempt++) {
+          try { await request(local,{ finished:job.ticket, ...reply }); break }
+          catch { await pause(1500) }
+        }
       }
     } catch {
       if (++errors >= 3) break

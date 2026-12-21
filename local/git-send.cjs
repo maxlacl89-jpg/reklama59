@@ -110,12 +110,17 @@ function commitChanges() {
   return true
 }
 
-async function send(config, expected) {
+async function withGitLock(operation) {
   verifyRepo()
   const lock = '.r59-local/git-send.lock'
   let fd
   try { fd = fs.openSync(lock,'wx') } catch { throw new Stop('Отправка уже идёт. Дождитесь результата.') }
-  try {
+  try { return await operation() }
+  finally { fs.closeSync(fd); fs.unlinkSync(lock) }
+}
+
+async function send(config, expected) {
+  return withGitLock(async () => {
     const head = git(['rev-parse','HEAD']).trim()
     git(['fetch','--no-tags','origin',branch], 'Не удалось получить версию GitHub. Проверьте интернет и вход в Git.')
     const base = git(['rev-parse','FETCH_HEAD']).trim()
@@ -138,7 +143,7 @@ async function send(config, expected) {
     git(['push','origin',commit + ':' + branch],
       'GitHub не принял изменения. Коммит сохранён на компьютере. Проверьте доступ и ветку.')
     return 'Отправлено в GitHub · ' + commit.slice(0,7)
-  } finally { fs.closeSync(fd); fs.unlinkSync(lock) }
+  })
 }
 
-module.exports = { send, Stop, verifyRepo, safePath, hasSecret }
+module.exports = { send, Stop, verifyRepo, safePath, hasSecret, withGitLock, git, branch, split, check }

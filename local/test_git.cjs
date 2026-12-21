@@ -85,4 +85,28 @@ test('site-admin, export, repeat, pending commits, divergent remote and privacy'
   await assert.rejects(send(local),/новые изменения/)
   assert.equal(git('rev-parse','origin/site-admin'),other)
   assert.equal(fs.readFileSync('only-local.ts','utf8'),'local work')
+  const {pull} = require('./git-pull.cjs')
+  const job = {ticket:'44444444-2222-4444-8888-222222222222', content, draft:{...content, 'site.draft':'draft'}}
+  assert.match(await pull(local,job),/Обновлено из Git/)
+  assert.equal(git('rev-parse','HEAD'),other)
+  assert.equal(fs.readFileSync('only-local.ts','utf8'),'local work')
+  const backup = JSON.parse(fs.readFileSync('.r59-local/git-backups/' + job.ticket + '/cms.json','utf8'))
+  assert.deepEqual(backup.draft,job.draft)
+  assert.equal(fs.readFileSync('.r59-local/git-backups/' + job.ticket + '/' + photo,'utf8'),'test-photo')
+  assert.match(await pull(local,job),/Уже актуально/)
+  git('commit','--allow-empty','-m','local change')
+  await assert.rejects(pull(local,job),/локальные коммиты/)
+})
+
+test('only independent CMS edits are merged, including deletion and photo replacement', () => {
+  const {mergeContent} = require('./git-pull.cjs')
+  const base = {title:'Text', photo:{object:'a'}, obsolete:'removed'}
+  const local = {...base,title:'Local'}
+  const next = {title:'Text',photo:{object:'b'}}
+  const merged = mergeContent(base,local,next)
+  assert.deepEqual(merged,{title:'Local',photo:{object:'b'}})
+  assert.deepEqual(mergeContent(local,{...local, extra:'draft'},merged), {...merged, extra:'draft'})
+  assert.throws(() => mergeContent(base,local,{...next,title:'Remote'}),/Конфликт/)
+  assert.throws(() => mergeContent(base,{...base,obsolete:'keep'},next),/Конфликт/)
+  assert.throws(() => mergeContent(base,{...base,photo:{object:'c'}},next),/Конфликт/)
 })
