@@ -9,6 +9,8 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { ArrowDownLeft, ArrowUpRight } from 'lucide-react'
 import { Link } from 'react-router'
 import { EditableBlock, LeadForm, PageHeader } from '@/components/site/ui'
+import { CrmForm } from '@/components/site/CrmForm'
+import { directionForm } from '@/data/crm-forms'
 import { DIRECTIONS, PROJECTS } from '@/data/content'
 import { useSiteSnapshot, photoAt, safeLink, textAt } from '@/lib/site-cms'
 import { useContent } from '@/lib/content'
@@ -87,7 +89,7 @@ export default function Directions() {
           })}
         </div>
       </EditableBlock>
-      <LeadForm compact />
+      <LeadForm />
     </div>
   )
 }
@@ -141,6 +143,7 @@ export function DirectionDetail({ slug }: { slug: string }) {
   }, [editing, slug, inline.active])
 
   const direction = DIRECTIONS.find((item) => item.slug === slug)
+  const form = directionForm(slug)
   if (!direction) {
     return <PageHeader title={<AnimatedField fieldKey="site.directions.missing" heading delay={60} />} action={{ to: '/directions', label: textField('site.directions.all') }} />
   }
@@ -164,7 +167,7 @@ export function DirectionDetail({ slug }: { slug: string }) {
           alt: sharedPhoto?.alt,
           position: sharedPhoto ? `${sharedPhoto.x}% ${sharedPhoto.y}%` : undefined,
         }}
-        action={{ to: '/contacts', label: textField('site.directions.action') }}
+        action={{ to: form ? '#lead-form' : '/contacts', label: textField('site.directions.action') }}
       />
 
       <EditableBlock bid={`pg-dir-${slug}`} defaultAnim="none" noPad sizeControl={false} className="editorial-wrap editorial-section">
@@ -205,8 +208,6 @@ export function DirectionDetail({ slug }: { slug: string }) {
         </EditableBlock>
       )}
 
-      <LeadForm />
-
       <section className="editorial-wrap editorial-section editorial-process">
         <h2 className="editorial-title"><AnimatedField fieldKey="site.directions.process" heading /></h2>
         <ol>
@@ -220,6 +221,8 @@ export function DirectionDetail({ slug }: { slug: string }) {
         <Link className="editorial-button editorial-button--outline" to="/directions">
           <ArrowDownLeft aria-hidden="true" />{textField('site.directions.all')}</Link>
       </section>
+
+      {form ? <CrmForm form={form} /> : <LeadForm />}
     </div>
   )
 }

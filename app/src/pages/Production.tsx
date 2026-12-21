@@ -46,7 +46,7 @@ export default function Production() {
         </div>
       </EditableBlock>
 
-      <LeadForm compact />
+      <LeadForm />
     </div>
   )
 }

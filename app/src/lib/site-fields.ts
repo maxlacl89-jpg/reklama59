@@ -1,5 +1,7 @@
 import { useCallback } from 'react'
 import { DEFAULT_CONTENT, DIRECTIONS, PROJECTS } from '@/data/content'
+import { speakers, tourGallery, tourKey, tourPhoto, type Tour } from '@/data/excursions'
+import { tourDefaults, tourList } from './tours'
 import copy from '@/data/site-copy.json'
 import { textAt, useSiteSnapshot } from './site-cms'
 import { articlePrefix, pressItems } from './press'
@@ -68,7 +70,7 @@ function collect(value: unknown, path: string) {
 collect(DEFAULT_CONTENT, '')
 for (const key of Object.keys(fields)) {
   if (/^site\.content\.home\.(featured\.|heroImage$|badge$|bigword$|kicker$)/.test(key) ||
-    /^site\.content\.form\./.test(key) || /\.(newTitle|newText|newDate|newTag|historyDefault|notePlaceholder)$/.test(key)) delete fields[key]
+    /^site\.content\.(form\.|excursions\.(points\.|image$))/.test(key) || /\.(newTitle|newText|newDate|newTag|historyDefault|notePlaceholder)$/.test(key)) delete fields[key]
 }
 // The original May case already has published cover, gallery and metric keys.
 const mayGallery = [
@@ -140,6 +142,10 @@ export function projectFactList(data: ReturnType<typeof projectCase>, content: C
 
 export function editorField(key: string): Field | undefined {
   if (fields[key]) return fields[key]
+  if (key.startsWith('site.tour.')) {
+    const tour = tourDefaults(key.split('.')[2])
+    return tour && tourFields(tour).find(field => field.key === key)
+  }
   if (key.startsWith(vacancyPrefix)) {
     const name = key.split('.').at(-1) as keyof typeof vacancyFields
     if (Object.hasOwn(vacancyFields, name)) return { key, section: 'career', photo: false, label: vacancyFields[name], value: '' }
@@ -176,8 +182,19 @@ export const heroCards = [
 
 export function pageFields(section: string, draft: CmsContent, path?: string, hhJobs?: HhJob[]) {
   const groups = new Set([section, 'shared', 'form'])
+  if (section.startsWith('tour-')) groups.add('excursions')
   const list = Object.values(fields).filter(f => groups.has(f.section) ||
     (section === 'directions' && f.key.startsWith('card.')))
+  if (section === 'excursions' || section.startsWith('tour-')) {
+    for (const tour of tourList(draft)) {
+      if (section === 'excursions') {
+        list.push(...tourFields(tour).filter(field => /\.(title|cover|summary)$/.test(field.key)))
+      } else if (section === 'tour-' + tour.slug) {
+        list.push(...tourFields(tour))
+      }
+    }
+    return list
+  }
   if (section === 'career') {
     const visible = list.filter(field => !field.key.startsWith(vacancyPrefix))
     careerVacancies(draft, undefined, hhJobs).forEach((card, index) => {
@@ -280,6 +297,41 @@ for (const [name, value] of Object.entries({
 
 add('site.home.detailPhoto', '/projects/goodlife/2.jpg', 'home', 'Первый экран · интерьер')
 add('site.home.detailAlt', 'Навигация ЖК «Good Life»', 'home', 'Описание фотографии интерьера')
+for (const [id, speaker] of Object.entries(speakers)) {
+  const prefix = 'site.speaker.' + id + '.'
+  add(prefix + 'name', speaker.name, 'excursions', 'ФИО · ' + speaker.name)
+  add(prefix + 'role', speaker.role, 'excursions', 'Должность · ' + speaker.name)
+  add(prefix + 'company', 'Реклама59', 'excursions', 'Компания · ' + speaker.name)
+  add(prefix + 'photo', tourPhoto(id), 'excursions', 'Портрет · ' + speaker.name)
+}
+tourGallery.forEach((photo, i) => add('site.excursions.gallery.' + i, tourPhoto(photo), 'excursions', 'Общая галерея · ' + (i + 1)))
+function tourFields(tour: Tour): Field[] {
+  const section = 'tour-' + tour.slug
+  const prefix = tourKey(tour.slug)
+  const field = (name: string, value: string, label: string, photo = false) =>
+    ({ key: prefix + name, section, value, label, photo })
+  const title = tour.title || 'Без названия'
+  return [
+    field('title', tour.title, 'Название · ' + title),
+    field('summary', tour.summary, 'Анонс · ' + title),
+    field('cover', tourPhoto(tour.cover), 'Обложка · ' + title, true),
+    field('description', tour.description, 'Описание экскурсии'),
+    ...tour.steps.map((step, i) => field('step.' + i, step, 'Программа · ' + (i + 1))),
+    ...tour.gallery.map((photo, i) => field('gallery.' + i, tourPhoto(photo), 'Галерея экскурсии · ' + (i + 1), true)),
+  ]
+}
+
+export function editorSections(draft: CmsContent) {
+  const current = { ...sections }
+  for (const tour of tourList(draft)) {
+    current['tour-' + tour.slug] = {
+      name: 'Экскурсия · ' + (tour.title || 'Без названия') + (tour.visible ? '' : ' (скрыта)'),
+      path: '/excursions/' + tour.slug,
+    }
+  }
+  return current
+}
+
 for (const d of DIRECTIONS) {
   const section = 'direction-' + d.slug
   sections[section] = { name: 'Направление · ' + d.menu, path: '/directions/' + d.slug }
@@ -300,10 +352,12 @@ for (const [name, value] of Object.entries({
   phoneError: 'Проверьте номер. Например, +7 (912) 345-67-89',
 })) add('form.' + name, value, 'form')
 
-export function fieldValue(snapshot: SiteSnapshot, key: string, fallback = fields[key]?.value ?? (copy as Record<string, string>)[key] ?? '') {
+export function fieldValue(snapshot: SiteSnapshot, key: string, fallback?: string) {
   const value = snapshot.content[key]
   if (typeof value === 'string') return value
-  if (!value) return snapshot.annotate && fields[key]?.photo ? fallback + '#cms=' + encodeURIComponent(key) : fallback
+  const field = key.startsWith('site.tour.') ? editorField(key) : fields[key]
+  fallback ??= field?.value ?? (copy as Record<string, string>)[key] ?? ''
+  if (!value) return snapshot.annotate && field?.photo ? fallback + '#cms=' + encodeURIComponent(key) : fallback
   // Keep the field identity when several placements use the same source photo.
   const src = (value.object && snapshot.urls[value.object]) || fallback
   return src ? src + '#cms=' + encodeURIComponent(key) : ''

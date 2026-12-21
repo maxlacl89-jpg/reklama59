@@ -12,7 +12,7 @@ import { formattedText } from '@/components/site/FormattedText'
 import { useTextSelection } from '@/components/site/text-selection'
 import { cms, siteAdmin, signedPhotos, PublishedSite, useSiteSnapshot } from '@/lib/site-cms'
 import type { CmsPhoto, CmsContent, CmsDraft } from '@/lib/site-cms'
-import { editorField, pageFields, sections } from '@/lib/site-fields'
+import { editorField, editorSections, pageFields } from '@/lib/site-fields'
 import { Download, GitBranch, LogOut } from 'lucide-react'
 import { gitJob, runGit } from '@/lib/git-sync'
 import CallbackInbox from './CallbackInbox'
@@ -127,8 +127,6 @@ export default function EditorSession({ children }: { children: ReactNode }) {
   const [savedPreview, setSavedPreview] = useState(0)
   const returnTo = new URLSearchParams(location.search).get('return') || '/'
   const destination = /^\/(?![/\\])/.test(returnTo) && !returnTo.includes('\\') && !returnTo.startsWith('/admin') ? returnTo : '/'
-  const section = location.pathname.startsWith('/articles/') ? 'articles'
-    : Object.keys(sections).find(id => !['shared', 'form'].includes(id) && sections[id].path === location.pathname) ?? 'missing'
 
   const [account, setAccount] = useState<string | null | undefined>(cms ? undefined : null)
   const [server, setServer] = useState<CmsDraft | null>(null)
@@ -356,6 +354,9 @@ export default function EditorSession({ children }: { children: ReactNode }) {
     </section>
   </main>
   if (!enabled || !server) return <>{children}</>
+  const sections = editorSections(draft)
+  const section = location.pathname.startsWith('/articles/') ? 'articles'
+    : Object.keys(sections).find(id => !['shared', 'form'].includes(id) && sections[id].path === location.pathname) ?? 'missing'
   const contextual = settings || selected ? pageFields(section, draft, location.pathname, published.hhJobs) : []
   const field = contextual.find(f => f.key === selected) ?? editorField(selected)
   const activeKey = target?.dataset.editText ?? ''

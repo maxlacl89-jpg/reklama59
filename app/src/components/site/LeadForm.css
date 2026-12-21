@@ -18,7 +18,6 @@
   border-radius: clamp(22px, 2.4vw, 36px);
   overflow: clip;
 }
-.callback--compact .callback-panel { max-width: 1090px; }
 .callback-intro {
   position: relative;
   isolation: isolate;
@@ -296,40 +295,40 @@
   @keyframes callback-in { from { opacity: 0; transform: translateY(18px); } }
 }
 
-/* Career uses a full-width split with the same outer alignment as the vacancies. */
-.callback--career {
-  --career-gutter: max(9.5%, 100% - 725px);
-  --career-gap: clamp(32px, 5.6vw, 94px);
-  --career-pad: clamp(48px, 5.4vw, 92px);
+/* Full-width inline forms share the same split layout. */
+.callback--split {
+  --call-gutter: max(9.5%, 100% - 725px);
+  --call-gap: clamp(32px, 5.6vw, 94px);
+  --call-pad: clamp(48px, 5.4vw, 92px);
   padding: 0;
   background: white;
   border-top: 1px solid #e4e4e0;
   scroll-margin-top: 80px;
 }
-.callback--career .callback-panel {
+.callback--split .callback-panel {
   width: 100%;
   max-width: none;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   border-radius: 0;
 }
-.callback--career .callback-intro {
-  padding: var(--career-pad) var(--career-gap) var(--career-pad) var(--career-gutter);
+.callback--split .callback-intro {
+  padding: var(--call-pad) var(--call-gap) var(--call-pad) var(--call-gutter);
   gap: clamp(44px, 5vw, 88px);
   background-size: clamp(48px, 4.5vw, 80px) clamp(48px, 4.5vw, 80px);
 }
-.callback--career .callback-intro::after {
+.callback--split .callback-intro::after {
   width: min(68%, 580px);
   bottom: -23%;
   right: -25%;
   opacity: .065;
 }
-.callback--career .callback-title {
+.callback--split .callback-title {
   font-size: clamp(50px, 5.5vw, 88px);
   line-height: 1.04;
   font-weight: 560;
   letter-spacing: -.055em;
 }
-.callback--career .callback-note {
+.callback--split .callback-note {
   margin-top: clamp(18px, 1.7vw, 30px);
   max-width: 24em;
   text-wrap: balance;
@@ -337,22 +336,22 @@
   line-height: 1.5;
   letter-spacing: -.018em;
 }
-.callback--career .callback-contact {
+.callback--split .callback-contact {
   width: 100%;
   padding-top: clamp(22px, 2.2vw, 36px);
   border-top: 1px solid #ffffff47;
   font-size: clamp(14px, 1.12vw, 17px);
 }
-.callback--career .callback-contact a {
+.callback--split .callback-contact a {
   width: fit-content;
   font-size: clamp(24px, 2.25vw, 36px);
   font-weight: 540;
   letter-spacing: -.03em;
 }
-.callback--career :is(.callback-form, .callback-success) {
-  padding: var(--career-pad) var(--career-gutter) var(--career-pad) var(--career-gap);
+.callback--split :is(.callback-form, .callback-success) {
+  padding: var(--call-pad) var(--call-gutter) var(--call-pad) var(--call-gap);
 }
-.callback--career .callback-form {
+.callback--split .callback-form {
   gap: clamp(22px, 2vw, 32px);
   scroll-margin-top: 80px;
   outline: none;
@@ -429,33 +428,33 @@
 .callback-vacancy-option[data-state=checked] { color: #1813f1; }
 .callback-vacancy-option[data-highlighted] { background: #efefff; }
 .callback-vacancy-option svg { flex-shrink: 0; }
-.callback--career :is(.callback-field label, .callback-time legend) {
+.callback--split :is(.callback-field label, .callback-time legend) {
   flex-wrap: wrap;
   font-size: clamp(15px, 1.2vw, 18px);
   font-weight: 580;
 }
-.callback--career :is(.callback-field input, .callback-extra textarea) { padding-block: 10px 14px; }
-.callback--career .callback-options { gap: 9px; margin-top: 16px; }
-.callback--career .callback-options label > span {
+.callback--split :is(.callback-field input, .callback-extra textarea) { padding-block: 10px 14px; }
+.callback--split .callback-options { gap: 9px; margin-top: 16px; }
+.callback--split .callback-options label > span {
   min-height: clamp(44px, 3.6vw, 54px);
   font-size: clamp(14px, 1.15vw, 17px);
   font-weight: 520;
 }
-.callback--career .callback-extra summary { font-size: 15px; font-weight: 550; }
-.callback--career .callback-consent { line-height: 1.5; font-size: clamp(13px, 1.05vw, 16px); }
-.callback--career .callback-send { font-weight: 560; font-size: clamp(17px, 1.35vw, 21px); }
-.callback--career .callback-hint { margin-top: -10px; }
+.callback--split .callback-extra summary { font-size: 15px; font-weight: 550; }
+.callback--split .callback-consent { line-height: 1.5; font-size: clamp(13px, 1.05vw, 16px); }
+.callback--split .callback-send { font-weight: 560; font-size: clamp(17px, 1.35vw, 21px); }
+.callback--split .callback-hint { margin-top: -10px; }
 @media (min-width: 761px) and (max-width: 930px) {
-  .callback--career .callback-options { grid-template-columns: 1fr 1fr; }
+  .callback--split .callback-options { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 760px) {
-  .callback--career .callback-panel { grid-template-columns: minmax(0, 1fr); }
-  .callback--career .callback-intro { gap: 28px; }
-  .callback--career :is(.callback-intro, .callback-form, .callback-success) {
+  .callback--split .callback-panel { grid-template-columns: minmax(0, 1fr); }
+  .callback--split .callback-intro { gap: 28px; }
+  .callback--split :is(.callback-intro, .callback-form, .callback-success) {
     padding: clamp(36px, 7vw, 52px) max(20px, 5vw);
   }
-  .callback--career .callback-title { font-size: clamp(36px, 8.3vw, 56px); max-width: none; }
-  .callback--career .callback-note { margin-top: 16px; max-width: 30em; font-size: 16px; }
-  .callback--career .callback-contact { padding-top: 21px; font-size: 14px; }
-  .callback--career .callback-contact a { font-size: clamp(22px, 5.8vw, 30px); }
+  .callback--split .callback-title { font-size: clamp(36px, 8.3vw, 56px); max-width: none; }
+  .callback--split .callback-note { margin-top: 16px; max-width: 30em; font-size: 16px; }
+  .callback--split .callback-contact { padding-top: 21px; font-size: 14px; }
+  .callback--split .callback-contact a { font-size: clamp(22px, 5.8vw, 30px); }
 }

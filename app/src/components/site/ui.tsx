@@ -204,7 +204,10 @@ export function PageHeader({ kicker, title, text, media, back, action }: {
         <h1>{title}</h1>
         {text && <p className="editorial-hero__summary">{text}</p>}
         {action?.editing ? <span className="editorial-button">{action.label} <ArrowUpRight aria-hidden="true" /></span> : action && (
-          <Link className="editorial-button" to={action.to}>
+          <Link className="editorial-button" to={action.to} onClick={action.to === '#lead-form' ? () =>
+            document.getElementById('lead-form')?.scrollIntoView({
+              behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+            }) : undefined}>
             {action.label} <ArrowUpRight aria-hidden="true" />
           </Link>
         )}

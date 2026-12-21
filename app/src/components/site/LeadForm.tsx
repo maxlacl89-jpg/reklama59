@@ -113,9 +113,10 @@ function VacancySelect({ titles, value, onChange, disabled }: {
   </div>
 }
 
-export function LeadForm({ modal = false, compact = false, project = false, careerRef }: {
-  modal?: boolean; compact?: boolean; project?: boolean; careerRef?: Ref<CareerFormHandle>
+export function LeadForm({ modal = false, project = false, careerRef }: {
+  modal?: boolean; project?: boolean; careerRef?: Ref<CareerFormHandle>
 }) {
+  const layout = modal ? 'callback callback--modal' : project ? 'callback' : 'callback callback--split'
   const career = Boolean(careerRef)
   const [selectedVacancy, setVacancy] = useState('')
   const inline = useInlineEditing()
@@ -217,7 +218,7 @@ export function LeadForm({ modal = false, compact = false, project = false, care
     } catch { setStatus('error') }
   }
 
-  return <section id={project ? undefined : 'lead-form'} className={'callback' + (modal ? ' callback--modal' : '') + (compact ? ' callback--compact' : '') + (career ? ' callback--career' : '')}>
+  return <section id={project ? undefined : 'lead-form'} className={layout}>
     <div className="callback-panel">
       {!project && <div className="callback-intro">
         <div>

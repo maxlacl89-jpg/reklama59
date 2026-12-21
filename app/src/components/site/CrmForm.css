@@ -1,0 +1,28 @@
+.crm.callback--split .callback-title {
+  max-width: 10em;
+  font-size: clamp(44px, 5vw, 82px);
+}
+.crm-widget {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-width: 0;
+  gap: 18px;
+  padding: clamp(24px, 3.25vw, 58px) var(--call-gutter) clamp(24px, 3.25vw, 58px) var(--call-gap);
+  text-align: center;
+  color: var(--call-muted);
+}
+.crm-widget[data-status] { min-height: 790px; }
+.crm-widget[data-status=failed] { min-height: 240px; padding-block: 48px; }
+.crm-widget iframe { width: 100%; max-width: 690px; border: 0; display: block; }
+.crm-widget:not([data-status=ready]) iframe { height: 0; visibility: hidden; }
+.crm-widget button {
+  margin-top: 18px;
+  border-bottom: 1px solid currentColor;
+  color: var(--call-blue);
+  cursor: pointer;
+}
+@media (max-width: 760px) {
+  .crm.callback--split .callback-title { font-size: clamp(36px, 8.3vw, 56px); }
+  .crm-widget { padding: 18px 8px; }
+}

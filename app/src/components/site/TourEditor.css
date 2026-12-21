@@ -1,0 +1,47 @@
+.tour-manage.vacancy-manage { gap: 12px 20px; align-items: center; }
+.tour-manage .vacancy-dialog h2 { font-size: 24px; }
+.tour-manage .vacancy-dialog { width: min(520px, 94vw); }
+.tour-manage #tour-add, .tour-card:has(.tour-controls) { scroll-margin-block: 100px 145px; }
+.tour-card:focus-visible { outline: 2px solid #1813f1; outline-offset: 6px; border-radius: 12px; }
+.tour-card[data-hidden=true] .tour-image img { opacity: .48; }
+.tour-controls {
+  background: #f3f4f8;
+  border-radius: 18px;
+  padding: 8px;
+  margin-bottom: 12px;
+}
+.tour-controls strong { flex-basis: 100%; padding: 4px; }
+.tour-card[data-hidden=true] .tour-controls { background: #fff3da; }
+.tour-hidden-note { display: inline-block; margin-left: 18px; font-size: 14px; color: #79500a; }
+.tour-back-edit {
+  display: inline-grid;
+  vertical-align: middle;
+  margin-left: 12px;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: 50%;
+  background: #f3f4f8;
+  cursor: pointer;
+}
+.tour-back-edit:hover { color: #1813f1; background: #e4e3ff; }
+.tour-presenters {
+  margin-top: 24px;
+  border: 1px solid #d5d7d4;
+  border-radius: 18px;
+  padding: 16px;
+  font: 550 15px/1.35 Manrope, sans-serif;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+}
+.tour-presenters label { display: inline-flex; gap: 8px; align-items: center; cursor: pointer; }
+.tour-presenters input { width: 17px; height: 17px; accent-color: #1813f1; }
+.tour-presenters p { flex-basis: 100%; color: #60616b; font-size: 13px; }
+.tours [data-edit-text^="site.tour."]:empty::before { color: #6b7080; content: 'Добавить анонс'; }
+.tours [data-edit-text$=".title"]:empty::before { content: 'Название экскурсии'; }
+.tours [data-edit-text$=".description"]:empty::before { content: 'Добавить подробное описание'; }
+.tours [data-edit-text*=".step."]:empty::before { content: 'Описать этап программы'; }
+@media (min-width: 761px) and (max-width: 940px) {
+  .tour-list:has(.tour-controls) .tour-card { grid-column: span 3; }
+}

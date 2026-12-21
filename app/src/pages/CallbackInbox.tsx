@@ -112,8 +112,8 @@ export default function CallbackInbox() {
         onToggle={event => setIntegrations(event.currentTarget.open)}>
         <summary>Почта и интеграции</summary>
         {integrations && <MailSettings />}
-        <div><strong>Битрикс</strong><span>Не подключён</span></div>
-        <p>Заявки в CRM не передаются.</p>
+        <div><strong>Битрикс24</strong><span>Обратные звонки не подключены</span></div>
+        <p>Заявки из встроенных CRM-форм поступают напрямую в Битрикс24 и в этом списке не отображаются.</p>
       </details>
       {busy && <p role="status">Обновляем список…</p>}
       {!error && !busy && !items.length && <p>{completed ? 'Обработанных заявок пока нет.' : 'Новых заявок пока нет.'}</p>}

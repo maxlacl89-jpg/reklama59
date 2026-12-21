@@ -14,56 +14,6 @@ import './Contacts.css'
 import { useContent } from '@/lib/content'
 import { EditableBlock, LeadForm, PageHeader } from '@/components/site/ui'
 
-/* ===================== ЭКСКУРСИИ ===================== */
-
-export function Excursions() {
-  const { t, set, editing, get } = useContent()
-  const points = get('excursions.points') as string[]
-
-  return (
-    <div className="editorial-body">
-      <PageHeader
-        title={<AnimatedField fieldKey={contentKey('excursions.heading')} heading delay={60} />}
-        text={<AnimatedField fieldKey={contentKey('excursions.intro')} delay={180} />}
-        media={{ src: t('excursions.image'), path: 'excursions.image' }}
-        action={{ to: '/contacts', label: textField('site.excursions.signUp') }}
-      />
-      <EditableBlock bid="pg-excursions" noPad sizeControl={false} defaultAnim="none" className="editorial-wrap editorial-section">
-        <h2 className="editorial-title editorial-title--center"><AnimatedField fieldKey="site.excursions.pointsHeading" heading /></h2>
-        <div className="grid gap-8 md:grid-cols-[1.3fr_1fr]">
-          <div>
-            <ul className="mt-6 grid gap-4">
-              {points.map((p, i) => (
-                <li key={i} className="editorial-body__panel px-5 py-5 md:px-7">
-                  <AnimatedText path={`excursions.points.${i}`} as="span" value={p} onChange={(v) => set(`excursions.points.${i}`, v)} editing={editing} multiline className="text-lg font-semibold leading-tight tracking-tight" />
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div>
-            <div className="rounded-3xl bg-[#111311] p-8 text-white">
-              <h3 className="text-3xl font-semibold tracking-tight"><AnimatedField fieldKey="site.excursions.bookingHeading" heading /></h3>
-              <AnimatedText path={'excursions.note'}
-                as="p"
-                value={t('excursions.note')}
-                onChange={(v) => set('excursions.note', v)}
-                editing={editing}
-                multiline
-                className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-white/70"
-              />
-              <Link to="/contacts" className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#1813F1] px-6 py-3.5 text-xs font-bold tracking-wider transition-colors hover:bg-[#100DC9]">{textField('site.excursions.signUp')}{' '}<ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </div>
-          </div>
-        </div>
-      </EditableBlock>
-      <div className="border-t border-[#E4E4E0]">
-        <LeadForm compact />
-      </div>
-    </div>
-  )
-}
-
 /* ===================== КАРЬЕРА ===================== */
 
 const careerButton = 'inline-flex items-center gap-2 cursor-pointer rounded-full bg-[#16150F] px-5 py-3 text-xs font-bold tracking-wider text-white transition-colors hover:bg-[#1813F1]'

@@ -265,9 +265,7 @@ export default function Company() {
         </Reveal>
       </Section>}
 
-      <div className="border-t border-[#E4E4E0]">
-        <LeadForm compact />
-      </div>
+      <LeadForm />
     </div>
   )
 }
