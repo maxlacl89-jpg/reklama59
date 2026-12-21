@@ -20,12 +20,17 @@ for /f "usebackq tokens=1,* delims==" %%A in (".r59-local\env") do if "%%A"=="R5
 if not exist ".r59-local\callbacks\notifications.txt" copy "local\notifications.example.txt" ".r59-local\callbacks\notifications.txt" >nul
 %STACK% up -d --build web
 if errorlevel 1 goto :failed
-%STACK% exec -T db sh /kit/prepare.sh
+set "R59_ENABLE_GIT=0"
+if exist ".git" if not exist ".r59-local\server" set "R59_ENABLE_GIT=1"
+%STACK% exec -T -e R59_ENABLE_GIT=%R59_ENABLE_GIT% db sh /kit/prepare.sh
 if errorlevel 1 goto :failed
+if exist ".r59-local\server" goto :workers
 %STACK% run --rm --no-deps seed
 if errorlevel 1 goto :failed
+:workers
 %STACK% up -d --no-deps callbacks hh-sync
 if errorlevel 1 goto :failed
+if "%R59_ENABLE_GIT%"=="1" call "local\git-tools.cmd" start
 echo Сайт http://127.0.0.1:%R59_PORT%/
 echo Админка http://127.0.0.1:%R59_PORT%/admin
 echo Логин и пароль находятся в .r59-local\LOGIN.txt

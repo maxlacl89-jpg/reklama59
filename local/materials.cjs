@@ -4,9 +4,9 @@ const { createHash } = require('node:crypto')
 const { isDeepStrictEqual } = require('node:util')
 
 const file = 'published/content.json'
-const marker = 'state/last-published'
+const marker = require.main === module ? 'state/last-published' : '.r59-local/materials/last-published'
 const mode = process.argv[2]
-const base = 'http://web:8080'
+let base = 'http://web:8080'
 const admin = '/rest/v1/rpc/cms_directions_admin'
 const storage = '/storage/v1/object/'
 const format = doc => JSON.stringify(doc, null, 2) + '\n'
@@ -42,7 +42,7 @@ async function photo(name, token) {
   return Buffer.from(await response.arrayBuffer())
 }
 
-async function savePublic(doc, token) {
+async function savePublic(doc, token, check = () => {}) {
   const names = images(doc)
   fs.mkdirSync('published', { recursive: true })
   for (const name of names) {
@@ -51,7 +51,8 @@ async function savePublic(doc, token) {
     if (!fs.existsSync(path)) fs.writeFileSync(path, data, { flag: 'wx' })
     else if (!fs.readFileSync(path).equals(data)) throw new Error('Файл уже существует с другим содержимым: ' + name)
   }
-  fs.writeFileSync(file + '.tmp', format(doc))
+  await check()
+  fs.writeFileSync(file + '.tmp', format(doc), { flag: 'wx' })
   fs.renameSync(file + '.tmp', file)
   console.log('Экспорт публикации. Полей: %d, фотографий: %d.', Object.keys(doc).length, names.size)
 }
@@ -95,7 +96,26 @@ async function main() {
   throw new Error('Укажите seed или export')
 }
 
-main().catch(error => {
+// A Git update or a manual JSON edit must never be silently replaced by the local database.
+async function exportForGit(url, anon, expected) {
+  base = url
+  const read = async () => (await request('/rest/v1/rpc/cms_directions_public', anon, {})).json()
+  const current = await read()
+  const before = fs.readFileSync(file, 'utf8')
+  const disk = JSON.parse(before)
+  const last = fs.existsSync(marker) && fs.readFileSync(marker, 'utf8')
+  if (expected && !isDeepStrictEqual(expected, current)) throw new Error('publication changed')
+  if (!isDeepStrictEqual(disk, current) && last !== hash(disk)) throw new Error('publication conflict')
+  await savePublic(current, anon, async () => {
+    if (fs.readFileSync(file, 'utf8') !== before || !isDeepStrictEqual(current, await read())) {
+      throw new Error('publication changed')
+    }
+  })
+  fs.writeFileSync(marker, hash(current))
+}
+
+module.exports = { exportForGit }
+if (require.main === module) main().catch(error => {
   console.error('Ошибка переноса материалов:', error.message)
   process.exitCode = 1
 })

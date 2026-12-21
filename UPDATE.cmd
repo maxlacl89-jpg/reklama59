@@ -2,6 +2,10 @@
 setlocal
 chcp 65001 >nul
 pushd "%~dp0" || exit /b 1
+if exist ".r59-local\server" (
+  echo На сервере обновление из Git отключено.
+  goto :failed
+)
 if not exist ".git" (
   echo Для обновления нужен проект, полученный через git clone. Смотрите README.md.
   goto :failed

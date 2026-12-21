@@ -13,7 +13,8 @@ import { useTextSelection } from '@/components/site/text-selection'
 import { cms, siteAdmin, signedPhotos, PublishedSite, useSiteSnapshot } from '@/lib/site-cms'
 import type { CmsPhoto, CmsContent, CmsDraft } from '@/lib/site-cms'
 import { editorField, pageFields, sections } from '@/lib/site-fields'
-import { LogOut } from 'lucide-react'
+import { GitBranch, LogOut } from 'lucide-react'
+import { gitJob, sendToGit } from '@/lib/git-sync'
 import CallbackInbox from './CallbackInbox'
 import './Admin.css'
 
@@ -138,11 +139,26 @@ export default function EditorSession({ children }: { children: ReactNode }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [gitAvailable, setGitAvailable] = useState(false)
+  const [sending, setSending] = useState(false)
   const active = Boolean(server && enabled && writing && !login)
   const dialog = useRef<HTMLDialogElement>(null)
   const sessionId = useRef<string | null>(null)
   const wantsDraft = enabled || login
   const dirty = Boolean(server && draft !== server.draft)
+  const publishFirst = dirty || JSON.stringify(server?.draft) !== JSON.stringify(published.content)
+
+  useEffect(() => {
+    if (!account || !enabled || !['127.0.0.1', 'localhost'].includes(window.location.hostname)) return
+    let active = true
+    const check = () => {
+      void gitJob().then(job => { if (active) setGitAvailable(job.ready || job.pending) })
+        .catch(() => { if (active) setGitAvailable(false) })
+    }
+    check()
+    const timer = window.setInterval(check, 15000)
+    return () => { active = false; window.clearInterval(timer) }
+  }, [account, enabled])
 
   useEffect(() => {
     if (!cms) return
@@ -273,6 +289,31 @@ export default function EditorSession({ children }: { children: ReactNode }) {
       setNotice({ save: 'Черновик сохранён', publish: 'Сайт опубликован', rollback: 'Предыдущая версия восстановлена' }[op])
     })
   }
+  function pushProject() {
+    if (busy || !server) return
+    setTarget(null)
+    void run(async () => {
+      setSending(true)
+      try {
+        const status = await gitJob()
+        if (!status.ready || status.pending) throw new Error(status.pending ? 'Отправка уже идёт.' : 'Запустите START.cmd заново.')
+        let version = server
+        if (dirty) {
+          version = await siteAdmin('save', version.revision, draft)
+          setServer(version); setDraft(version.draft)
+        }
+        if (publishFirst) {
+          version = await siteAdmin('publish', version.revision)
+          setServer(version); setDraft(version.draft)
+          await published.refresh()
+        }
+        setNotice('Отправляем проект в GitHub…')
+        setNotice(await sendToGit(version.revision))
+      } finally {
+        setSending(false)
+      }
+    })
+  }
   if (login && enabled && server) return <Navigate to={destination} replace />
   if (login) return <main className="cms-login">
     <section className="cms-login-card">
@@ -321,6 +362,12 @@ export default function EditorSession({ children }: { children: ReactNode }) {
           <CallbackInbox />
           <button disabled={busy || !dirty || Boolean(tooLong)} onClick={() => mutate('save')}>Сохранить</button>
           <button className="primary" disabled={busy || dirty} onClick={() => mutate('publish')}>Опубликовать</button>
+          {(gitAvailable || sending) && <button type="button" className="inline-git" disabled={busy || Boolean(tooLong) || published.failed}
+            title="Отправить файлы проекта и публикацию с фотографиями в ветку site-admin"
+            onClick={pushProject}>
+            <GitBranch size={15} aria-hidden="true" />
+            {sending ? 'Отправляем…' : publishFirst ? 'Опубликовать и отправить в Git' : 'Отправить в Git'}
+          </button>}
         </div>
         <button type="button" className="inline-exit" disabled={busy} onClick={logout} aria-label="Выйти из редактора" title="Выйти из редактора">
           <LogOut size={16} aria-hidden="true" />

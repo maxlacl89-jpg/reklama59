@@ -11,7 +11,7 @@ wait_for() {
 }
 wait_for http://auth:9999/health
 wait_for http://storage:5000/status
-db --single-transaction -f - <<'SQL'
+db --single-transaction -v with_git="${R59_ENABLE_GIT:-0}" -f - <<'SQL'
 select pg_advisory_xact_lock(5959001);
 select to_regclass('public.cms_directions') is null as install \gset
 \if :install
@@ -27,6 +27,9 @@ grant select, insert, update, delete on storage.objects to anon, authenticated, 
 \i /kit/migrations/20261221000000_hh_sync.sql
 \i /kit/migrations/20261221010000_hh_sync_counts.sql
 \i /kit/migrations/20261221020000_hh_sync_details.sql
+\if :with_git
+\i /kit/git-sync.sql
+\endif
 notify pgrst, 'reload schema';
 SQL
 email='editor@example.test'

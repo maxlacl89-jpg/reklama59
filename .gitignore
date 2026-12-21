@@ -7,6 +7,13 @@
 *.pfx
 *.key
 *.pem
+.envrc
+*.p12
+*.db
+*.sqlite*
+*.log
+.npmrc
+*.bak
 **/__pycache__/
 published/*
 !published/content.json
