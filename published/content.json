@@ -1,0 +1,25 @@
+{
+  "site.home.cityPhoto": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "4da5869f-5551-43f4-b512-e67779f58d65.webp"
+  },
+  "site.home.finalLine3": "вместе     проект",
+  "site.project.monetka.fact1": "300+",
+  "site.project.monetka.fact2": "6",
+  "site.content.articles.intro": "",
+  "site.content.home.marquee.0": "",
+  "site.content.home.marquee.1": "",
+  "site.content.home.marquee.2": "",
+  "site.content.home.marquee.3": "",
+  "site.content.articles.heading": "Пресс-центр",
+  "site.project.permperiod.fact1": "825+",
+  "site.project.monetka.fact1Note": "Оформленных магазинов ",
+  "site.project.monetka.fact2Note": "Регионов Российской Федерации ",
+  "site.project.permperiod.fact1Note": "Единиц оклееного транспорта ",
+  "site.content.career.items.0.hidden": "1",
+  "site.content.career.items.1.hidden": "1",
+  "site.content.career.items.2.hidden": "1",
+  "site.content.career.items.3.hidden": "1"
+}

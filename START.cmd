@@ -2,41 +2,42 @@
 setlocal
 chcp 65001 >nul
 pushd "%~dp0" || exit /b 1
-if not exist "local\client\index.html" goto :extract
+if not exist "app\package-lock.json" goto :extract
 set "R59_ENGINE="
 for /f "delims=" %%T in ('docker info --format "{{.OSType}}" 2^>nul') do set "R59_ENGINE=%%T"
 if /i not "%R59_ENGINE%"=="linux" goto :docker
+set "STACK=docker compose --env-file .r59-local\env -f compose.windows.yml -f compose.notifications.yml -f compose.vacancies.yml"
+if /i "%~1"=="export" goto :export
 echo Подготовка локальной админки. При первом запуске Docker скачает компоненты.
 if not exist ".r59-local" mkdir ".r59-local"
-if exist ".r59-local\env" goto :configured
-set "R59_TEMP_FILE=.r59-local\env-%RANDOM%-%RANDOM%.tmp"
-docker run --rm -i --entrypoint node supabase/storage-api:v1.98.7 - < "local\bootstrap-config.cjs" > "%R59_TEMP_FILE%"
+if not exist ".r59-local\env" if not defined R59_PORT (
+  for /f %%P in ('powershell.exe -NoProfile -NonInteractive -Command "$busy=[Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners().Port; foreach ($port in 5959,15959,25959,35959) { if ($busy -notcontains $port) { Write-Output $port; break } }"') do set "R59_PORT=%%P"
+)
+docker run --rm -i -e R59_PORT --mount "type=bind,source=%CD%\.r59-local,target=/settings" --entrypoint node supabase/storage-api:v1.98.7 - < "local\bootstrap-config.cjs"
 if errorlevel 1 goto :failed
-ren "%R59_TEMP_FILE%" env
-if not exist ".r59-local\env" goto :failed
-:configured
-for /f "usebackq tokens=1,* delims==" %%A in (".r59-local\env") do if "%%A"=="EDITOR_PASSWORD" set "R59_EDITOR=%%B"
-if not defined R59_EDITOR goto :failed
-(
-  echo http://127.0.0.1:5959/admin
-  echo Email: editor@example.test
-  echo Password: %R59_EDITOR%
-) > ".r59-local\LOGIN.txt"
-docker compose --env-file ".r59-local\env" -f compose.windows.yml up -d --build
-if errorlevel 1 goto :failed
-docker compose --env-file ".r59-local\env" -f compose.windows.yml exec -T db sh /kit/prepare.sh
-if errorlevel 1 goto :failed
-if not exist ".r59-local\callbacks" mkdir ".r59-local\callbacks"
+set "R59_PORT=5959"
+for /f "usebackq tokens=1,* delims==" %%A in (".r59-local\env") do if "%%A"=="R59_PORT" set "R59_PORT=%%B"
 if not exist ".r59-local\callbacks\notifications.txt" copy "local\notifications.example.txt" ".r59-local\callbacks\notifications.txt" >nul
-docker compose --env-file ".r59-local\env" -f compose.windows.yml -f compose.notifications.yml up -d --no-deps callbacks
-if errorlevel 1 echo Служба доставки не запустилась. Заявки остаются в админке.
-for /f "usebackq tokens=1,* delims==" %%A in (".r59-local\env") do if "%%A"=="COMPOSE_PROJECT_NAME" set "R59_CMS_NETWORK=%%B_default"
-docker compose --env-file ".r59-local\env" -p reklama59-vacancies -f compose.vacancies.yml up -d
-if errorlevel 1 echo Не запустилась синхронизация вакансий с hh.ru. Последняя выгрузка сохранена.
-type ".r59-local\LOGIN.txt"
-start "" "http://127.0.0.1:5959/admin"
-echo Откройте /admin и войдите с данными выше.
-pause
+%STACK% up -d --build web
+if errorlevel 1 goto :failed
+%STACK% exec -T db sh /kit/prepare.sh
+if errorlevel 1 goto :failed
+%STACK% run --rm --no-deps seed
+if errorlevel 1 goto :failed
+%STACK% up -d --no-deps callbacks hh-sync
+if errorlevel 1 goto :failed
+echo Сайт http://127.0.0.1:%R59_PORT%/
+echo Админка http://127.0.0.1:%R59_PORT%/admin
+echo Логин и пароль находятся в .r59-local\LOGIN.txt
+if not defined R59_NO_OPEN start "" "http://127.0.0.1:%R59_PORT%/admin"
+goto :done
+:export
+if not exist ".r59-local\env" goto :failed
+%STACK% run --rm --no-deps materials export
+if errorlevel 1 goto :failed
+echo Проверьте папку published перед отправкой в Git. Изменения ещё не отправлены.
+:done
+if not defined R59_NO_OPEN pause
 popd
 exit /b 0
 :extract
@@ -47,7 +48,7 @@ echo Установите и запустите Docker Desktop для Windows в
 echo https://docs.docker.com/desktop/setup/install/windows-install/
 echo Когда Docker будет готов, снова откройте START.cmd.
 :failed
-echo Запуск остановлен. Сохраните сообщение выше, если потребуется помощь.
-pause
+echo Операция остановлена. Сохраните сообщение выше, если потребуется помощь.
+if not defined R59_NO_OPEN pause
 popd
 exit /b 1

@@ -1,3 +1,16 @@
 .r59-local/
+.env
+.env.*
+!.env.example
+*.dump
+*.sql.gz
+*.pfx
+*.key
+*.pem
+**/__pycache__/
+published/*
+!published/content.json
+!published/*.jpg
+!published/*.webp
 app/public/hh-feed/
 local/client/hh-feed/

@@ -1,5 +1,8 @@
-*.cmd text eol=crlf
+# GitHub raw downloads and ZIP archives must also contain Windows line endings.
+*.cmd -text whitespace=cr-at-eol
 *.sh text eol=lf
+/local/*.cjs text eol=lf
+/published/content.json text eol=lf
 brand_new export-ignore
 node-v22.23.5-x64.msi export-ignore
 /local/client/index.html text eol=lf
