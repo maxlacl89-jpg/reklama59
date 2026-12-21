@@ -3,6 +3,14 @@
   overflow-wrap: anywhere;
 }
 
+/* A parent line box would otherwise set a minimum height for a tight paragraph. */
+:is(h1,h2,h3,h4,p,dt,dd,blockquote) > [data-text-lines]:only-child { display: block; }
+[data-text-lines] { white-space: pre-wrap; }
+
+/* Give standalone text its own line box without breaking labels next to icons. */
+span[data-text-align]:only-child { display: block; }
+:is(h1,h2,h3,h4,p,dt,dd,blockquote) > span[data-text-align]:only-child { width: 100%; }
+
 @media (prefers-reduced-motion: no-preference) {
   .reveal-word {
     display: inline-block;
@@ -15,6 +23,8 @@
     display: block;
     padding-block: .2em;
   }
+  .reveal-words[data-text-lines] .reveal-word { margin-block: -.35em; }
+  .reveal-words[data-text-lines] .reveal-word > span { padding-block: .35em; }
   .reveal-words[data-visible="false"] .reveal-word > span {
     transform: translateY(120%);
   }

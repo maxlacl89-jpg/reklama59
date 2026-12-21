@@ -9,8 +9,9 @@ import { SitePhoto } from '@/components/site/SitePhoto'
 import { EditableImage } from '@/components/site/ui'
 import EditableText from '@/components/EditableText'
 import { useContent } from '@/lib/content'
-import { contentKey, useSiteValue } from '@/lib/site-fields'
-import { PROJECTS } from '@/data/content'
+import { contentKey, fields, heroCards as cards, useSiteValue } from '@/lib/site-fields'
+import { useTextStyle } from '@/lib/typography'
+import { formattedText } from '@/components/site/FormattedText'
 import './HomeHero.css'
 
 function getHeroTitleLines(text: string): string[] {
@@ -54,32 +55,29 @@ function getHeroTitleLines(text: string): string[] {
   return lines
 }
 
-const cards = [
-  { slug: 'may9', key: 'home.heroImg1', alt: 'victoryAlt' },
-  { slug: 'permperiod', key: 'site.home.cityPhoto', alt: 'cityAlt' },
-  { slug: 'ohara', key: 'home.heroImg2', alt: 'restaurantAlt' },
-  { slug: 'blogers', key: 'home.heroImg3', alt: 'festivalAlt' },
-  { slug: 'sibur', key: 'site.home.stelePhoto', alt: 'steleAlt' },
-  { slug: 'krasnaya', key: 'site.home.arenaPhoto', alt: 'arenaAlt' },
-  { slug: 'domschastya', key: 'site.home.housingPhoto', alt: 'housingAlt' },
-  { slug: 'goodlife', key: 'site.home.detailPhoto', alt: 'detailAlt' },
-].map(card => ({ ...card, projectIndex: PROJECTS.findIndex(p => p.slug === card.slug) }))
-
 // Keep the clock local to this label instead of rendering the whole collage on every frame.
 function Timecode({ running }: { running: boolean }) {
+  const { style, runs } = useTextStyle('site.home.timecode')
   const ref = useRef<HTMLSpanElement>(null)
   useEffect(() => {
     const node = ref.current
     if (!node || !running) return
-    const start = performance.now()
+    const startedAt = performance.now()
     const pair = (n: number) => String(Math.floor(n) % 60).padStart(2, '0')
     const timer = window.setInterval(() => {
-      const t = (performance.now() - start) / 1000
-      node.textContent = `[ ${pair(t / 3600)}:${pair(t / 60)}:${pair(t)}:${pair(t * 25 % 25)} ]`
+      const t = (performance.now() - startedAt) / 1000
+      const text = `[ ${pair(t / 3600)}:${pair(t / 60)}:${pair(t)}:${pair(t * 25 % 25)} ]`
+      let start = 0
+      const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT)
+      for (let part = walker.nextNode(); part; part = walker.nextNode()) {
+        const end = start + (part.textContent?.length ?? 0)
+        part.textContent = text.slice(start, end)
+        start = end
+      }
     }, 80)
     return () => window.clearInterval(timer)
   }, [running])
-  return <span aria-hidden="true" ref={ref}>[ 00:00:00:00 ]</span>
+  return <span aria-hidden="true" style={style} ref={ref}>{formattedText('[ 00:00:00:00 ]', runs)}</span>
 }
 
 export default function HomeHero() {
@@ -93,7 +91,13 @@ export default function HomeHero() {
   const [preview, setPreview] = useState(1)
   const [gathering, setGathering] = useState(false)
   const title = t('home.title')
+  const { style: titleStyle, runs, raw } = useTextStyle(contentKey('home.title'))
+  const linkedTitle = runs.some(run => run.format.href)
   const lines = getHeroTitleLines(title)
+  // The layout balances words and removes the dots separating the source lines.
+  const words = title.matchAll(/[^.\s]+/g)
+  const rendered = lines.map(line => !runs.length ? line : line.split(/(\s+)/).map((part, i) =>
+    i % 2 ? part : formattedText(part, runs, words.next().value?.index ?? 0, '--copy-fit')))
   const positions = lines.length === 4 ? ['top', 'left', 'right', 'bottom'] :
     lines.length === 3 ? ['left', 'right', 'bottom'] : ['top', 'bottom']
   const longest = Math.max(1, ...lines.map(line => line.length))
@@ -107,6 +111,33 @@ export default function HomeHero() {
     name: t(`projects.items.${card.projectIndex}.title`) || field('site.home.' + card.alt),
   }))
   const focus = images[hovered ?? preview]
+  const formatted = Boolean(runs.length || titleStyle?.fontSize || titleStyle?.fontFamily || titleStyle?.fontWeight || titleStyle?.fontStyle || titleStyle?.letterSpacing)
+
+  // Measure the actual typeface before the collage moves. Keep both side words clear of the photos.
+  useLayoutEffect(() => {
+    const node = hero.current?.querySelector<HTMLElement>('.hero-copy')
+    if (!node || editable || long || !formatted) return
+    const words = Array.from(node.querySelectorAll<HTMLElement>('.hero-copy__line'))
+    const mobile = window.matchMedia('(max-width: 767px) and (max-aspect-ratio: 7/10)')
+    const fit = () => {
+      node.style.removeProperty('--copy-fit')
+      const ratios = words.map(word => {
+        const side = word.matches('.hero-copy__line--left,.hero-copy__line--right')
+        const available = mobile.matches ? (side ? .58 : .8) : (side ? .245 : .57)
+        return node.clientWidth * available / Math.max(1, word.offsetWidth)
+      })
+      node.style.setProperty('--copy-fit', String(Math.min(1, ...ratios)))
+    }
+    fit()
+    const observer = new ResizeObserver(fit)
+    observer.observe(node)
+    document.fonts.addEventListener('loadingdone', fit)
+    return () => {
+      node.style.removeProperty('--copy-fit')
+      observer.disconnect()
+      document.fonts.removeEventListener('loadingdone', fit)
+    }
+  }, [editable, long, title, formatted, raw])
 
   useLayoutEffect(() => {
     const node = hero.current
@@ -125,23 +156,32 @@ export default function HomeHero() {
     return () => window.clearInterval(timer)
   }, [quiet, gathering, hovered])
 
+  function heroSize(base: number, limit: number) {
+    const size = String(titleStyle?.fontSize)
+    const factor = size.endsWith('%') ? parseFloat(size) / 100 : 1
+    const requested = size.endsWith('px') ? `min(${size}, ${limit}vw)` : Math.min(base * factor, limit) + 'vw'
+    return formatted ? `calc(${requested} * var(--copy-fit, 1))` : requested
+  }
   const style = {
-    '--hero-size': Math.min(4.75, 74 / longest, 32 / sideLength) + 'vw',
-    '--hero-mobile-size': Math.min(9.4, ...lines.map((line, i) =>
-      positions[i] === 'bottom' ? 9.4 : 66 / Math.max(1, line.length))) + 'vw',
-    '--bottom-size': Math.min(9.4, 83 / Math.max(1, lines.at(-1)?.length ?? 0)) + 'vw',
+    ...(!editable && titleStyle),
+    fontSize: !editable && long ? titleStyle?.fontSize : undefined,
+    lineHeight: !editable && typeof titleStyle?.lineHeight === 'number' ? titleStyle.lineHeight : undefined,
+    '--hero-size': heroSize(4.75, Math.min(74 / longest, 32 / sideLength)),
+    '--hero-mobile-size': heroSize(9.4, Math.min(...lines.map((line, i) =>
+      positions[i] === 'bottom' ? 100 : 66 / Math.max(1, line.length)))),
+    '--bottom-size': heroSize(9.4, 83 / Math.max(1, lines.at(-1)?.length ?? 0)),
   } as CSSProperties
 
   return (
     <section ref={hero} className={`hero-scene${long ? ' hero-scene--long' : ''}`}
       data-gathering={!quiet && gathering} data-editable={editable} aria-label={field('site.home.heroLabel')}>
-      <h1 className="hero-copy" style={style} aria-label={editable ? undefined : title}>
+      <h1 className="hero-copy" style={style} data-aligned={titleStyle?.textAlign} aria-label={editable || linkedTitle ? undefined : title}>
         {editable ? (
           <EditableText path="home.title" as="span" value={title} onChange={value => set('home.title', value)}
             editing={editing} className="block text-center" />
         ) : <>
-          {lines.map((line, i) => (
-            <span className={'hero-copy__line hero-copy__line--' + positions[i]} key={i} aria-hidden="true">
+          {rendered.map((line, i) => (
+            <span className={'hero-copy__line hero-copy__line--' + positions[i]} key={i} aria-hidden={linkedTitle ? undefined : true}>
               <span className="hero-copy__rise" style={{ animationDelay: .24 + i * .095 + 's' }}>{line}</span>
             </span>
           ))}
@@ -165,7 +205,7 @@ export default function HomeHero() {
                   <i>{textField('site.home.print')}</i><i>{textField('site.home.design')}</i><i>{textField('site.home.installation')}</i>
                 </span>}
               </div>
-              {!editable && <span className="hero-tile__caption">{name}</span>}
+              {!editable && <span className="hero-tile__caption">{textField(`site.home.hover.${slug}.title`, name)}</span>}
             </div>
           )
           const props = {
@@ -186,8 +226,9 @@ export default function HomeHero() {
         <div>{textField('site.home.latitude')}<br />{textField('site.home.longitude')}</div>
         <div>{textField('site.home.experience')}<br />{textField('site.home.years')}</div>
         <div className="hero-time">
-          <span>{hovered !== null && !gathering && !editable ? (focus.client || focus.name) : <>{textField('site.home.scroll')} <ArrowDown size={12} /></>}</span>
-          {quiet ? textField('site.home.timecode') : <Timecode running={!gathering} />}
+          <span>{hovered !== null && !gathering && !editable ? textField(`site.home.hover.${focus.slug}.client`, focus.client || focus.name) : <>{textField('site.home.scroll')} <ArrowDown size={12} /></>}</span>
+          {quiet || field('site.home.timecode') !== fields['site.home.timecode'].value
+            ? textField('site.home.timecode') : <Timecode running={!gathering} />}
         </div>
       </div>
     </section>

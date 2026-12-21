@@ -1,4 +1,4 @@
-:is(.editorial-hero, .editorial-wrap, .editorial-dark, .editorial-inquiry) {
+:is(.editorial-hero, .editorial-wrap, .editorial-dark) {
   --editorial-ink: #111311;
   --editorial-muted: #50544f;
   --editorial-blue: #1813f1;
@@ -469,26 +469,11 @@ a.editorial-hero__kicker {
   border-top: 1px solid #d6d8d4;
 }
 
-.editorial-inquiry {
-  padding-block: clamp(60px, 9vw, 135px);
-  background: #f0f1f4;
-}
-
 .editorial-inquiry__layout {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: clamp(24px, 6.6vw, 112px);
   align-items: start;
-}
-
-.editorial-inquiry .editorial-title {
-  margin-bottom: 0;
-}
-
-.editorial-inquiry__form {
-  padding: clamp(18px, 3vw, 42px);
-  border-radius: clamp(16px, 2vw, 28px);
-  background: #fff;
 }
 
 .editorial-project-grid {

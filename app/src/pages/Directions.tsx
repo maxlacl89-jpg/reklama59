@@ -1,4 +1,5 @@
 import { AnimatedField } from '@/components/site/WordReveal'
+import { TextPlacement } from '@/lib/typography'
 import { textField, useInlineEditing } from '@/components/site/InlineField'
 import { SitePhoto } from '@/components/site/SitePhoto'
 import { contentKey, useSiteValue } from '@/lib/site-fields'
@@ -155,7 +156,7 @@ export function DirectionDetail({ slug }: { slug: string }) {
       <PageHeader
         back={{ to: '/directions', label: textField('site.directions.all') }}
         title={<AnimatedField fieldKey={`site.direction.${slug}.title`} fallback={direction.title} heading delay={60} />}
-        text={<AnimatedField fieldKey={`card.${slug}.summary`} fallback={direction.short} delay={180} />}
+        text={<TextPlacement.Provider value="detail"><AnimatedField fieldKey={`card.${slug}.summary`} fallback={direction.short} delay={180} /></TextPlacement.Provider>}
         media={{
           fieldKey: `card.${slug}.photo`,
           src: sharedSrc || t(path) || direction.image,
@@ -180,6 +181,7 @@ export function DirectionDetail({ slug }: { slug: string }) {
         <EditableBlock bid={`pg-dir-${slug}-projects`} noPad sizeControl={false} defaultAnim="none" className="editorial-dark editorial-section">
           <div className="editorial-wrap">
             <h2 className="editorial-title"><AnimatedField fieldKey="site.directions.projects" heading /></h2>
+            <TextPlacement.Provider value="cases">
             <div className="editorial-cases" ref={caseStack} data-stack={!inline.active && !editing && projects.length > 1}>
               {projects.flatMap(({ project, index }, row) => [
                 <span key={project.slug + "-marker"} className="editorial-cases__marker" style={{ gridRow: row + 1 }} aria-hidden="true" />,
@@ -198,6 +200,7 @@ export function DirectionDetail({ slug }: { slug: string }) {
                 </Link>,
               ])}
             </div>
+            </TextPlacement.Provider>
           </div>
         </EditableBlock>
       )}

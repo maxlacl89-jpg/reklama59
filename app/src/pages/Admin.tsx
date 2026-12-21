@@ -3,11 +3,85 @@ import type { FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import type { ReactNode } from 'react'
 import { InlineEditing } from '@/components/site/InlineField'
+import { TypeControls } from '@/components/site/TypeControls'
+import { formatStyle, readTypography, typeKey, type TextRange } from '@/lib/typography'
+import { rebaseFormat, trimSelection } from '@/lib/text-ranges'
+import { insideControl } from '@/lib/text-links'
+import { vacancyLink } from '@/lib/vacancies'
+import { formattedText } from '@/components/site/FormattedText'
+import { useTextSelection } from '@/components/site/text-selection'
 import { cms, siteAdmin, signedPhotos, PublishedSite, useSiteSnapshot } from '@/lib/site-cms'
 import type { CmsPhoto, CmsContent, CmsDraft } from '@/lib/site-cms'
 import { editorField, pageFields, sections } from '@/lib/site-fields'
 import { LogOut } from 'lucide-react'
+import CallbackInbox from './CallbackInbox'
 import './Admin.css'
+
+function DialogText({ value, raw, disabled, canFormat, blockOnly, allowLinks, onChange, onFormat }: {
+  value: string
+  raw: CmsContent[string] | undefined
+  disabled: boolean
+  canFormat: boolean
+  allowLinks: boolean
+  blockOnly: boolean
+  onChange: (value: string, caret: number) => void
+  onFormat: (value: string | undefined) => void
+}) {
+  const [selection, setSelection] = useState<TextRange>()
+  const ref = useRef<HTMLTextAreaElement>(null)
+  const { block, runs } = readTypography(raw)
+  return <>
+    <label>Значение<textarea ref={ref} autoFocus disabled={disabled} value={value} maxLength={4000} style={{ textAlign: block.textAlign }}
+      onSelect={event => {
+        const { selectionStart: start, selectionEnd: end } = event.currentTarget
+        if (!blockOnly) setSelection(trimSelection(value, { start, end }))
+      }}
+      onChange={event => {
+        setSelection(undefined)
+        onChange(event.target.value, event.target.selectionEnd)
+      }} /></label>
+    {canFormat && <>
+      <TypeControls key={selection ? selection.start + ':' + selection.end : 'block'} value={raw}
+        text={value} allowLinks={allowLinks}
+        disabled={disabled} onChange={onFormat} selection={selection} blockOnly={blockOnly}
+        label={selection && value.slice(selection.start, selection.end)}
+        onClearSelection={() => {
+          setSelection(undefined)
+          ref.current?.setSelectionRange(0, 0)
+        }} />
+      {(selection || runs.length > 0 || block.textAlign || block.letterSpacing !== undefined || block.lineHeight !== undefined) && <div className="type-preview" aria-label="Образец текста">
+        <div style={formatStyle(block)}>{formattedText(value, runs)}</div>
+      </div>}
+    </>}
+  </>
+}
+
+function VacancyLinkEditor({ value, disabled, onSave }: {
+  value: string; disabled: boolean; onSave: (url: string | undefined) => void
+}) {
+  const [address, setAddress] = useState(value)
+  const href = vacancyLink(address)
+  const invalid = Boolean(address.trim() && !href)
+  return <form onSubmit={event => {
+    event.preventDefault()
+    if (!disabled && !invalid) onSave(href)
+  }}>
+    <label>Ссылка на объявление
+      <input autoFocus inputMode="url" autoCapitalize="none" spellCheck={false} disabled={disabled}
+        placeholder="https://hh.ru/vacancy/…" value={address} aria-invalid={invalid}
+        aria-describedby="vacancy-link-hint" onChange={event => setAddress(event.target.value)} />
+    </label>
+    <p id="vacancy-link-hint" className="mb-4 text-sm" role={invalid ? 'alert' : undefined}>
+      {invalid ? 'Укажите прямую HTTPS-ссылку на вакансию. Для hh.ru скопируйте адрес страницы с номером вакансии.'
+        : href ? <>«Откликнуться» откроет объявление в новой вкладке. <a className="text-[#1813F1] underline" href={href} target="_blank" rel="noopener noreferrer">Проверить ссылку ↗</a></>
+        : 'Вставьте адрес вакансии с hh.ru или другой площадки. Без ссылки останется кнопка «Заказать звонок».'}
+    </p>
+    <div className="flex flex-wrap gap-2">
+      <button className="cms-primary" type="submit" disabled={disabled || invalid}>Готово</button>
+      {address && <button type="button" disabled={disabled} onClick={() => setAddress('')}>Очистить</button>}
+    </div>
+  </form>
+}
 
 async function uploadPhoto(file: File) {
   if (!cms) throw new Error('Сервис недоступен')
@@ -44,15 +118,22 @@ export default function EditorSession({ children }: { children: ReactNode }) {
   const [enabled, setEnabled] = useState(() => sessionStorage.getItem('r59-edit') === 'yes')
   const [writing, setWriting] = useState(true)
   const [selected, setSelected] = useState('')
+  const [dialogType, setDialogType] = useState('')
+  const [dialogLinks, setDialogLinks] = useState(true)
+  const [target, setTarget] = useState<HTMLElement | null>(null)
+  const [dockTop, setDockTop] = useState(false)
   const [settings, setSettings] = useState(false)
   const [savedPreview, setSavedPreview] = useState(0)
   const returnTo = new URLSearchParams(location.search).get('return') || '/'
-  const destination = /^\/(?![\/\\])/.test(returnTo) && !returnTo.includes('\\') && !returnTo.startsWith('/admin') ? returnTo : '/'
-  const section = Object.keys(sections).find(id => !['shared', 'form'].includes(id) && sections[id].path === location.pathname) ?? 'missing'
+  const destination = /^\/(?![/\\])/.test(returnTo) && !returnTo.includes('\\') && !returnTo.startsWith('/admin') ? returnTo : '/'
+  const section = location.pathname.startsWith('/articles/') ? 'articles'
+    : Object.keys(sections).find(id => !['shared', 'form'].includes(id) && sections[id].path === location.pathname) ?? 'missing'
 
   const [account, setAccount] = useState<string | null | undefined>(cms ? undefined : null)
   const [server, setServer] = useState<CmsDraft | null>(null)
   const [draft, setDraft] = useState<CmsContent>({})
+  const activeType = target?.dataset.typeKey
+  const { selection, clearSelection } = useTextSelection(target, activeType && draft[activeType])
   const [urls, setUrls] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -108,7 +189,42 @@ export default function EditorSession({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (selected || settings || savedPreview) dialog.current?.showModal()
   }, [selected, settings, savedPreview])
-  useEffect(() => { setSelected(''); setSettings(false); setSavedPreview(0) }, [location.pathname])
+  useEffect(() => { setSelected(''); setSettings(false); setSavedPreview(0); setTarget(null) }, [location.pathname])
+  useEffect(() => {
+    if (!active || selected || settings || !target) { setTarget(null); return }
+    target.setAttribute('data-formatting', '')
+    function dismiss(event: PointerEvent) {
+      if (event.target instanceof Element && !event.target.closest('[data-edit-text],.type-dock,.inline-tools')) setTarget(null)
+    }
+    function escape(event: KeyboardEvent) {
+      if (event.key === 'Escape' && !(event.target instanceof Element && event.target.closest('.type-link-panel'))) setTarget(null)
+    }
+    document.addEventListener('pointerdown', dismiss, true)
+    document.addEventListener('keydown', escape, true)
+    return () => {
+      target.removeAttribute('data-formatting')
+      document.removeEventListener('pointerdown', dismiss, true)
+      document.removeEventListener('keydown', escape, true)
+    }
+  }, [target, active, selected, settings])
+
+  function focusText(node: HTMLElement) {
+    const rect = node.getBoundingClientRect()
+    setDockTop(rect.top + rect.height / 2 > window.innerHeight * .58)
+    setTarget(node)
+  }
+  function choose(key: string) {
+    if (busy) return
+    // Resolve shared fields in the current page before falling back to their primary placement.
+    const instances = Array.from(document.querySelectorAll<HTMLElement>('[data-edit-text]'))
+      .filter(node => node.dataset.editText === key)
+    const instance = instances.find(node => node.dataset.typeKey === typeKey(key)) ?? instances[0]
+    setDialogLinks(!instance || !insideControl(instance))
+    const menuOnly = key === 'site.shared.catalog' || key === 'site.shared.close'
+    setDialogType(instance?.dataset.typeKey ?? typeKey(key, menuOnly ? 'menu' : ''))
+    setSettings(false)
+    setSelected(key)
+  }
 
   async function run(action: () => Promise<void>) {
     setBusy(true); setError(''); setNotice('')
@@ -127,10 +243,19 @@ export default function EditorSession({ children }: { children: ReactNode }) {
     if (dirty && !window.confirm('Выйти и сбросить несохранённые правки?')) return
     void run(async () => { const result = await cms?.auth.signOut({ scope: 'local' }); if (result?.error) throw result.error; sessionStorage.removeItem('r59-edit'); setEnabled(false); setWriting(true); setSelected(''); setSettings(false) })
   }
-  function change(key: string, value: string | CmsPhoto | undefined) {
+  function change(key: string, value: string | CmsPhoto | undefined, previous?: string, caret?: number) {
     setDraft(old => {
       if (old[key] === value) return old
       const next = { ...old }
+      if (previous !== undefined && typeof value === 'string' && previous !== value) {
+        // A shared text can appear in the menu, footer and cards with distinct styles.
+        for (const [id, raw] of Object.entries(old)) {
+          if (!id.startsWith('site.type.') || !id.endsWith('.' + key) || typeof raw !== 'string') continue
+          const updated = rebaseFormat(raw, previous, value, caret)
+          if (updated === undefined) delete next[id]
+          else next[id] = updated
+        }
+      }
       if (value === undefined) delete next[key]
       else next[key] = value
       return next
@@ -164,22 +289,36 @@ export default function EditorSession({ children }: { children: ReactNode }) {
     </section>
   </main>
   if (!enabled || !server) return <>{children}</>
-  const contextual = settings || selected ? pageFields(section, draft) : []
+  const contextual = settings || selected ? pageFields(section, draft, location.pathname, published.hhJobs) : []
   const field = contextual.find(f => f.key === selected) ?? editorField(selected)
+  const activeKey = target?.dataset.editText ?? ''
+  const activeLabel = draft[activeKey] ?? editorField(activeKey)?.value ?? target?.getAttribute('aria-label')
   const current = draft[selected]
   const photo = current && typeof current === 'object' ? current : { alt: '', x: 50, y: 50 }
   const close = () => { setSelected(''); setSettings(false); setSavedPreview(0) }
   const tooLong = Object.entries(draft).find(([, v]) => typeof v === 'string' && Array.from(v).length > 4000)
-  const lengthError = tooLong ? 'Сократите текст «' + (editorField(tooLong[0])?.label || tooLong[0]) + '» до 4000 символов.' : ''
+  const lengthError = tooLong?.[0].startsWith('site.type.') ? 'Превышен лимит блока. Сократите адреса ссылок или упростите оформление текста.'
+    : tooLong ? 'Сократите текст «' + (editorField(tooLong[0])?.label || tooLong[0]) + '» до 4000 символов.' : ''
   const status = error || lengthError || notice || (dirty ? 'Черновик изменён' : writing ? 'Нажмите на текст или фото' : 'Предпросмотр черновика')
   return <PublishedSite.Provider value={{ ...published, content: draft, urls, annotate: active }}>
-    <InlineEditing.Provider value={{ active, busy, change, choose: key => { if (!busy) {setSettings(false); setSelected(key)} } }}>
+    <InlineEditing.Provider value={{ active, preview: !writing, busy, change, focusText, choose }}>
       {children}
+      <div className="editor-shelf">
+      {active && activeType && !settings && !selected && !savedPreview && (
+        <aside className="type-dock" data-top={dockTop} aria-label="Оформление выделенного текста" data-lenis-prevent>
+          <TypeControls key={activeType + (selection ? ':' + selection.start + ':' + selection.end : '')} value={draft[activeType]} disabled={busy}
+            target={target} selection={selection} onClearSelection={clearSelection}
+            text={typeof draft[activeKey] === 'string' ? draft[activeKey] : target?.textContent ?? ''}
+            label={selection ? selection.node.textContent?.slice(selection.start, selection.end) : typeof activeLabel === 'string' ? activeLabel.slice(0, 90) : undefined}
+            onChange={value => change(activeType, value)} onClose={() => setTarget(null)} />
+        </aside>
+      )}
       <aside className="inline-tools" aria-label="Редактор сайта" data-lenis-prevent>
         <span className="inline-state" role={error || lengthError ? 'alert' : 'status'}>{status}</span>
         <div className="inline-actions">
           <button onClick={() => setWriting(v => !v)} aria-pressed={writing}>{writing ? 'Просмотр' : 'Править'}</button>
-          <button onClick={() => setSettings(true)}>Страница</button>
+          <button onClick={() => {setWriting(true); setSettings(true)}}>Страница</button>
+          <CallbackInbox />
           <button disabled={busy || !dirty || Boolean(tooLong)} onClick={() => mutate('save')}>Сохранить</button>
           <button className="primary" disabled={busy || dirty} onClick={() => mutate('publish')}>Опубликовать</button>
         </div>
@@ -188,6 +327,7 @@ export default function EditorSession({ children }: { children: ReactNode }) {
           Выйти
         </button>
       </aside>
+      </div>
       {(field || settings || savedPreview > 0) && <dialog ref={dialog} className={savedPreview ? 'inline-dialog preview' : 'inline-dialog'} data-lenis-prevent
         aria-label={savedPreview ? 'Предпросмотр' : field?.label || 'Настройки страницы'} onClose={close}>
         <button className="inline-close" onClick={() => dialog.current?.close()} aria-label="Закрыть">×</button>
@@ -196,7 +336,12 @@ export default function EditorSession({ children }: { children: ReactNode }) {
           <div className="inline-frame"><iframe title="Предпросмотр" width={savedPreview} src={location.pathname + '?cms-preview=draft'} /></div>
         </> : field ? <>
           <h2>{field.label}</h2>
-          {field.photo ? <>
+          {field.key.endsWith('.applyUrl') ? <VacancyLinkEditor key={selected} disabled={busy}
+            value={typeof current === 'string' ? current : field.value}
+            onSave={href => {
+              change(selected, href ?? (field.value ? '' : undefined))
+              dialog.current?.close()
+            }} /> : field.photo ? <>
             {(photo.object || field.value) && <img className="inline-thumb" src={photo.object ? urls[photo.object] : field.value} alt={photo.alt} style={{objectPosition: photo.x+'% '+photo.y+'%'}} />}
             <label>{photo.object || field.value ? 'Заменить фото' : 'Добавить фото'}<input type="file" accept="image/*" disabled={busy} onChange={event => {
               const file = event.target.files?.[0]; event.target.value = ''; if (!file) return
@@ -210,15 +355,21 @@ export default function EditorSession({ children }: { children: ReactNode }) {
             }} /></label>
             <label>Описание<input disabled={busy} maxLength={1000} value={photo.alt} onChange={event => change(selected,{...photo,alt:event.target.value})} /></label>
             {(['x','y'] as const).map(axis => <label key={axis}>{axis==='x' ? 'Кадр по горизонтали' : 'Кадр по вертикали'}<input type="range" min="0" max="100" disabled={busy} value={photo[axis]} onChange={e=>change(selected,{...photo,[axis]:Number(e.target.value)})} /></label>)}
-          </> : <label>Значение<textarea autoFocus value={typeof current === 'string' ? current : field.value} maxLength={4000} onChange={e=>change(selected,e.target.value)} /></label>}
+          </> : <DialogText key={selected} disabled={busy}
+            allowLinks={dialogLinks}
+            value={typeof current === 'string' ? current : field.value} raw={draft[dialogType]}
+            blockOnly={selected.endsWith('Placeholder')}
+            canFormat={!/(?:\.link|Alt|\.subject|\.browserTitle|\.heroLabel|\.navLabel|\.openMenu|\.closeMenu|\.backLabel|\.menuTitle|\.workLabel)$/.test(selected)}
+            onChange={(value, caret) => change(selected, value, typeof current === 'string' ? current : field.value, caret)}
+            onFormat={value => change(dialogType, value)} />}
           {error && <p role="alert">{error}</p>}
-          <button disabled={busy} onClick={() => dialog.current?.close()}>Готово</button>
+          {!field.key.endsWith('.applyUrl') && <button disabled={busy} onClick={() => dialog.current?.close()}>Готово</button>}
         </> : <>
           <h2>Страница</h2>
           <label>Перейти к разделу<select value={section} onChange={e=>{close();navigate(sections[e.target.value].path)}}>
             {Object.entries(sections).filter(([id])=>!['form','shared'].includes(id)).map(([id,s])=><option key={id} value={id}>{s.name}</option>)}
           </select></label>
-          <label>Свойства и поля страницы<select value="" onChange={e=>{setSelected(e.target.value);setSettings(false)}}>
+          <label>Свойства и поля страницы<select value="" onChange={e=>choose(e.target.value)}>
             <option value="">Выбрать поле</option>{contextual.map(f=><option key={f.key} value={f.key}>{f.label.slice(0,85)}</option>)}
           </select></label>
           <button disabled={dirty || busy} onClick={()=>{setSettings(false);setSavedPreview(390)}}>Предпросмотр по ширине экрана</button>

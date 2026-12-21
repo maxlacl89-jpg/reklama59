@@ -1,22 +1,339 @@
 import { textField, contentField, useInlineEditing } from '@/components/site/InlineField'
 import { SitePhoto } from '@/components/site/SitePhoto'
+import { TextPlacement, typeKey, textStyle, readTypography } from '@/lib/typography'
+import { formattedText, styledText } from '@/components/site/FormattedText'
 import { RollingFact } from '@/components/site/RollingFact'
 import { contentKey, useSiteValue } from '@/lib/site-fields'
 import { legacyEditor, useSiteSnapshot, safeLink, textAt, photoAt } from '@/lib/site-cms'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import HomeHero from './HomeHero'
 import { Link } from 'react-router'
-import { ArrowUpRight, Plus } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpRight } from 'lucide-react'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import EditableText from '@/components/EditableText'
 import { EditableImage, Marquee } from '@/components/site/ui'
+import { CallbackDialog } from '@/components/site/LeadForm'
 import { useContent } from '@/lib/content'
 import { DIRECTIONS, PROJECTS } from '@/data/content'
-import type { StatItem } from '@/data/content'
+import type { Project, StatItem } from '@/data/content'
 import './Home.css'
 
 gsap.registerPlugin(ScrollTrigger)
+
+const homeDirectionOrder = new Map([
+  'prom', 'gos', 'retail', 'zastroy', 'smb',
+  'design', 'transport', 'print', 'razmesh', 'suveniry',
+].map((slug, index) => [slug, index]))
+
+const homeDirections = [...DIRECTIONS].sort((a, b) =>
+  (homeDirectionOrder.get(a.slug) ?? homeDirectionOrder.size) -
+  (homeDirectionOrder.get(b.slug) ?? homeDirectionOrder.size),
+)
+
+// CMS text field with ordered project slugs. An empty string explicitly hides the section.
+const featuredKey = 'site.home.featured'
+
+function FeaturedEditor({ projects }: { projects: Project[] }) {
+  const { t } = useContent()
+  const { change, busy } = useInlineEditing()
+  const [choice, setChoice] = useState('')
+  const available = PROJECTS.filter(project => !projects.includes(project))
+  const title = (project: Project) => t(`projects.items.${PROJECTS.indexOf(project)}.title`) || project.title
+
+  function update(next: Project[]) {
+    change(featuredKey, next.map(project => project.slug).join(','))
+  }
+
+  function add() {
+    const project = available.find(item => item.slug === choice)
+    if (!project) return
+    update([...projects, project])
+    setChoice('')
+  }
+
+  function move(index: number, offset: number) {
+    const next = [...projects]
+    const [project] = next.splice(index, 1)
+    next.splice(index + offset, 0, project)
+    update(next)
+  }
+
+  return (
+    <fieldset className="featured-editor" disabled={busy} aria-label="Подборка проектов на главной">
+      <div className="featured-editor__add">
+        <select aria-label="Проект из каталога" value={choice} disabled={!available.length}
+          onChange={event => setChoice(event.target.value)}>
+          <option value="">{available.length ? 'Выберите проект из каталога' : 'Все проекты уже в подборке'}</option>
+          {available.map(project => <option key={project.slug} value={project.slug}>{title(project)}</option>)}
+        </select>
+        <button type="button" disabled={!choice} onClick={add}>Добавить проект</button>
+      </div>
+      <p role="status">{projects.length
+        ? `В подборке — ${projects.length}. Убранные проекты останутся в каталоге.`
+        : 'Подборка пуста. Блок скрыт от посетителей.'}</p>
+      <ol>
+        {projects.map((project, index) => {
+          const name = title(project)
+          const cover = t(`projects.items.${PROJECTS.indexOf(project)}.cover`) || project.cover
+          return (
+            <li key={project.slug}>
+              <span>{String(index + 1).padStart(2, '0')}</span>
+              <img src={cover.split('#cms=')[0]} alt="" loading="lazy" />
+              <span>{name}</span>
+              <div className="featured-editor__actions">
+                <button type="button" aria-label={`Переместить выше — ${name}`} disabled={index === 0}
+                  onClick={() => move(index, -1)}><ArrowUp size={16} /></button>
+                <button type="button" aria-label={`Переместить ниже — ${name}`} disabled={index === projects.length - 1}
+                  onClick={() => move(index, 1)}><ArrowDown size={16} /></button>
+                <button type="button" aria-label={`Убрать из подборки — ${name}`}
+                  onClick={() => update(projects.filter(item => item !== project))}>Убрать</button>
+              </div>
+            </li>
+          )
+        })}
+      </ol>
+    </fieldset>
+  )
+}
+
+const finalTitleKeys = ['site.home.finalLine1', 'site.home.finalLine2', 'site.home.finalLine3']
+
+function FinalTitle() {
+  const field = useSiteValue()
+  const { content } = useSiteSnapshot()
+  const formats = finalTitleKeys.map(key => textStyle(content[typeKey(key)]))
+  const editor = useInlineEditing()
+  const title = useRef<HTMLHeadingElement>(null)
+  const lines = finalTitleKeys.map(key => {
+    const { runs } = readTypography(content[typeKey(key)])
+    return Array.from(field(key).matchAll(/\S+/g), match => ({
+      word: match[0],
+      text: editor.active ? styledText(match[0], runs, match.index, '--fit') : formattedText(match[0], runs, match.index, '--fit'),
+      linked: runs.some(run => run.format.href && run.end > match.index && run.start < match.index + match[0].length),
+    }))
+  })
+  const items = lines.flat()
+  const words = items.map(item => item.word)
+  const phrase = words.join(' ')
+  const staggered = lines[0].length === 1 && lines[1].length === 1 && lines[2].length === 2 &&
+    words.every(word => word.length <= 10)
+
+  // Use one fit factor for the four slots so relative sizes survive a font change.
+  useLayoutEffect(() => {
+    const node = title.current
+    if (!node || !staggered) return
+    const slots = Array.from(node.querySelectorAll<HTMLElement>('.final-step'))
+    const fit = () => {
+      node.style.removeProperty('--fit')
+      const ratios = slots.map(slot => {
+        const word = slot.firstElementChild as HTMLElement
+        const widthFit = slot.clientWidth / word.offsetWidth
+        return word.style.fontSize || word.querySelector('[data-text-run]') ? Math.min(widthFit, node.clientHeight * .245 / word.offsetHeight) : widthFit
+      })
+      node.style.setProperty('--fit', String(Math.min(1, ...ratios)))
+    }
+    fit()
+    const observer = new ResizeObserver(fit)
+    observer.observe(node)
+    document.fonts.addEventListener('loadingdone', fit)
+    return () => {
+      observer.disconnect()
+      document.fonts.removeEventListener('loadingdone', fit)
+    }
+  }, [staggered, phrase, content])
+
+  if (!staggered) return (
+    <h2 className="final-title">
+      {editor.active
+        ? finalTitleKeys.map((key, index) => (
+            <Fragment key={key}>{index > 0 && ' '}{textField(key)}</Fragment>
+          ))
+        : lines.flatMap((line, i) => line.map(({ text }) => ({ text, style: formats[i] }))).map(({ text, style }, index) => (
+            <Fragment key={index}>
+              {index > 0 && ' '}
+              <span className="final-word" style={style}><span>{text}</span></span>
+            </Fragment>
+          ))}
+    </h2>
+  )
+
+  function edit(index: number) {
+    if (!editor.active) return {}
+    return {
+      role: 'button', tabIndex: 0, 'aria-label': 'Изменить текст «' + words[index] + '»',
+      onClick: () => editor.choose(finalTitleKeys[Math.min(index, 2)]),
+      onKeyDown: (event: React.KeyboardEvent) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault()
+          editor.choose(finalTitleKeys[Math.min(index, 2)])
+        }
+      },
+    }
+  }
+
+  // The first two CMS fields form the left column. The third supplies both right-hand words.
+  const order = [0, 2, 1, 3]
+  const linkedTitle = items.some(item => item.linked)
+  return (
+    <h2 ref={title} className="final-steps" aria-label={linkedTitle ? undefined : order.map(i => words[i]).join(' ')}>
+      {order.map(i => (
+        <span key={i} className="final-step" aria-hidden={editor.active || linkedTitle ? undefined : true}>
+          <span {...edit(i)} style={stepStyle(formats[Math.min(i, 2)])}>
+            <span className="pointer-events-none block">{items[i].text}</span>
+          </span>
+        </span>
+      ))}
+    </h2>
+  )
+}
+
+function stepStyle(style: ReturnType<typeof textStyle>) {
+  if (!style) return
+  const size = String(style.fontSize)
+  // Relative sizes inherit the slot's fit factor. Absolute sizes also need to fit the grid.
+  const align = style.textAlign
+  const marginInline = align === 'center' ? 'auto' : align === 'right' ? 'auto 0' : align ? '0 auto' : undefined
+  return { ...style, marginInline, lineHeight: 1, fontSize: size.endsWith('px') ? `calc(${size} * var(--fit, 1))` : style.fontSize }
+}
+
+function enableFinalWordPush(title: HTMLElement) {
+  const listeners = new AbortController()
+  // Keep the hit area still while the outer slot scrolls and the inner word responds to the mouse.
+  title.querySelectorAll<HTMLElement>('.final-step > span').forEach(hit => {
+    const word = hit.firstElementChild as HTMLElement
+    const spring = { duration: 0.48, ease: 'back.out(0.75)' }
+    const moveX = gsap.quickTo(word, 'x', spring)
+    const moveY = gsap.quickTo(word, 'y', spring)
+    const release = gsap.delayedCall(0.11, () => {
+      // Slow only the return, keeping the next pointer movement responsive.
+      moveX.tween.timeScale(2 / 3)
+      moveY.tween.timeScale(2 / 3)
+      moveX(0)
+      moveY(0)
+    }).pause()
+    let lastMove = 0
+
+    hit.addEventListener('pointermove', event => {
+      if (event.pointerType !== 'mouse' || event.buttons) return
+      const { movementX: dx, movementY: dy } = event
+      const distance = Math.hypot(dx, dy)
+      if (!distance) return
+      const elapsed = gsap.utils.clamp(8, 32, event.timeStamp - lastMove)
+      lastMove = event.timeStamp
+      const { left, right, height } = hit.getBoundingClientRect()
+      const gain = Math.min(52, height * 0.5) / (distance + elapsed * 0.45)
+      const room = document.documentElement.clientWidth - right
+      moveX.tween.timeScale(1)
+      moveY.tween.timeScale(1)
+      moveX(gsap.utils.clamp(Math.min(0, 6 - left), Math.max(0, room - 6), dx * gain))
+      moveY(dy * gain * 0.72)
+      release.restart(true)
+    }, { passive: true, signal: listeners.signal })
+  })
+  return () => listeners.abort()
+}
+
+function animateFinalSteps(title: HTMLElement) {
+  const section = title.parentElement!
+  const slots = title.querySelectorAll<HTMLElement>('.final-step')
+  const timeline = gsap.timeline({
+    scrollTrigger: {
+      trigger: section,
+      start: 'top 93%',
+      end: 'center 45%',
+      scrub: 1,
+      invalidateOnRefresh: true,
+    },
+  })
+
+  // The upper words slow down first while the lower words are still moving into place.
+  const easing = ['power2.out', 'sine.out', 'none', 'power1.in']
+  slots.forEach((slot, index) => {
+    const fromRight = index % 2 === 1
+    const offset = () => {
+      const left = title.offsetLeft + slot.offsetLeft
+      const margin = fromRight ? section.clientWidth - left - slot.offsetWidth : left
+      const travel = Math.min(title.clientWidth * 0.18, margin) * 1.38
+      return fromRight ? travel : -travel
+    }
+    timeline.fromTo(slot, { x: offset }, { x: 0, duration: 1, ease: easing[index] }, 0)
+  })
+}
+
+const finalTextPrefix = 'site.home.finalText.'
+
+function FinalTextBlocks() {
+  const { get } = useContent()
+  const { content } = useSiteSnapshot()
+  const editor = useInlineEditing()
+  const dialog = useRef<HTMLDialogElement>(null)
+  // Keep the original four CMS fields and skip any services the editor cleared.
+  const services = (get('home.marquee') as string[]).slice(0, 4)
+    .map((word, i) => ({ word, path: `home.marquee.${i}` }))
+    .filter(({ word }) => word.trim())
+  const ids = Object.keys(content)
+    .filter(key => key.startsWith(finalTextPrefix) && /^\d+$/.test(key.slice(finalTextPrefix.length)))
+    .map(key => Number(key.slice(finalTextPrefix.length)))
+    .sort((a, b) => a - b)
+
+  function add(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const text = String(new FormData(event.currentTarget).get('text') ?? '').trim()
+    if (!text || editor.busy) return
+    editor.change(finalTextPrefix + ((ids.at(-1) ?? 0) + 1), text)
+    dialog.current?.close()
+  }
+
+  function remove(key?: string) {
+    if (!window.confirm('Удалить этот текстовый блок с главной страницы?')) return
+    if (key) {
+      editor.change(key, undefined)
+      editor.change(typeKey(key), undefined)
+    } else services.forEach(({ path }) => {
+      editor.change(contentKey(path), '')
+      editor.change(typeKey(contentKey(path)), undefined)
+    })
+  }
+
+  if (!editor.active && !services.length && !ids.length) return null
+  return (
+    <div className="final-text-blocks">
+      {services.length > 0 && <div>
+        <p>{services.map(({ word, path }, i) => (
+          <span key={path}>{i > 0 && ' · '}{contentField(path, word)}</span>
+        ))}</p>
+        {editor.active && <button type="button" disabled={editor.busy} onClick={() => remove()}>Удалить текстовый блок</button>}
+      </div>}
+      {ids.map(id => {
+        const key = finalTextPrefix + id
+        if (!editor.active && !textAt(content, key, '').trim()) return null
+        return (
+          <div key={key}>
+            <p>{textField(key, 'Текст блока')}</p>
+            {editor.active && <button type="button" disabled={editor.busy} onClick={() => remove(key)}>Удалить текстовый блок</button>}
+          </div>
+        )
+      })}
+      {editor.active && <>
+        <button type="button" disabled={editor.busy} onClick={() => dialog.current?.showModal()}>Добавить текстовый блок</button>
+        <dialog ref={dialog} className="inline-dialog" aria-label="Новый текстовый блок" data-lenis-prevent
+          onClose={event => event.currentTarget.querySelector('form')?.reset()}>
+          <form onSubmit={add}>
+            <h2>Новый текстовый блок</h2>
+            <label>Текст
+              <textarea name="text" rows={3} required maxLength={4000} placeholder="Вывески · Стеллы · Баннеры · Брендирование" />
+            </label>
+            <div className="flex flex-wrap gap-2">
+              <button type="submit" className="cms-primary" disabled={editor.busy}>Добавить</button>
+              <button type="button" onClick={() => dialog.current?.close()}>Отмена</button>
+            </div>
+          </form>
+        </dialog>
+      </>}
+    </div>
+  )
+}
 
 export default function Home() {
   const field = useSiteValue()
@@ -29,14 +346,13 @@ export default function Home() {
   const [activeDirection, setActiveDirection] = useState(0)
 
   const stats = get('home.missionStats') as StatItem[]
-  const marqueeWords = get('home.marquee') as string[]
   const partners = get('home.partners') as string[]
-  const featuredSlugs = get('home.featured') as string[]
-  const featured = featuredSlugs
-    .map((slug) => PROJECTS.find((project) => project.slug === slug))
-    .filter((project): project is (typeof PROJECTS)[number] => Boolean(project))
   const { content: directions, urls } = useSiteSnapshot()
-  const direction = DIRECTIONS[activeDirection] ?? DIRECTIONS[0]!
+  const featuredSlugs = textAt(directions, featuredKey, (get('home.featured') as string[]).join(','))
+  const featured = [...new Set(featuredSlugs.split(','))]
+    .map((slug) => PROJECTS.find((project) => project.slug === slug))
+    .filter((project): project is Project => Boolean(project))
+  const direction = homeDirections[activeDirection] ?? homeDirections[0]!
   const directionPhoto = photoAt(directions, `card.${direction.slug}.photo`)
 
   useLayoutEffect(() => {
@@ -78,7 +394,7 @@ export default function Home() {
     window.addEventListener('resize', measure)
     measure()
     return () => { observer.disconnect(); window.removeEventListener('resize', measure) }
-  }, [featured.length, directions])
+  }, [featured.length, directions, inline.active])
 
   useLayoutEffect(() => {
     if (inline.active || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
@@ -128,13 +444,26 @@ export default function Home() {
         })
       })
 
-      gsap.utils.toArray<HTMLElement>('.final-line').forEach((line, index) => {
-        gsap.fromTo(line, { xPercent: index === 1 ? 18 : -18 }, {
-          xPercent: 0,
-          ease: 'none',
-          scrollTrigger: { trigger: '.final-scene', start: 'top 85%', end: 'center 45%', scrub: 1 },
+      const steps = rootRef.current?.querySelector<HTMLElement>('.final-steps')
+      if (steps) {
+        animateFinalSteps(steps)
+        if (!editing) {
+          media.add('(any-hover: hover) and (any-pointer: fine) and (prefers-reduced-motion: no-preference)',
+            () => enableFinalWordPush(steps))
+        }
+      }
+      const title = rootRef.current?.querySelector('.final-title')
+      const words = title?.querySelectorAll('.final-word > span')
+      if (title && words?.length) {
+        gsap.fromTo(words, { yPercent: 100, opacity: 0 }, {
+          yPercent: 0,
+          opacity: 1,
+          ease: 'power2.out',
+          duration: 1,
+          stagger: { amount: .55 },
+          scrollTrigger: { trigger: title, start: 'top 92%', end: 'center 56%', scrub: .3 },
         })
-      })
+      }
     }, rootRef)
 
     const refresh = window.setTimeout(() => ScrollTrigger.refresh(), 250)
@@ -172,7 +501,7 @@ export default function Home() {
         <div className="scene-kicker" data-reveal>{textField('site.home.directionsKicker')}</div>
         <div className="directions-layout">
           <div className="directions-list">
-            {DIRECTIONS.map((item, index) => (
+            {homeDirections.map((item, index) => (
               <Link
                 key={item.slug}
                 to={safeLink(textAt(directions, `card.${item.slug}.link`, ''), `/directions/${item.slug}`)}
@@ -181,7 +510,7 @@ export default function Home() {
                 onFocus={() => setActiveDirection(index)}
                 data-reveal
               >
-                <span>{textField(`card.${item.slug}.title`, item.menu)}<sup>{String(index + 1).padStart(2, '0')}</sup></span>
+                <span><TextPlacement.Provider value="homeList">{textField(`card.${item.slug}.title`, item.menu)}</TextPlacement.Provider><sup>{textField('site.auto.row.' + item.slug, String(index + 1).padStart(2, '0'))}</sup></span>
                 <ArrowUpRight />
               </Link>
             ))}
@@ -190,23 +519,25 @@ export default function Home() {
           <div className="direction-preview" aria-hidden={inline.active ? undefined : true}>
             <SitePhoto fieldKey={`card.${direction.slug}.photo`} key={direction.slug} data-photo-cursor src={(directionPhoto?.object && urls[directionPhoto.object]) || direction.image} alt={directionPhoto?.alt ?? ''}
               style={{ objectPosition: directionPhoto ? `${directionPhoto.x}% ${directionPhoto.y}%` : undefined }} />
-            <span>{String(activeDirection + 1).padStart(2, '0')} / {String(DIRECTIONS.length).padStart(2, '0')}</span>
+            <span key={direction.slug + '-number'}>{textField('site.auto.direction.' + direction.slug, String(activeDirection + 1).padStart(2, '0') + ' / ' + String(homeDirections.length).padStart(2, '0'))}</span>
           </div>
         </div>
       </section>
 
-      <section ref={projectsRef} className={projectFlow ? 'projects-scene projects-scene--flow' : 'projects-scene'}>
+      {(inline.active || featured.length > 0) && <section ref={projectsRef} className={projectFlow ? 'projects-scene projects-scene--flow' : 'projects-scene'}>
         <div className="projects-head">
           <span>{textField('site.home.projectsKicker')}</span>
           <Link to="/projects">{textField('site.home.allProjects')}{' '}<ArrowUpRight /></Link>
         </div>
+        {inline.active && <FeaturedEditor projects={featured} />}
+        <TextPlacement.Provider value="featured">
         <div ref={trackRef} className="projects-track">
           {featured.map((project, index) => {
             const projectIndex = PROJECTS.indexOf(project)
             return (
               <article key={project.slug} className="project-panel">
                 <div className="project-copy">
-                  <span className="project-index">{String(index + 1).padStart(2, '0')} / {String(featured.length).padStart(2, '0')}</span>
+                  <span className="project-index">{textField('site.auto.featured.' + project.slug, String(index + 1).padStart(2, '0') + ' / ' + String(featured.length).padStart(2, '0'))}</span>
                   <EditableText path={`projects.items.${projectIndex}.category`}
                     as="p"
                     value={t(`projects.items.${projectIndex}.category`) || project.category}
@@ -233,17 +564,17 @@ export default function Home() {
                   <EditableImage
                     path={`projects.items.${projectIndex}.cover`}
                     src={t(`projects.items.${projectIndex}.cover`) || project.cover}
-                    alt={project.title}
+                    alt={t(`projects.items.${projectIndex}.title`) || project.title}
                     className="h-full w-full"
                   />
-                  <span className="project-plus"><Plus /></span>
                 </Link>
               </article>
             )
           })}
         </div>
-        <div className="projects-progress"><div ref={progressRef} /></div>
-      </section>
+        </TextPlacement.Provider>
+        {!inline.active && featured.length > 1 && <div className="projects-progress"><div ref={progressRef} /></div>}
+      </section>}
 
       <section className="team-scene">
         <div className="team-copy" data-reveal>
@@ -265,16 +596,16 @@ export default function Home() {
 
       <section className="final-scene">
         <div className="scene-kicker">{textField('site.home.finalKicker')}</div>
-        <div className="final-title">
-          <span className="final-line">{textField('site.home.finalLine1')}</span>
-          <span className="final-line">{textField('site.home.finalLine2')}</span>
-          <span className="final-line">{textField('site.home.finalLine3')}</span>
+        <FinalTitle />
+        <div className="final-bottom">
+          <FinalTextBlocks />
+          <CallbackDialog>
+            <button type="button" className="final-cta" onClick={editing || inline.active ? event => event.preventDefault() : undefined}>
+              <EditableText path="home.cta" as="span" value={t('home.cta')} onChange={(value) => set('home.cta', value)} editing={editing} />
+              <ArrowUpRight aria-hidden />
+            </button>
+          </CallbackDialog>
         </div>
-        <p>{marqueeWords.slice(0, 4).map((word,i) => <span key={i}>{i > 0 && ' · '}{contentField(`home.marquee.${i}`, word)}</span>)}</p>
-        <Link to="/contacts" className="final-cta">
-          <EditableText path={'home.cta'} as="span" value={t('home.cta')} onChange={(value) => set('home.cta', value)} editing={editing} />
-          <ArrowUpRight />
-        </Link>
       </section>
     </div>
   )

@@ -1,5 +1,7 @@
 import { InlineText, useInlineEditing } from '@/components/site/InlineField'
 import { contentKey } from '@/lib/site-fields'
+import { useTextStyle } from '@/lib/typography'
+import { formattedText } from '@/components/site/FormattedText'
 import { createElement, forwardRef, useEffect, useRef } from 'react'
 import type { CSSProperties, KeyboardEvent } from 'react'
 
@@ -65,6 +67,7 @@ const Inner = forwardRef<HTMLSpanElement, InnerProps>(function Inner(props, oute
     : {}
 
   return createElement(tag, {
+    'data-text-align': style?.textAlign,
     ref: (node: HTMLElement | null) => {
       innerRef.current = node
       if (typeof outerRef === 'function') outerRef(node)
@@ -94,15 +97,20 @@ export default function EditableText({
   const ref = useRef<HTMLElement | null>(null)
 
   const inline = useInlineEditing()
+  const format = useTextStyle(path ? contentKey(path) : '')
   if (inline.active && path) return createElement(as, { className, style, href },
     <InlineText fieldKey={contentKey(path)} fallback={value} />)
+
+  if (!editing && format.runs.length) return createElement(as, {
+    className, style: { ...style, ...format.style }, href, 'data-text-align': format.style?.textAlign,
+  }, formattedText(value, format.runs))
 
   return (
     <Inner
       ref={ref}
       tag={as}
       className={className}
-      style={style}
+      style={format.style ? { ...style, ...format.style } : style}
       href={href}
       value={value}
       editing={editing}

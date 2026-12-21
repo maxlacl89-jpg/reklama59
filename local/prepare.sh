@@ -21,6 +21,12 @@ grant select, insert, update, delete on storage.objects to anon, authenticated, 
 \i /kit/migrations/20261210000000_directions.sql
 \endif
 \i /kit/migrations/20261210010000_site_content.sql
+\i /kit/migrations/20261218000000_callback_requests.sql
+\i /kit/migrations/20261218010000_callback_delivery.sql
+\i /kit/migrations/20261218020000_callback_smtp.sql
+\i /kit/migrations/20261221000000_hh_sync.sql
+\i /kit/migrations/20261221010000_hh_sync_counts.sql
+\i /kit/migrations/20261221020000_hh_sync_details.sql
 notify pgrst, 'reload schema';
 SQL
 email='editor@example.test'

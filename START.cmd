@@ -26,6 +26,13 @@ docker compose --env-file ".r59-local\env" -f compose.windows.yml up -d --build
 if errorlevel 1 goto :failed
 docker compose --env-file ".r59-local\env" -f compose.windows.yml exec -T db sh /kit/prepare.sh
 if errorlevel 1 goto :failed
+if not exist ".r59-local\callbacks" mkdir ".r59-local\callbacks"
+if not exist ".r59-local\callbacks\notifications.txt" copy "local\notifications.example.txt" ".r59-local\callbacks\notifications.txt" >nul
+docker compose --env-file ".r59-local\env" -f compose.windows.yml -f compose.notifications.yml up -d --no-deps callbacks
+if errorlevel 1 echo Служба доставки не запустилась. Заявки остаются в админке.
+for /f "usebackq tokens=1,* delims==" %%A in (".r59-local\env") do if "%%A"=="COMPOSE_PROJECT_NAME" set "R59_CMS_NETWORK=%%B_default"
+docker compose --env-file ".r59-local\env" -p reklama59-vacancies -f compose.vacancies.yml up -d
+if errorlevel 1 echo Не запустилась синхронизация вакансий с hh.ru. Последняя выгрузка сохранена.
 type ".r59-local\LOGIN.txt"
 start "" "http://127.0.0.1:5959/admin"
 echo Откройте /admin и войдите с данными выше.

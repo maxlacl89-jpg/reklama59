@@ -1,4 +1,4 @@
-import { AnimatedField, AnimatedText, WordReveal } from '@/components/site/WordReveal'
+import { AnimatedField, AnimatedText } from '@/components/site/WordReveal'
 import { RollingFact } from '@/components/site/RollingFact'
 import { textField, useInlineEditing } from '@/components/site/InlineField'
 import { contentKey, useSiteValue } from '@/lib/site-fields'
@@ -6,6 +6,8 @@ import { Link } from 'react-router'
 import { ArrowLeft, ArrowRight, ArrowUpRight, FileText } from 'lucide-react'
 import EditableText from '@/components/EditableText'
 import { useContent } from '@/lib/content'
+import { useSiteSnapshot } from '@/lib/site-cms'
+import { companyVacancies } from '@/lib/vacancies'
 import type { DocItem, HistoryItem, ReqItem } from '@/data/content'
 import { LeadForm, Reveal, EditableBlock } from '@/components/site/ui'
 
@@ -42,12 +44,13 @@ function CompanyProjects() {
   const field = useSiteValue()
   const [index, setIndex] = useState(0)
   const slides = [
-    { src: field('site.company.cover'), title: 'Стела «СИБУР»', slug: 'sibur' },
-    { src: '/projects/ohara/1.jpg', title: 'Оформление сети «Охара»', slug: 'ohara' },
-    { src: '/projects/krasnaya/1.jpg', title: '«Красная машина»', slug: 'krasnaya' },
-    { src: '/projects/may9/1.jpg', title: 'Арт-объект ко Дню Победы', slug: 'may9' },
+    { src: field('site.company.cover'), slug: 'sibur' },
+    { src: '/projects/ohara/1.jpg', slug: 'ohara' },
+    { src: '/projects/krasnaya/1.jpg', slug: 'krasnaya' },
+    { src: '/projects/may9/1.jpg', slug: 'may9' },
   ]
   const slide = slides[index]
+  const captionKey = 'site.company.slide.' + slide.slug
   function move(step: number) {
     setIndex(current => (current + step + slides.length) % slides.length)
   }
@@ -55,11 +58,11 @@ function CompanyProjects() {
   return (
       <section className="company-gallery" aria-label="Наши работы" aria-roledescription="Карусель">
         <CompanyPhoto fieldKey={index === 0 ? 'site.company.cover' : undefined}
-          src={slide.src} alt={slide.title} fetchPriority="high" />
+          src={slide.src} alt={field(captionKey)} fetchPriority="high" />
         <div className="company-controls">
           <div aria-live="polite" aria-atomic="true">
-            <small>0{index + 1} / 0{slides.length}</small>
-            <Link to={`/projects/${slide.slug}`} key={slide.slug}><WordReveal text={slide.title} heading /><ArrowUpRight /></Link>
+            <small key={slide.slug}>{textField('site.auto.slide.' + slide.slug, `0${index + 1} / 0${slides.length}`)}</small>
+            <Link to={`/projects/${slide.slug}`} key={slide.slug}><AnimatedField fieldKey={captionKey} heading /><ArrowUpRight /></Link>
           </div>
           <button type="button" onClick={() => move(-1)} aria-label="Предыдущая работа"><ArrowLeft /></button>
           <button type="button" onClick={() => move(1)} aria-label="Следующая работа"><ArrowRight /></button>
@@ -119,7 +122,8 @@ export default function Company() {
   const partners = get('company.partners') as string[]
   const docs = get('company.docs') as DocItem[]
   const requisites = get('company.requisites') as ReqItem[]
-  const vacancies = get('company.vacancies') as { title: string; text: string }[]
+  const { content, hhJobs } = useSiteSnapshot()
+  const vacancies = companyVacancies(content, undefined, hhJobs)
 
   return (
     <div className="editorial-body company-page">
@@ -243,18 +247,15 @@ export default function Company() {
       </Section>
 
       {/* Вакансии */}
-      <Section id="vacancies" titleKey={contentKey('company.vacHeading')}>
+      {vacancies.length > 0 && <Section id="vacancies" titleKey={contentKey('company.vacHeading')}>
         <div className="grid gap-3">
-          {vacancies.map((v, i) => (
-            <div key={i} className="relative flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E4E4E0] bg-white px-5 py-5 md:px-7">
+          {vacancies.map(v => (
+            <div key={v.id} className="relative flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E4E4E0] bg-white px-5 py-5 md:px-7">
               <div className="min-w-0">
-                <AnimatedText path={`company.vacancies.${i}.title`} as="h3" value={v.title} onChange={(val) => set(`company.vacancies.${i}.title`, val)} editing={editing} className="text-base font-bold text-[#16150F] md:text-lg" />
-                <AnimatedText path={`company.vacancies.${i}.text`} as="p" value={v.text} onChange={(val) => set(`company.vacancies.${i}.text`, val)} editing={editing} multiline className="mt-1 text-sm text-[#6B675C]" />
+                <AnimatedText path={v.titlePath} as="h3" value={v.title} onChange={val => set(v.titlePath, val)} editing={editing} className="text-base font-bold text-[#16150F] md:text-lg" />
+                <AnimatedText path={v.textPath} as="p" value={v.text} onChange={val => set(v.textPath, val)} editing={editing} multiline className="mt-1 text-sm text-[#6B675C]" />
               </div>
               <Link to="/career" className="shrink-0 text-xs font-bold tracking-wider text-[#1813F1] hover:underline">{textField('site.company.more')}</Link>
-              {editing && (
-                <button onClick={() => removeAt('company.vacancies', i)} className="absolute right-3 top-3 cursor-pointer text-xs font-bold text-[#F44B43]">×</button>
-              )}
             </div>
           ))}
         </div>
@@ -262,7 +263,7 @@ export default function Company() {
           <Link to="/career" className="group mt-6 inline-flex items-center gap-2 text-sm font-bold tracking-wider text-[#1813F1]">{textField('site.company.vacanciesLink')}{' '}<ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
           </Link>
         </Reveal>
-      </Section>
+      </Section>}
 
       <div className="border-t border-[#E4E4E0]">
         <LeadForm compact />

@@ -74,6 +74,8 @@ services:
       ANON_KEY: ${ANON_KEY:?}
       NGINX_ENVSUBST_FILTER: "^ANON_KEY$$"
     depends_on: [auth, rest, storage]
+    volumes:
+      - ./local/client/hh-feed:/srv/client/hh-feed:ro
     ports:
       - "127.0.0.1:5959:8080"
 volumes:

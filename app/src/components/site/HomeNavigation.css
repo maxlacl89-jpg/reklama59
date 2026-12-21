@@ -167,7 +167,7 @@
 .home-navigation__links a[data-current=true] svg { opacity: 1; transform: translateX(4px); }
 .home-navigation__label { overflow: clip; overflow-wrap: anywhere; padding-right: .07em; }
 .home-navigation__label > span { display: block; position: relative; transition: transform .5s var(--bar-ease); }
-.home-navigation__label > span::after { content: attr(data-copy); position: absolute; inset: 100% 0 auto; }
+.home-navigation__repeat { position: absolute; inset: 100% 0 auto; }
 body:not([data-site-editing]) .home-navigation__links a:is(:hover, :focus-visible) .home-navigation__label > span {
   transform: translateY(-100%);
 }

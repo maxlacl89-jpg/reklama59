@@ -7,3 +7,5 @@
 !app/
 !app/public/
 !app/public/**
+app/public/hh-feed/
+local/client/hh-feed/

@@ -1,11 +1,17 @@
+import { useRef } from 'react'
 import { AnimatedField, AnimatedText } from '@/components/site/WordReveal'
-import { textField } from '@/components/site/InlineField'
+import type { CareerFormHandle } from '@/components/site/LeadForm'
+import { textField, useInlineEditing } from '@/components/site/InlineField'
 import { contentKey, useSiteValue } from '@/lib/site-fields'
+import { careerVacancies, type CareerVacancy } from '@/lib/vacancies'
+import { AddVacancy, VacancyControls } from '@/components/site/VacancyEditor'
+import { useSiteSnapshot } from '@/lib/site-cms'
 import { Link } from 'react-router'
-import { ArrowRight, Clock, Mail, MapPin, Phone } from 'lucide-react'
-import EditableText from '@/components/EditableText'
+import { ArrowDownRight, ArrowRight, ArrowUpRight, Copy, Mail, Phone } from 'lucide-react'
+import { SitePhoto } from '@/components/site/SitePhoto'
+import { toast } from 'sonner'
+import './Contacts.css'
 import { useContent } from '@/lib/content'
-import type { Article } from '@/data/content'
 import { EditableBlock, LeadForm, PageHeader } from '@/components/site/ui'
 
 /* ===================== ЭКСКУРСИИ ===================== */
@@ -60,10 +66,45 @@ export function Excursions() {
 
 /* ===================== КАРЬЕРА ===================== */
 
+const careerButton = 'inline-flex items-center gap-2 cursor-pointer rounded-full bg-[#16150F] px-5 py-3 text-xs font-bold tracking-wider text-white transition-colors hover:bg-[#1813F1]'
+
+function VacancyActions({ vacancy, onCall }: { vacancy: CareerVacancy; onCall: () => void }) {
+  const field = useSiteValue()
+  const inline = useInlineEditing()
+  const { editing, set } = useContent()
+  const path = vacancy.path + '.applyUrl'
+  const url = vacancy.archived ? undefined : vacancy.href
+  const label = (key: string) => field(key) + ' — ' + vacancy.title
+  const apply = <>{textField('site.career.apply')}<ArrowUpRight size={15} aria-hidden /></>
+  return <div className="flex w-full flex-wrap items-center gap-x-5 gap-y-2">
+    {url && (inline.active || editing
+      ? <span className={careerButton} data-no-text-link>{apply}</span>
+      : <a className={careerButton} href={url} target="_blank" rel="noopener noreferrer"
+          aria-label={label('site.career.apply') + ' (в новой вкладке)'}>{apply}</a>)}
+    <button type="button" aria-controls="lead-form" aria-label={label('site.career.callback')} onClick={onCall}
+      className={url ? 'cursor-pointer py-3 text-sm font-semibold underline underline-offset-4 hover:text-[#1813F1]' : careerButton}>
+      {textField('site.career.callback')}
+    </button>
+    {inline.active && <button type="button" disabled={inline.busy} onClick={() => inline.choose(contentKey(path))}
+      className="cursor-pointer py-3 text-sm font-semibold text-[#1813F1] hover:underline">
+      {vacancy.href ? 'Изменить ссылку' : '+ Добавить ссылку на вакансию'}
+    </button>}
+    {editing && <label className="w-full text-sm">Ссылка на вакансию
+      <input className="mt-1 w-full rounded-lg border bg-white p-2" inputMode="url" placeholder="https://hh.ru/vacancy/…"
+        value={vacancy.applyUrl ?? ''} onChange={event => set(path, event.target.value)} />
+      {vacancy.applyUrl?.trim() && !url && <span role="alert">Укажите прямую HTTPS-ссылку на вакансию.</span>}
+    </label>}
+  </div>
+}
+
 export function Career() {
   const field = useSiteValue()
-  const { set, editing, get, pushItem, removeAt } = useContent()
-  const items = get('career.items') as { title: string; text: string }[]
+  const careerForm = useRef<CareerFormHandle>(null)
+  const { set, editing, content, pushItem, removeAt } = useContent()
+  const inline = useInlineEditing()
+  const snapshot = useSiteSnapshot()
+  const cards = careerVacancies(snapshot.content, content.career.items, snapshot.hhJobs)
+  const items = inline.active || editing ? cards : cards.filter(v => v.visible)
 
   return (
     <div className="editorial-body">
@@ -71,124 +112,139 @@ export function Career() {
         title={<AnimatedField fieldKey={contentKey('career.heading')} heading delay={60} />}
         text={<AnimatedField fieldKey={contentKey('career.intro')} delay={180} />}
       />
-      <EditableBlock bid="pg-career" noPad sizeControl={false} defaultAnim="none" className="editorial-wrap pb-20 md:pb-32">
+      {(items.length > 0 || inline.active || editing) && <EditableBlock bid="pg-career" noPad sizeControl={false} defaultAnim="none" className="editorial-wrap pb-20 md:pb-32">
+        {inline.active && <AddVacancy cards={cards} />}
         <div className="grid gap-4 md:grid-cols-2">
-          {items.map((v, i) => (
-            <div key={i}>
+          {items.map((v, position) => {
+            const i = v.id
+            const wide = position === 0 && items.length % 2 === 1
+            return <div key={i} id={'vacancy-' + i} tabIndex={inline.active ? -1 : undefined}
+              className={'vacancy-card' + (wide ? ' md:col-span-2' : '')} data-hidden={!v.visible || undefined}>
               <div className="editorial-body__panel relative flex h-full flex-col items-start justify-between gap-6 px-6 py-7 md:px-9 md:py-10">
-                <div className="min-w-0">
+                {inline.active && <VacancyControls cards={cards} position={position} />}
+                <div className="min-w-0 max-w-2xl">
                   <AnimatedText path={`career.items.${i}.title`} as="h2" value={v.title} onChange={(val) => set(`career.items.${i}.title`, val)} editing={editing} className="text-2xl font-semibold leading-tight tracking-tight md:text-3xl" />
                   <AnimatedText path={`career.items.${i}.text`} as="p" value={v.text} onChange={(val) => set(`career.items.${i}.text`, val)} editing={editing} multiline className="mt-3 whitespace-pre-wrap text-base leading-relaxed text-[#50544f]" />
                 </div>
-                <Link to="/contacts" className="shrink-0 rounded-full bg-[#16150F] px-5 py-3 text-xs font-bold tracking-wider text-white transition-colors hover:bg-[#1813F1]">{textField('site.career.apply')}</Link>
+                <VacancyActions vacancy={v} onCall={() => careerForm.current?.apply(v.title)} />
                 {editing && (
-                  <button onClick={() => removeAt('career.items', i)} className="absolute right-3 top-3 cursor-pointer text-xs font-bold text-[#F44B43] hover:underline">Удалить</button>
+                  <button onClick={() => removeAt('career.items', Number(i))} className="absolute right-3 top-3 cursor-pointer text-xs font-bold text-[#F44B43] hover:underline">Удалить</button>
                 )}
               </div>
             </div>
-          ))}
+          })}
         </div>
         {editing && (
           <button onClick={() => pushItem('career.items', { title: field('site.career.newTitle'), text: field('site.career.newText') })} className="mt-6 cursor-pointer rounded-full border border-dashed border-[#16150F]/30 px-6 py-3 text-sm font-bold tracking-wider text-[#16150F]/60 hover:border-[#1813F1] hover:text-[#1813F1]">
             + Добавить вакансию
           </button>
         )}
-      </EditableBlock>
-      <div className="border-t border-[#E4E4E0]">
-        <LeadForm compact />
-      </div>
-    </div>
-  )
-}
-
-/* ===================== СТАТЬИ ===================== */
-
-export function Articles() {
-  const field = useSiteValue()
-  const { set, editing, get, pushItem, removeAt } = useContent()
-  const items = get('articles.items') as Article[]
-
-  return (
-    <div className="editorial-body">
-      <PageHeader
-        title={<AnimatedField fieldKey={contentKey('articles.heading')} heading delay={60} />}
-        text={<AnimatedField fieldKey={contentKey('articles.intro')} delay={180} />}
-      />
-      <EditableBlock bid="pg-articles" noPad sizeControl={false} defaultAnim="none" className="editorial-wrap pb-20 md:pb-32">
-        <div className="grid gap-4 md:grid-cols-2">
-          {items.map((a, i) => (
-            <div key={i}>
-              <article className="editorial-body__panel relative flex h-full flex-col p-6 md:p-9">
-                <div className="flex items-center gap-3 text-xs font-bold tracking-[0.2em]">
-                  <span className="rounded-full bg-[#1813F1]/10 px-3 py-1 text-[#1813F1]">
-                    <EditableText path={`articles.items.${i}.tag`} as="span" value={a.tag} onChange={(v) => set(`articles.items.${i}.tag`, v)} editing={editing} />
-                  </span>
-                  <EditableText path={`articles.items.${i}.date`} as="span" value={a.date} onChange={(v) => set(`articles.items.${i}.date`, v)} editing={editing} className="text-[#16150F]/40" />
-                </div>
-                <AnimatedText path={`articles.items.${i}.title`} as="h2" value={a.title} onChange={(v) => set(`articles.items.${i}.title`, v)} editing={editing} multiline className="mt-6 text-2xl font-semibold leading-tight tracking-tight md:text-3xl" />
-                <AnimatedText path={`articles.items.${i}.text`} as="p" value={a.text} onChange={(v) => set(`articles.items.${i}.text`, v)} editing={editing} multiline className="mt-3 flex-1 whitespace-pre-wrap text-base leading-relaxed text-[#50544f]" />
-                {editing && (
-                  <button onClick={() => removeAt('articles.items', i)} className="absolute right-3 top-3 cursor-pointer text-xs font-bold text-[#F44B43] hover:underline">Удалить</button>
-                )}
-              </article>
-            </div>
-          ))}
-        </div>
-        {editing && (
-          <button onClick={() => pushItem('articles.items', { tag: field('site.articles.newTag'), date: field('site.articles.newDate'), title: field('site.articles.newTitle'), text: field('site.articles.newText') })} className="mt-6 cursor-pointer rounded-full border border-dashed border-[#16150F]/30 px-6 py-3 text-sm font-bold tracking-wider text-[#16150F]/60 hover:border-[#1813F1] hover:text-[#1813F1]">
-            + Добавить статью
-          </button>
-        )}
-      </EditableBlock>
+      </EditableBlock>}
+      <LeadForm careerRef={careerForm} />
     </div>
   )
 }
 
 /* ===================== КОНТАКТЫ ===================== */
 
+const YANDEX_ORG_ID = '30679927296'
+
 export function Contacts() {
   const field = useSiteValue()
   const { t, set, editing } = useContent()
-  const rows = [
-    { icon: Phone, label: field('site.contacts.phoneLabel'), value: t('contacts.phone'), href: `tel:${t('contacts.phone').replace(/[^+\d]/g, '')}` },
-    { icon: Mail, label: field('site.contacts.emailLabel'), value: t('contacts.email'), href: `mailto:${t('contacts.email')}` },
-    { icon: MapPin, label: field('site.contacts.addressLabel'), value: t('contacts.address'), href: undefined },
-    { icon: Clock, label: field('site.contacts.hoursLabel'), value: t('contacts.hours'), href: undefined },
-  ] as const
+  const { active } = useInlineEditing()
+  const editingPage = active || editing
+  const mapUrl = 'https://yandex.ru/maps/org/' + YANDEX_ORG_ID + '/'
+  const links = {
+    phone: 'tel:' + t('contacts.phone').replace(/[^+\d]/g, ''),
+    email: 'mailto:' + t('contacts.email'),
+    address: mapUrl,
+    hours: undefined,
+  }
+  async function copyContact(value: string) {
+    try {
+      await navigator.clipboard.writeText(value)
+      toast.success('Скопировано')
+    } catch { toast.error('Не удалось скопировать. Выделите текст вручную.') }
+  }
+
+  function detail(key: keyof typeof links, delay: number) {
+    const href = links[key]
+    const path = 'contacts.' + key
+    const value = t(path)
+    const Icon = key === 'phone' ? Phone : key === 'email' ? Mail : null
+    const displayValue = key === 'address' && !editingPage
+      ? value.replace(/(^|\s)(с\.|ул\.|д\.) /gu, '$1$2\u00a0') : value
+    const text = <AnimatedText as="span" path={path} value={displayValue}
+      onChange={v => set(path, v)} editing={editing} delay={delay + 50} />
+    return <div className={'contacts-line contacts-' + key}>
+      <dt>
+        <AnimatedField fieldKey={'site.contacts.' + key + 'Label'} delay={delay} />
+        {key === 'phone' && (
+          <a className="contacts-action" href="#lead-form" onClick={event => {
+            if (editingPage) { event.preventDefault(); return }
+            if (event.ctrlKey || event.metaKey || event.shiftKey) return
+            event.preventDefault()
+            document.getElementById('lead-form')?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+            if (matchMedia('(pointer: fine)').matches) document.getElementById('lead-phone')?.focus({ preventScroll: true })
+          }}>{textField('site.contacts.callback')} <ArrowDownRight aria-hidden size={16} /></a>
+        )}
+      </dt>
+      <dd className={Icon ? 'contacts-pill' : undefined}>
+        {href && !editingPage ? (
+          <a href={href}>
+            {text}
+            {Icon && <span className="contacts-direct"><Icon size={20} strokeWidth={1.7} aria-hidden /></span>}
+          </a>
+        ) : text}
+        {!editingPage && Icon && (
+          <button type="button" onClick={() => void copyContact(value)} aria-label={'Скопировать ' + value} title="Скопировать">
+            <Copy size={19} strokeWidth={1.7} aria-hidden />
+          </button>
+        )}
+      </dd>
+    </div>
+  }
 
   return (
-    <div className="editorial-body">
-      <PageHeader
-        title={<AnimatedField fieldKey="site.contacts.heading" heading delay={60} />}
-        text={<AnimatedField fieldKey={contentKey('contacts.note')} delay={180} />}
-      />
-      <EditableBlock bid="pg-contacts" noPad sizeControl={false} defaultAnim="none" className="editorial-wrap pb-20 md:pb-32">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {rows.map(({ icon: Icon, label, value, href }, i) => (
-            <div key={i}>
-              <div className="editorial-body__panel flex h-full min-w-0 items-center gap-4 px-5 py-6 md:gap-6 md:px-8 md:py-9">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#1813F1]/10 text-[#1813F1]">
-                  <Icon className="h-5 w-5" strokeWidth={1.75} />
-                </span>
-                <div className="min-w-0">
-                  <span className="block text-xs font-bold tracking-[0.2em] text-[#16150F]/40"><AnimatedField fieldKey={['site.contacts.phoneLabel','site.contacts.emailLabel','site.contacts.addressLabel','site.contacts.hoursLabel'][i]} fallback={label} /></span>
-                  <AnimatedText path={`contacts.${['phone', 'email', 'address', 'hours'][i]}`}
-                    as={href && !editing ? 'a' : 'span'}
-                    href={href}
-                    value={value}
-                    onChange={(v) => set(`contacts.${['phone', 'email', 'address', 'hours'][i]}`, v)}
-                    editing={editing}
-                    className="mt-1 block break-words text-lg font-semibold tracking-tight md:text-2xl"
-                  />
-                </div>
-              </div>
+    <div className="contacts-page editorial-dark">
+      <EditableBlock bid="pg-contacts" noPad sizeControl={false} defaultAnim="none" className="contacts-wrap">
+        <header className="contacts-intro">
+          <h1 className="contacts-title">
+            <AnimatedField fieldKey="site.contacts.invite" heading delay={60} />{' '}
+            <AnimatedField fieldKey="site.contacts.project" heading delay={200} />
+          </h1>
+        </header>
+        <div className="contacts-hero">
+          <div className="contacts-photo">
+            <SitePhoto fieldKey="site.contacts.photo" src={field('site.contacts.photo')}
+              alt="Сборка объёмной буквы в мастерской" fetchPriority="high" />
+          </div>
+          <div className="contacts-details">
+            <dl className="contacts-info">{detail('phone', 180)}{detail('email', 260)}</dl>
+            <dl className="contacts-location">{detail('address', 180)}{detail('hours', 240)}</dl>
+          </div>
+        </div>
+        <div className="contacts-grid">
+          <section className="contacts-request" id="lead-form">
+            <h2><span aria-hidden="true">01/</span><AnimatedField fieldKey="form.heading" heading /></h2>
+            <LeadForm project />
+          </section>
+          <section className="contacts-map">
+            <h2><span aria-hidden="true">02/</span><AnimatedField fieldKey="site.contacts.mapHeading" heading /></h2>
+            <iframe title={'Реклама59 на Яндекс Картах — ' + t('contacts.address')}
+              src={'https://yandex.ru/map-widget/v1/?z=12&ol=biz&oid=' + YANDEX_ORG_ID}
+              loading="lazy" allowFullScreen />
+            <a href={mapUrl} target="_blank" rel="noopener noreferrer">
+              {textField('site.contacts.mapLink')} <ArrowUpRight size={20} aria-hidden />
+            </a>
+            <div className="contacts-visit">
+              <p><AnimatedField fieldKey={contentKey('contacts.note')} /></p>
+              <Link to="/excursions">{textField('site.shared.excursions')} <ArrowUpRight size={18} aria-hidden /></Link>
             </div>
-          ))}
+          </section>
         </div>
       </EditableBlock>
-      <div className="border-t border-[#E4E4E0]">
-        <LeadForm />
-      </div>
     </div>
   )
 }

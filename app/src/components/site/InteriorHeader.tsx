@@ -1,4 +1,5 @@
 import { useInlineEditing } from './InlineField'
+import { TextPlacement } from '@/lib/typography'
 import { textField, contentField } from '@/components/site/InlineField'
 import { SitePhoto } from '@/components/site/SitePhoto'
 import { useSiteValue } from '@/lib/site-fields'
@@ -59,6 +60,7 @@ export function InteriorHeader({ items }: { items: readonly { label: string; to:
     if (!menuOpen && !directionsOpen) return
 
     function handlePointerDown(event: PointerEvent) {
+      if (event.target instanceof Element && event.target.closest('.type-dock')) return
       if (!(event.target instanceof Node)) return
       if (!header.current?.contains(event.target)) closeNavigation()
       else if (!directions.current?.contains(event.target)) setDirectionsMode(null)
@@ -87,8 +89,10 @@ export function InteriorHeader({ items }: { items: readonly { label: string; to:
     <header
       ref={header}
       className="interior-header"
+      data-contacts={pathname === '/contacts' || undefined}
       data-scroll-hidden={scrollHidden && !editing && !directionsOpen}
       onBlur={(event) => {
+        if (event.relatedTarget instanceof Element && event.relatedTarget.closest('.type-dock')) return
         if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget)) closeNavigation()
       }}
     >
@@ -149,6 +153,7 @@ export function InteriorHeader({ items }: { items: readonly { label: string; to:
                     }
                   }}
                   onBlur={(event) => {
+                    if (event.relatedTarget instanceof Element && event.relatedTarget.closest('.type-dock')) return
                     if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget)) {
                       setDirectionsMode(null)
                     }
@@ -169,9 +174,9 @@ export function InteriorHeader({ items }: { items: readonly { label: string; to:
                   <div id="interior-directions" className="interior-header__dropdown" data-open={directionsOpen} inert={!directionsOpen}>
                     <div className="interior-header__dropdown-body">
                       <NavLink to="/directions" end onClick={closeNavigation}>{textField('site.shared.allDirections')}</NavLink>
-                      {DIRECTIONS.map(({ slug, menu }) => (
+                      <TextPlacement.Provider value="dropdown">{DIRECTIONS.map(({ slug, menu }) => (
                         <NavLink key={slug} to={safeLink(textAt(publishedDirections, `card.${slug}.link`, ''), `/directions/${slug}`)} end onClick={closeNavigation}>{textField(`card.${slug}.title`, menu)}</NavLink>
-                      ))}
+                      ))}</TextPlacement.Provider>
                     </div>
                   </div>
                 </div>
@@ -186,7 +191,7 @@ export function InteriorHeader({ items }: { items: readonly { label: string; to:
                 <NavigationLabel label={textField('site.shared.contacts')} />
                 <ArrowUpRight aria-hidden="true" />
               </NavLink>
-              <a href={phoneHref} className="interior-header__mobile-phone">{contentField('contacts.phone',phone)}</a>
+              <a href={phoneHref} className="interior-header__mobile-phone"><TextPlacement.Provider value="header">{contentField('contacts.phone',phone)}</TextPlacement.Provider></a>
             </div>
           </div>
         </div>

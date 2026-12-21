@@ -1,6 +1,7 @@
 import { useRef, type FormEvent } from 'react'
 import { AnimatedField, AnimatedText } from '@/components/site/WordReveal'
 import { RollingFact } from '@/components/site/RollingFact'
+import { TextPlacement, typeKey } from '@/lib/typography'
 import './MayCase.css'
 import { textField, useInlineEditing } from '@/components/site/InlineField'
 import { SitePhoto } from '@/components/site/SitePhoto'
@@ -22,6 +23,7 @@ export default function Projects() {
         text={<AnimatedField fieldKey="site.projects.intro" delay={180} />}
       />
       <EditableBlock bid="pg-projects" noPad sizeControl={false} className="editorial-wrap pb-20 md:pb-32">
+        <TextPlacement.Provider value="catalog">
         <div className="editorial-project-grid">
           {PROJECTS.map((project, index) => {
             const path = `projects.items.${index}`
@@ -47,6 +49,7 @@ export default function Projects() {
               : <Link key={project.slug} className="editorial-project-card" to={`/projects/${project.slug}`}>{content}</Link>
           })}
         </div>
+        </TextPlacement.Provider>
       </EditableBlock>
     </div>
   )
@@ -76,6 +79,8 @@ function ProjectFacts({ data }: { data: CaseData }) {
     if (data.facts.some(fact => fact.key === key)) editor.change(key + '.hidden', '1')
     editor.change(key, undefined)
     editor.change(key + 'Note', undefined)
+    editor.change(typeKey(key), undefined)
+    editor.change(typeKey(key + 'Note'), undefined)
   }
 
   return (
@@ -236,7 +241,7 @@ export function ProjectDetail({ slug }: { slug: string }) {
         <Link to={`/projects/${next.slug}`} className="editorial-next">
           <span>
             <small><AnimatedField fieldKey="site.projects.next" /></small>
-            <strong><AnimatedField fieldKey={contentKey(`projects.items.${nextIndex}.title`)} fallback={next.title} heading /></strong>
+            <strong><TextPlacement.Provider value="next"><AnimatedField fieldKey={contentKey(`projects.items.${nextIndex}.title`)} fallback={next.title} heading /></TextPlacement.Provider></strong>
           </span>
           <SitePhoto className="may-next" loading="lazy" src={nextCover} fieldKey={nextCoverKey} alt="" />
           <span className="editorial-arrow"><ArrowUpRight aria-hidden="true" /></span>

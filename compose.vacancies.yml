@@ -1,0 +1,19 @@
+name: reklama59-vacancies
+services:
+  hh-sync:
+    image: python:3.13-alpine
+    restart: unless-stopped
+    command: ["python", "-Bu", "/vacancies.py"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      SERVICE_KEY: ${SERVICE_KEY:?}
+    volumes:
+      - ./local/vacancies.py:/vacancies.py:ro
+      - ./local/client/hh-feed:/site
+      - ./app/public/hh-feed:/preview
+networks:
+  default:
+    external: true
+    name: ${R59_CMS_NETWORK:?}

@@ -1,7 +1,10 @@
 import { useCallback } from 'react'
 import { DEFAULT_CONTENT, DIRECTIONS, PROJECTS } from '@/data/content'
 import copy from '@/data/site-copy.json'
-import { useSiteSnapshot } from './site-cms'
+import { textAt, useSiteSnapshot } from './site-cms'
+import { articlePrefix, pressItems } from './press'
+import { careerVacancies, companyVacancies, vacancyFields, vacancyPrefix, type HhJob } from './vacancies'
+import { contactTopics, customTopicKey, originalTopicKeys, topicKey } from './contact-topics'
 import type { CmsContent, SiteSnapshot } from './site-cms'
 
 export interface Field {
@@ -21,7 +24,7 @@ export const sections: Record<string, { name: string; path: string }> = {
   production: { name: 'Продукция', path: '/production' },
   projects: { name: 'Проекты', path: '/projects' },
   career: { name: 'Карьера', path: '/career' },
-  articles: { name: 'Статьи', path: '/articles' },
+  articles: { name: 'Пресс-центр', path: '/articles' },
   contacts: { name: 'Контакты', path: '/contacts' },
   excursions: { name: 'Бизнес-экскурсии', path: '/excursions' },
   missing: { name: 'Страница 404', path: '/404' },
@@ -48,6 +51,7 @@ function add(key: string, value: string, section: string, label?: string) {
   fields[key] = { key, section, value, photo, label: label || fieldLabels[key] || (photo ? 'Фото · ' + value.split('/').slice(-2).join('/') : value) }
 }
 for (const [key, value] of Object.entries(copy)) add(key, value, key.split('.')[1])
+add('site.contacts.photo', '/brand/company-workshop.png', 'contacts', 'Фото рядом с контактами')
 export function contentKey(path: string) {
   return 'site.content.' + path.replace(/^projects\.items\.(\d+)\./, (_, index) => 'projects.' + (PROJECTS[Number(index)]?.slug ?? index) + '.')
 }
@@ -136,6 +140,18 @@ export function projectFactList(data: ReturnType<typeof projectCase>, content: C
 
 export function editorField(key: string): Field | undefined {
   if (fields[key]) return fields[key]
+  if (key.startsWith(vacancyPrefix)) {
+    const name = key.split('.').at(-1) as keyof typeof vacancyFields
+    if (Object.hasOwn(vacancyFields, name)) return { key, section: 'career', photo: false, label: vacancyFields[name], value: '' }
+  }
+  if (customTopicKey.test(key)) return { key, section: 'contacts', photo: false, label: 'Название услуги', value: '' }
+  if (key.startsWith(articlePrefix)) {
+    const name = key.split('.').at(-1)!
+    const labels: Record<string, string> = { title: 'Заголовок статьи', text: 'Текст статьи', date: 'Дата публикации', cover: 'Обложка статьи', photo: 'Фото в статье' }
+    if (labels[name]) return { key, section: 'articles', photo: name === 'photo' || name === 'cover', label: labels[name], value: '' }
+  }
+  const block = /^site\.home\.finalText\.(\d+)$/.exec(key)
+  if (block) return { key, section: 'home', photo: false, label: 'Текстовый блок ' + block[1], value: '' }
   const fact = /^site\.project\.([\w-]+)\.facts\.(\d+)(Note)?$/.exec(key)
   if (fact && sections['project-' + fact[1]]) {
     const label = (fact[3] ? 'Подпись к показателю ' : 'Показатель ') + fact[2]
@@ -147,10 +163,91 @@ export function editorField(key: string): Field | undefined {
   }
 }
 
-export function pageFields(section: string, draft: CmsContent) {
+export const heroCards = [
+  { slug: 'may9', key: 'home.heroImg1', alt: 'victoryAlt' },
+  { slug: 'permperiod', key: 'site.home.cityPhoto', alt: 'cityAlt' },
+  { slug: 'ohara', key: 'home.heroImg2', alt: 'restaurantAlt' },
+  { slug: 'blogers', key: 'home.heroImg3', alt: 'festivalAlt' },
+  { slug: 'sibur', key: 'site.home.stelePhoto', alt: 'steleAlt' },
+  { slug: 'krasnaya', key: 'site.home.arenaPhoto', alt: 'arenaAlt' },
+  { slug: 'domschastya', key: 'site.home.housingPhoto', alt: 'housingAlt' },
+  { slug: 'goodlife', key: 'site.home.detailPhoto', alt: 'detailAlt' },
+].map(card => ({ ...card, projectIndex: PROJECTS.findIndex(p => p.slug === card.slug) }))
+
+export function pageFields(section: string, draft: CmsContent, path?: string, hhJobs?: HhJob[]) {
   const groups = new Set([section, 'shared', 'form'])
   const list = Object.values(fields).filter(f => groups.has(f.section) ||
     (section === 'directions' && f.key.startsWith('card.')))
+  if (section === 'career') {
+    const visible = list.filter(field => !field.key.startsWith(vacancyPrefix))
+    careerVacancies(draft, undefined, hhJobs).forEach((card, index) => {
+      for (const [name, label] of Object.entries(vacancyFields)) {
+        const field = editorField(card.key + name)!
+        const title = card.title.trim() || 'Вакансия ' + (index + 1)
+        const value = card.defaults[name as keyof typeof vacancyFields]
+        visible.push({ ...field, value, label: label + ' · ' + title + (card.archived ? ' (архив hh.ru)' : card.hidden ? ' (скрыта)' : '') })
+      }
+    })
+    return visible
+  }
+  if (section === 'company') {
+    const visible = list.filter(field => !field.key.startsWith('site.content.company.vacancies.'))
+    companyVacancies(draft, undefined, hhJobs).forEach((card, index) => {
+      for (const path of [card.titlePath, card.textPath]) {
+        const field = editorField(contentKey(path))
+        if (field) visible.push({ ...field, value: path.endsWith('.title') ? card.title : card.text,
+          label: 'Вакансия ' + (index + 1) + (path.endsWith('.title') ? ' · Название' : ' · Описание') })
+      }
+    })
+    return visible
+  }
+  if (section === 'contacts') {
+    const visible = list.filter(f => !originalTopicKeys.has(f.key))
+    const services = contactTopics(draft).map((id, index) => {
+      const field = editorField(topicKey(id))!
+      const name = textAt(draft, field.key, field.value).trim()
+      return { ...field, label: 'Услуга ' + (index + 1) + (name ? ' · ' + name : '') }
+    })
+    visible.splice(visible.findIndex(f => f.key === 'site.contacts.interest') + 1, 0, ...services)
+    return visible
+  }
+  if (section === 'articles') {
+    const visible = list.filter(f => !f.key.startsWith(articlePrefix))
+    const slug = path?.split('/')[2]
+    pressItems(draft).forEach((item, index) => {
+      if (slug && item.slug !== slug) return
+      const label = 'Статья ' + (index + 1) + ' · '
+      const addField = (key: string, value: string, name: string, photo = false) =>
+        visible.push({ section, key, value, label: label + name, photo })
+      addField(item.key + 'title', item.title, 'Заголовок')
+      addField(item.key + 'date', item.date, 'Дата публикации')
+      addField(item.key + 'cover', item.cover, 'Обложка', true)
+      if (!slug) return
+      addField(item.key + 'text', item.text, 'Вступление')
+      item.blocks.forEach((block, i) => {
+        addField(block.key + 'text', block.text, 'Текст ' + (i + 1))
+        if (block.side !== 'text') addField(block.key + 'photo', block.photo, 'Фото ' + (i + 1), true)
+      })
+    })
+    return visible
+  }
+  if (section === 'home') {
+    // Hover labels follow their project until the editor supplies a separate caption.
+    heroCards.forEach(({ slug, projectIndex }, i) => {
+      const project = PROJECTS[projectIndex]
+      for (const prop of ['title', 'client'] as const) {
+        const key = `site.home.hover.${slug}.${prop}`
+        const value = textAt(draft, `site.content.projects.${slug}.${prop}`, project[prop])
+        const label = `Первый экран · фото ${i + 1} · ${prop === 'title' ? 'подпись' : 'заказчик'}`
+        list.push({ key, value, section, label, photo: false })
+      }
+    })
+    for (const key of Object.keys(draft)) {
+      if (!key.startsWith('site.home.finalText.')) continue
+      const field = editorField(key)
+      if (field) list.push(field)
+    }
+  }
   const project = PROJECTS.find(p => 'project-' + p.slug === section)
   if (!project) return list
 
@@ -198,10 +295,9 @@ for (const [key, value] of Object.entries({
   'hero.action': 'Обсудить проект', 'hero.link': '/contacts', 'hero.photo': '/projects/krasnaya/1.jpg', 'catalog.title': 'Что мы делаем',
 })) add(key, value, 'directions')
 for (const [name, value] of Object.entries({
-  heading: DEFAULT_CONTENT.form.heading, note: DEFAULT_CONTENT.form.note, name: 'Ваше имя *', phone: 'Телефон *',
-  submit: 'Открыть черновик письма', instructions: 'Проверьте и отправьте письмо в почтовом приложении. Если оно не открылось, напишите нам на',
-  namePlaceholder: 'Иван', phonePlaceholder: '+7 (___) ___-__-__', nameError: 'Укажите имя', phoneError: 'Укажите корректный телефон',
-  subject: 'Заявка на звонок с сайта Реклама59',
+  heading: DEFAULT_CONTENT.form.heading, note: DEFAULT_CONTENT.form.note, name: 'Ваше имя', phone: 'Телефон',
+  submit: 'Перезвоните мне', namePlaceholder: 'Как к вам обращаться?', phonePlaceholder: '+7 (___) ___-__-__',
+  phoneError: 'Проверьте номер. Например, +7 (912) 345-67-89',
 })) add('form.' + name, value, 'form')
 
 export function fieldValue(snapshot: SiteSnapshot, key: string, fallback = fields[key]?.value ?? (copy as Record<string, string>)[key] ?? '') {

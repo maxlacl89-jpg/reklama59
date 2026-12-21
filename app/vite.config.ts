@@ -9,6 +9,8 @@ export default defineConfig({
   plugins: [inspectAttr(), react()],
   server: {
     port: 3000,
+    // The career page reads these files itself. Never reload a draft on feed updates.
+    watch: { ignored: ['**/public/hh-feed/**'] },
   },
   resolve: {
     alias: {

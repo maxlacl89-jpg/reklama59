@@ -1,4 +1,5 @@
-import { textField, contentField } from '@/components/site/InlineField'
+import { textField, contentField, useInlineEditing } from '@/components/site/InlineField'
+import { TextPlacement } from '@/lib/typography'
 import { SitePhoto } from '@/components/site/SitePhoto'
 import { useSiteValue } from '@/lib/site-fields'
 import { useSiteSnapshot, legacyEditor, safeLink, textAt } from '@/lib/site-cms'
@@ -39,12 +40,13 @@ export function Header() {
 }
 
 function HomeHeader() {
+  const { active } = useInlineEditing()
   const field = useSiteValue()
   const items = useMenu()
   const { editing, setEditing } = useContent()
 
   return (
-    <DialogRoot>
+    <DialogRoot modal={!active}>
       <header className="site-header--home">
         <Link to="/" className="site-logo" aria-label={field('site.shared.home')}>
           <SitePhoto src={field('site.shared.logo')} alt={field('site.shared.logoAlt')} draggable={false} />
@@ -64,7 +66,7 @@ function HomeHeader() {
               ))}
             </span>
           </span>
-          <span>МЕНЮ</span>
+          <span>{textField('site.shared.menuButton')}</span>
         </DialogTrigger>
         <div className="home-header-actions">
           {legacyEditor && (
@@ -78,7 +80,7 @@ function HomeHeader() {
           </Link>
         </div>
       </header>
-      <HomeNavigation items={items} />
+      <TextPlacement.Provider value="menu"><HomeNavigation items={items} /></TextPlacement.Provider>
     </DialogRoot>
   )
 }
@@ -89,7 +91,8 @@ export function Footer() {
   const { content: directions } = useSiteSnapshot()
   const { t } = useContent()
   return (
-    <footer className="rounded-t-[2.5rem] bg-[#16150F] text-white">
+    <TextPlacement.Provider value="footer">
+    <footer className="bg-[#16150F] text-white">
       <div className="mx-auto w-full max-w-[1400px] px-5 pb-10 pt-16 md:px-8 md:pt-20">
         <div className="grid gap-12 md:grid-cols-[1.5fr_1fr_1fr_1.2fr]">
           <div>
@@ -132,12 +135,13 @@ export function Footer() {
         </div>
 
         <div className="mt-14 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-6 text-xs text-white/40">
-          <span>© {new Date().getFullYear()} {contentField('brand.title')}{' '}{textField('site.shared.companyType')}</span>
+          <span>{textField('site.auto.copyright', '© ' + new Date().getFullYear())}{' '}<TextPlacement.Provider value="copyright">{contentField('brand.title')}</TextPlacement.Provider>{' '}{textField('site.shared.companyType')}</span>
           <span>{textField('site.shared.privacy')}</span>
-          <Link to={`/admin?return=${encodeURIComponent(window.location.pathname)}`} className="hover:text-white">Вход для сотрудников</Link>
+          <Link to={`/admin?return=${encodeURIComponent(window.location.pathname)}`} className="hover:text-white">{textField('site.shared.employeeLogin')}</Link>
         </div>
       </div>
     </footer>
+    </TextPlacement.Provider>
   )
 }
 

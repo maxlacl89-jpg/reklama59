@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react'
+import type { HhJob } from './vacancies'
 import { createClient } from '@supabase/supabase-js'
 
 export const legacyEditor = import.meta.env.DEV && import.meta.env.VITE_LEGACY_CONTENT_EDITOR === 'true' && !import.meta.env.VITE_CMS_URL
@@ -56,6 +57,7 @@ export async function siteAdmin(operation: 'read' | 'save' | 'publish' | 'rollba
 }
 
 export interface SiteSnapshot {
+  hhJobs?: HhJob[]
   annotate?: boolean
   content: CmsContent
   urls: Record<string, string>
@@ -64,6 +66,7 @@ export interface SiteSnapshot {
 export const defaultSnapshot: SiteSnapshot = { content: {}, urls: {} }
 export const PublishedSite = createContext<SiteSnapshot & {
   refresh: () => Promise<void>
+  refreshVacancies: () => void
   failed: boolean
-}>({ ...defaultSnapshot, refresh: async () => {}, failed: false })
+}>({ ...defaultSnapshot, refresh: async () => {}, refreshVacancies: () => {}, failed: false })
 export const useSiteSnapshot = () => useContext(PublishedSite)

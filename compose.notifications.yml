@@ -1,0 +1,13 @@
+services:
+  callbacks:
+    image: python:3.13-alpine
+    restart: unless-stopped
+    command: ["python", "-Bu", "/worker.py"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      SERVICE_KEY: ${SERVICE_KEY:?}
+    volumes:
+      - ./local/callbacks.py:/worker.py:ro
+      - ./.r59-local/callbacks:/settings:ro

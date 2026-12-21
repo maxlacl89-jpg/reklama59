@@ -13,7 +13,8 @@ import Company from '@/pages/Company'
 import Directions, { DirectionDetail } from '@/pages/Directions'
 import Production from '@/pages/Production'
 import Projects, { ProjectDetail } from '@/pages/Projects'
-import { Articles, Career, Contacts, Excursions, NotFound } from '@/pages/Misc'
+import { Career, Contacts, Excursions, NotFound } from '@/pages/Misc'
+import { Articles, ArticlePage } from '@/pages/Press'
 
 import EditorSession from '@/pages/Admin'
 import { useInlineEditing } from '@/components/site/InlineField'
@@ -86,6 +87,7 @@ function Shell() {
             <Route path="/excursions" element={<Excursions />} />
             <Route path="/career" element={<Career />} />
             <Route path="/articles" element={<Articles />} />
+            <Route path="/articles/:slug" element={<ArticlePage />} />
             <Route path="/contacts" element={<Contacts />} />
             <Route path="*" element={<NotFound />} />
           </Routes>

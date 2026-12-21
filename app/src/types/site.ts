@@ -1,3 +1,5 @@
+import { COMPANY_ADDRESS } from '@/data/content'
+
 export interface ImageItem {
   id: string
   url: string | null
@@ -199,7 +201,7 @@ export function defaultSite(): SiteData {
         heading: 'Контакты',
         phone: '+7 (342) 214-82-00',
         email: 'zakaz@rpkreklama59.ru',
-        address: '614010, г. Пермь, ул. Маршрутная, д. 15',
+        address: COMPANY_ADDRESS,
         note: 'Пн–Пт с 9:00 до 18:00. Бизнес-экскурсии по производству — по предварительной записи.',
       },
     ],
