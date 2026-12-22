@@ -1,6 +1,6 @@
 .crm.callback--split .callback-title {
-  max-width: 10em;
-  font-size: clamp(44px, 5vw, 82px);
+  max-width: 6.8em;
+  font-size: clamp(44px, 5.5vw, 88px);
 }
 .crm-widget {
   display: grid;
@@ -8,13 +8,26 @@
   justify-items: center;
   min-width: 0;
   gap: 18px;
-  padding: clamp(24px, 3.25vw, 58px) var(--call-gutter) clamp(24px, 3.25vw, 58px) var(--call-gap);
+  padding: clamp(40px, 4.5vw, 76px) var(--call-gutter) clamp(32px, 3.5vw, 58px) var(--call-gap);
   text-align: center;
   color: var(--call-muted);
 }
-.crm-widget[data-status] { min-height: 790px; }
+.crm-widget:is([data-status=idle], [data-status=loading]) { min-height: 680px; }
+.crm-widget [role=status] { display: flex; align-items: center; gap: 12px; }
+.crm-widget [role=status]::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--call-blue);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .crm-widget [role=status]::before { animation: crm-pulse .85s ease-in-out infinite alternate; }
+}
+@keyframes crm-pulse { to { opacity: .35; transform: scale(.75); } }
 .crm-widget[data-status=failed] { min-height: 240px; padding-block: 48px; }
-.crm-widget iframe { width: 100%; max-width: 690px; border: 0; display: block; }
+.crm-widget iframe { width: 100%; max-width: 690px; min-width: 0; border: 0; display: block; }
+.crm-widget[data-preview] iframe { pointer-events: none; }
 .crm-widget:not([data-status=ready]) iframe { height: 0; visibility: hidden; }
 .crm-widget button {
   margin-top: 18px;
@@ -22,7 +35,20 @@
   color: var(--call-blue);
   cursor: pointer;
 }
+.crm-connect { padding: 18px; background: white; text-align: center; }
+.crm-connect button, .crm-widget:not([data-status]) button {
+  margin: 0;
+  padding: 12px 20px;
+  border: 0;
+  border-radius: 30px;
+  color: #211bd4;
+  background: #eeedff;
+  font: 650 14px/1.35 Manrope, sans-serif;
+  cursor: pointer;
+}
+.crm-connect button:hover, .crm-widget:not([data-status]) button:hover { background: #dedefe; }
 @media (max-width: 760px) {
   .crm.callback--split .callback-title { font-size: clamp(36px, 8.3vw, 56px); }
-  .crm-widget { padding: 18px 8px; }
+  .crm-widget { padding: clamp(36px, 7vw, 52px) max(20px, 5vw) 28px; }
+  .crm-widget:is([data-status=idle], [data-status=loading]) { min-height: 800px; }
 }

@@ -1,5 +1,7 @@
 import { useCallback } from 'react'
 import { DEFAULT_CONTENT, DIRECTIONS, PROJECTS } from '@/data/content'
+import { studioCopy, studioServices } from '@/data/studio'
+import { studioGallery } from './studio-gallery'
 import { speakers, tourGallery, tourKey, tourPhoto, type Tour } from '@/data/excursions'
 import { tourDefaults, tourList } from './tours'
 import copy from '@/data/site-copy.json'
@@ -180,11 +182,23 @@ export const heroCards = [
   { slug: 'goodlife', key: 'site.home.detailPhoto', alt: 'detailAlt' },
 ].map(card => ({ ...card, projectIndex: PROJECTS.findIndex(p => p.slug === card.slug) }))
 
-export function pageFields(section: string, draft: CmsContent, path?: string, hhJobs?: HhJob[]) {
+export function pageFields(section: string, draft: CmsContent, path?: string, hhJobs?: HhJob[], urls: SiteSnapshot['urls'] = {}) {
   const groups = new Set([section, 'shared', 'form'])
+  if (section.startsWith('studio-')) groups.add('direction-design')
   if (section.startsWith('tour-')) groups.add('excursions')
   const list = Object.values(fields).filter(f => groups.has(f.section) ||
     (section === 'directions' && f.key.startsWith('card.')))
+  if (section === 'direction-design') {
+    studioGallery(draft).forEach(({ key, source }, i) => {
+      const label = 'Галерея · работа ' + (i + 1)
+      const title = source ? fieldValue({ content: draft, urls }, source.titleKey) : ''
+      const photo = source ? fieldValue({ content: draft, urls }, source.photoKey).split('#cms=')[0] : ''
+      list.push(
+        { key: key + 'title', section, value: title, label: label + ' · название', photo: false },
+        { key: key + 'photo', section, value: photo, label: label + ' · изображение', photo: true },
+      )
+    })
+  }
   if (section === 'excursions' || section.startsWith('tour-')) {
     for (const tour of tourList(draft)) {
       if (section === 'excursions') {
@@ -341,6 +355,18 @@ for (const d of DIRECTIONS) {
   add(`site.direction.${d.slug}.title`, d.title, section, 'Заголовок страницы')
   add(`site.direction.${d.slug}.text`, d.text, section, 'Описание услуги')
   d.points.forEach((value, i) => add(`site.direction.${d.slug}.points.${i}`, value, section))
+}
+for (const [key, value] of Object.entries(studioCopy)) add('site.studio.' + key, value, 'direction-design')
+for (const service of studioServices) {
+  const section = 'studio-' + service.slug
+  sections[section] = { name: 'Студия · ' + fields[service.titleKey].value, path: service.path }
+  for (const key of ['what', 'why', 'when'] as const) {
+    add(service.prefix + key, service[key], section, studioCopy[key])
+  }
+  service.examples.forEach(({ image, caption }, i) => {
+    add(service.prefix + 'image' + i, '/brand/studio/' + image + '.jpg', section, 'Иллюстрация · ' + caption)
+    add(service.prefix + 'caption' + i, caption, section, 'Подпись к иллюстрации ' + (i + 1))
+  })
 }
 for (const [key, value] of Object.entries({
   'hero.title': 'Направления', 'hero.summary': 'Проектируем, производим и монтируем рекламу. Оформляем предприятия, магазины и городские пространства, брендируем транспорт и размещаем рекламу.',

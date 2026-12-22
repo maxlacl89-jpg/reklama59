@@ -3,7 +3,7 @@ import { TextPlacement } from '@/lib/typography'
 import { SitePhoto } from '@/components/site/SitePhoto'
 import { useSiteValue } from '@/lib/site-fields'
 import { useSiteSnapshot, legacyEditor, safeLink, textAt } from '@/lib/site-cms'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowUpRight, Download, PenLine, RotateCcw, Upload, X } from 'lucide-react'
@@ -11,8 +11,9 @@ import { Root as DialogRoot, Trigger as DialogTrigger } from '@radix-ui/react-di
 import { DIRECTIONS } from '@/data/content'
 import { useContent } from '@/lib/content'
 import { Brackets } from './ui'
+import { studioPath } from '@/data/studio'
 import { InteriorHeader } from './InteriorHeader'
-import { HomeNavigation } from './HomeNavigation'
+import { HomeNavigation, MenuButtonLabel } from './HomeNavigation'
 
 /* ===================== МЕНЮ ===================== */
 
@@ -33,40 +34,23 @@ function useMenu() {
 /* ===================== ШАПКА ===================== */
 
 export function Header() {
-  const MENU = useMenu()
+  const items = useMenu()
   const { pathname } = useLocation()
-
-  return pathname === '/' ? <HomeHeader /> : <InteriorHeader key={pathname} items={MENU} />
-}
-
-function HomeHeader() {
+  const studio = pathname === studioPath || pathname.startsWith(studioPath + '/')
   const { active } = useInlineEditing()
   const field = useSiteValue()
-  const items = useMenu()
   const { editing, setEditing } = useContent()
 
+  if (pathname !== '/' && !studio) return <InteriorHeader key={pathname} items={items} />
+
   return (
-    <DialogRoot modal={!active}>
-      <header className="site-header--home">
+    <DialogRoot key={pathname} modal={!active}>
+      <header className="site-header--home" data-studio={studio || undefined}>
         <Link to="/" className="site-logo" aria-label={field('site.shared.home')}>
           <SitePhoto src={field('site.shared.logo')} alt={field('site.shared.logoAlt')} draggable={false} />
         </Link>
         <DialogTrigger className="home-menu-button" aria-label={field('site.shared.openMenu')}>
-          <svg className="home-menu-mark" viewBox="0 0 16 16" aria-hidden="true">
-            {Array.from({ length: 8 }, (_, i) => (
-              <path key={i} transform={`rotate(${i * 22.5} 8 8)`} d="M8 0v16" />
-            ))}
-          </svg>
-          <span className="home-menu-arrows" aria-hidden="true">
-            <span>
-              {[0, 1, 2].map(i => (
-                <svg key={i} viewBox="0 0 12 12">
-                  <path d="M.5 6H11M6.5 1.5 11 6l-4.5 4.5" />
-                </svg>
-              ))}
-            </span>
-          </span>
-          <span>{textField('site.shared.menuButton')}</span>
+          <MenuButtonLabel />
         </DialogTrigger>
         <div className="home-header-actions">
           {legacyEditor && (
@@ -148,6 +132,37 @@ export function Footer() {
 /* ===================== ОБОЛОЧКА СТРАНИЦЫ + ПЕРЕХОД ===================== */
 
 export function PageShell({ children, pageKey }: { children: React.ReactNode; pageKey: string }) {
+  // The studio switches from a dark gallery to a light form after the page transition.
+  useLayoutEffect(() => {
+    const header = document.querySelector<HTMLElement>('.site-header--home[data-studio]')
+    if (!header) return
+    const darkAreas = document.querySelectorAll(
+      'main .studio, main .callback--split .callback-intro, main ~ footer',
+    )
+    let observer: IntersectionObserver
+    const observe = () => {
+      observer?.disconnect()
+      const rect = header.getBoundingClientRect()
+      const y = Math.round(rect.top + rect.height / 2)
+      const visible = new Set<Element>()
+      // Only a narrow strip at the centre of the navigation determines its colour.
+      observer = new IntersectionObserver(entries => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) visible.add(entry.target)
+          else visible.delete(entry.target)
+        }
+        header.classList.toggle('is-dark', visible.size > 0)
+      }, { rootMargin: `-${y}px 0px ${y + 1 - window.innerHeight}px 0px` })
+      darkAreas.forEach(area => observer.observe(area))
+    }
+    observe()
+    window.addEventListener('resize', observe)
+    return () => {
+      window.removeEventListener('resize', observe)
+      observer.disconnect()
+    }
+  }, [pageKey])
+
   return (
     <motion.main
       key={pageKey}

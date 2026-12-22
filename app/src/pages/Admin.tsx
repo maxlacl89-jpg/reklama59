@@ -16,6 +16,7 @@ import { editorField, editorSections, pageFields } from '@/lib/site-fields'
 import { Download, GitBranch, LogOut } from 'lucide-react'
 import { gitJob, runGit } from '@/lib/git-sync'
 import CallbackInbox from './CallbackInbox'
+import CrmSettings from './CrmSettings'
 import './Admin.css'
 
 function DialogText({ value, raw, disabled, canFormat, blockOnly, allowLinks, onChange, onFormat }: {
@@ -124,6 +125,7 @@ export default function EditorSession({ children }: { children: ReactNode }) {
   const [target, setTarget] = useState<HTMLElement | null>(null)
   const [dockTop, setDockTop] = useState(false)
   const [settings, setSettings] = useState(false)
+  const [crmOpen, setCrmOpen] = useState(false)
   const [savedPreview, setSavedPreview] = useState(0)
   const returnTo = new URLSearchParams(location.search).get('return') || '/'
   const destination = /^\/(?![/\\])/.test(returnTo) && !returnTo.includes('\\') && !returnTo.startsWith('/admin') ? returnTo : '/'
@@ -205,7 +207,7 @@ export default function EditorSession({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (selected || settings || savedPreview) dialog.current?.showModal()
   }, [selected, settings, savedPreview])
-  useEffect(() => { setSelected(''); setSettings(false); setSavedPreview(0); setTarget(null) }, [location.pathname])
+  useEffect(() => { setSelected(''); setSettings(false); setCrmOpen(false); setSavedPreview(0); setTarget(null) }, [location.pathname])
   useEffect(() => {
     if (!active || selected || settings || !target) { setTarget(null); return }
     target.setAttribute('data-formatting', '')
@@ -229,15 +231,34 @@ export default function EditorSession({ children }: { children: ReactNode }) {
     setDockTop(rect.top + rect.height / 2 > window.innerHeight * .58)
     setTarget(node)
   }
+  function toggleWriting() {
+    // The ordered editor list and the animated gallery can have very different heights.
+    const gallery = document.getElementById(writing ? 'studio-gallery-editor' : 'studio-wall')
+    const bounds = gallery?.getBoundingClientRect()
+    setWriting(!writing)
+    if (!gallery || !bounds || bounds.top >= 0 || bounds.bottom < 110) return
+    const visible = Array.from(gallery.querySelectorAll<HTMLElement>('[data-studio-work]')).find(item => {
+      const rect = item.getBoundingClientRect()
+      return rect.bottom > 130 && rect.left < innerWidth && rect.right > 0
+    })
+    const id = visible?.dataset.studioWork
+    requestAnimationFrame(() => {
+      const next = document.getElementById(writing ? 'studio-wall' : 'studio-gallery-editor')
+      const item = id && next?.querySelector('[data-studio-work="' + id + '"]')
+      if (item) item.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })
+      else (next ?? document.getElementById('studio-works'))?.scrollIntoView({ block: 'start', behavior: 'instant' })
+    })
+  }
   function choose(key: string) {
     if (busy) return
     // Resolve shared fields in the current page before falling back to their primary placement.
     const instances = Array.from(document.querySelectorAll<HTMLElement>('[data-edit-text]'))
       .filter(node => node.dataset.editText === key)
     const instance = instances.find(node => node.dataset.typeKey === typeKey(key)) ?? instances[0]
-    setDialogLinks(!instance || !insideControl(instance))
+    const galleryTitle = key.startsWith('site.studio.gallery.') && key.endsWith('.title')
+    setDialogLinks(!galleryTitle && (!instance || !insideControl(instance)))
     const menuOnly = key === 'site.shared.catalog' || key === 'site.shared.close'
-    setDialogType(instance?.dataset.typeKey ?? typeKey(key, menuOnly ? 'menu' : ''))
+    setDialogType(instance?.dataset.typeKey ?? typeKey(key, menuOnly ? 'menu' : galleryTitle ? 'studioTile' : ''))
     setSettings(false)
     setSelected(key)
   }
@@ -245,6 +266,14 @@ export default function EditorSession({ children }: { children: ReactNode }) {
   async function run(action: () => Promise<void>) {
     setBusy(true); setError(''); setNotice('')
     try { await action() } catch (e) { setError(reason(e)) } finally { setBusy(false) }
+  }
+  async function upload(file: File) {
+    const user = sessionId.current
+    const object = await uploadPhoto(file)
+    const signed = await signedPhotos({ photo: { object, alt: '', x: 50, y: 50 } })
+    if (!user || sessionId.current !== user) throw new Error('Войдите в редактор ещё раз.')
+    setUrls(previous => ({ ...previous, ...signed }))
+    return object
   }
   function signIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -356,21 +385,23 @@ export default function EditorSession({ children }: { children: ReactNode }) {
   if (!enabled || !server) return <>{children}</>
   const sections = editorSections(draft)
   const section = location.pathname.startsWith('/articles/') ? 'articles'
-    : Object.keys(sections).find(id => !['shared', 'form'].includes(id) && sections[id].path === location.pathname) ?? 'missing'
-  const contextual = settings || selected ? pageFields(section, draft, location.pathname, published.hhJobs) : []
+    : Object.keys(sections).find(id => !['shared', 'form'].includes(id) && sections[id].path === (location.pathname.replace(/\/+$/, '') || '/')) ?? 'missing'
+  const contextual = settings || selected ? pageFields(section, draft, location.pathname, published.hhJobs, urls) : []
   const field = contextual.find(f => f.key === selected) ?? editorField(selected)
   const activeKey = target?.dataset.editText ?? ''
   const activeLabel = draft[activeKey] ?? editorField(activeKey)?.value ?? target?.getAttribute('aria-label')
   const current = draft[selected]
   const photo = current && typeof current === 'object' ? current : { alt: '', x: 50, y: 50 }
   const close = () => { setSelected(''); setSettings(false); setSavedPreview(0) }
+  const openCrm = () => { setTarget(null); setWriting(true); setCrmOpen(true) }
   const tooLong = Object.entries(draft).find(([, v]) => typeof v === 'string' && Array.from(v).length > 4000)
   const lengthError = tooLong?.[0].startsWith('site.type.') ? 'Превышен лимит блока. Сократите адреса ссылок или упростите оформление текста.'
     : tooLong ? 'Сократите текст «' + (editorField(tooLong[0])?.label || tooLong[0]) + '» до 4000 символов.' : ''
   const status = error || lengthError || notice || (dirty ? 'Черновик изменён' : writing ? 'Нажмите на текст или фото' : 'Предпросмотр черновика')
   return <PublishedSite.Provider value={{ ...published, content: draft, urls, annotate: active }}>
-    <InlineEditing.Provider value={{ active, preview: !writing, busy, change, focusText, choose }}>
+    <InlineEditing.Provider value={{ active, preview: !writing, busy, change, upload, focusText, choose, openCrm }}>
       {children}
+      {crmOpen && <CrmSettings onClose={() => setCrmOpen(false)} />}
       <div className="editor-shelf">
       {active && activeType && !settings && !selected && !savedPreview && (
         <aside className="type-dock" data-top={dockTop} aria-label="Оформление выделенного текста" data-lenis-prevent>
@@ -384,8 +415,9 @@ export default function EditorSession({ children }: { children: ReactNode }) {
       <aside className="inline-tools" aria-label="Редактор сайта" data-lenis-prevent>
         <span className="inline-state" role={error || lengthError ? 'alert' : 'status'}>{status}</span>
         <div className="inline-actions">
-          <button onClick={() => setWriting(v => !v)} aria-pressed={writing}>{writing ? 'Просмотр' : 'Править'}</button>
+          <button onClick={toggleWriting} aria-pressed={writing}>{writing ? 'Просмотр' : 'Править'}</button>
           <button onClick={() => {setWriting(true); setSettings(true)}}>Страница</button>
+          <button disabled={busy} onClick={openCrm}>CRM-формы</button>
           <CallbackInbox />
           <button disabled={busy || !dirty || Boolean(tooLong)} onClick={() => mutate('save')}>Сохранить</button>
           <button className="primary" disabled={busy || dirty} onClick={() => mutate('publish')}>Опубликовать</button>
@@ -426,11 +458,8 @@ export default function EditorSession({ children }: { children: ReactNode }) {
             <label>{photo.object || field.value ? 'Заменить фото' : 'Добавить фото'}<input type="file" accept="image/*" disabled={busy} onChange={event => {
               const file = event.target.files?.[0]; event.target.value = ''; if (!file) return
               void run(async () => {
-                const object = await uploadPhoto(file)
-                const next = { ...photo, object }
-                const signed = await signedPhotos({ [selected]: next })
-                if (!sessionId.current) return
-                setUrls(previous => ({...previous,...signed})); change(selected,next)
+                const object = await upload(file)
+                change(selected, { ...photo, object })
               })
             }} /></label>
             <label>Описание<input disabled={busy} maxLength={1000} value={photo.alt} onChange={event => change(selected,{...photo,alt:event.target.value})} /></label>
@@ -449,6 +478,10 @@ export default function EditorSession({ children }: { children: ReactNode }) {
           <label>Перейти к разделу<select value={section} onChange={e=>{close();navigate(sections[e.target.value].path)}}>
             {Object.entries(sections).filter(([id])=>!['form','shared'].includes(id)).map(([id,s])=><option key={id} value={id}>{s.name}</option>)}
           </select></label>
+          {section === 'direction-design' && <button type="button" onClick={() => {
+            dialog.current?.close()
+            document.getElementById('studio-gallery-editor')?.scrollIntoView({ block: 'start' })
+          }}>Галерея студии</button>}
           <label>Свойства и поля страницы<select value="" onChange={e=>choose(e.target.value)}>
             <option value="">Выбрать поле</option>{contextual.map(f=><option key={f.key} value={f.key}>{f.label.slice(0,85)}</option>)}
           </select></label>

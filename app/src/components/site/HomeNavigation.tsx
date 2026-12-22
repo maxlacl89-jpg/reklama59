@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { Close, Content, Overlay, Portal, Title } from '@radix-ui/react-dialog'
 import { ArrowRight, ArrowUpRight, ChevronDown } from 'lucide-react'
 import { Link } from 'react-router'
 import { DIRECTIONS, PROJECTS } from '@/data/content'
+import { useIsMobile } from '@/hooks/use-mobile'
 import { useContent } from '@/lib/content'
 import { useSiteValue } from '@/lib/site-fields'
 import { useSiteSnapshot, safeLink, textAt } from '@/lib/site-cms'
@@ -13,7 +14,6 @@ import './HomeNavigation.css'
 
 const previews: Record<string, string> = {
   '/company': 'site.company.workshopPhoto',
-  '/directions': 'site.home.stelePhoto',
   '/production': 'site.production.cover',
   '/projects': 'site.content.home.heroImg1',
   '/excursions': 'site.home.cityPhoto',
@@ -37,14 +37,58 @@ function MenuLabel({ name, label }: { name: string; label: string }) {
   </span>
 }
 
+export function MenuButtonLabel({ open = false }: { open?: boolean }) {
+  return (
+    <>
+      <svg className="home-menu-mark" viewBox="0 0 16 16" aria-hidden="true">
+        {Array.from({ length: 8 }, (_, i) => (
+          <path key={i} transform={`rotate(${i * 22.5} 8 8)`} d="M8 0v16" />
+        ))}
+      </svg>
+      <span className="home-menu-arrows" aria-hidden="true">
+        <span>
+          {[0, 1, 2].map(i => (
+            <svg key={i} viewBox="0 0 12 12">
+              <path d="M.5 6H11M6.5 1.5 11 6l-4.5 4.5" />
+            </svg>
+          ))}
+        </span>
+      </span>
+      <span>{textField(open ? 'site.shared.close' : 'site.shared.menuButton')}</span>
+    </>
+  )
+}
+
 export function HomeNavigation({ items }: { items: readonly { label: string; to: string }[] }) {
   const field = useSiteValue()
   const { active } = useInlineEditing()
   const { content } = useSiteSnapshot()
   const { t } = useContent()
+  const mobile = useIsMobile()
   const [selected, setSelected] = useState(0)
+  const switchTimer = useRef<number | undefined>(undefined)
   const phone = t('contacts.phone')
   const current = items[selected]
+  const directionsOpen = current.to === '/directions'
+
+  function cancelSwitch() {
+    window.clearTimeout(switchTimer.current)
+  }
+
+  useEffect(() => cancelSwitch, [])
+
+  function select(index: number) {
+    cancelSwitch()
+    setSelected(index)
+  }
+
+  function preview(index: number) {
+    if (mobile || index === selected) return
+    // Let the pointer cross neighbouring rows on its way to the right column.
+    cancelSwitch()
+    if (directionsOpen) switchTimer.current = window.setTimeout(() => setSelected(index), 200)
+    else setSelected(index)
+  }
 
   return (
     <Portal>
@@ -53,30 +97,69 @@ export function HomeNavigation({ items }: { items: readonly { label: string; to:
         onInteractOutside={event => {
           if (event.target instanceof Element && event.target.closest('.type-dock,.inline-tools')) event.preventDefault()
         }}
-        onCloseAutoFocus={() => setSelected(0)}>
+        onCloseAutoFocus={() => select(0)}>
         <Title className="sr-only">{field('site.shared.menuTitle')}</Title>
         <Close className="home-navigation__close" aria-label={field('site.shared.closeMenu')}>
           {textField('site.shared.close')} <MenuGrid />
         </Close>
         <div className="home-navigation__body">
           <nav className="home-navigation__links" aria-label={field('site.shared.navLabel')}>
-            {items.map(({ label, to }, index) => (
-              <Close asChild key={to}>
-                <Link to={to} aria-label={label} onMouseEnter={() => setSelected(index)} onFocus={() => setSelected(index)}
-                  data-current={index === selected}>
-                  <small>{textField('site.auto.menu.' + to.slice(1), String(index + 1).padStart(2, '0'))}</small>
-                  <span className="home-navigation__label">
-                    <MenuLabel name={'site.shared.' + to.slice(1)} label={label} />
-                  </span>
-                  {to === '/projects' && <sup>{textField('site.auto.projectCount', '(' + PROJECTS.length + ')')}</sup>}
-                  <ArrowRight aria-hidden="true" />
-                </Link>
-              </Close>
-            ))}
+            {items.map(({ label, to }, index) => {
+              const directions = to === '/directions'
+              const row = <>
+                <small>{textField('site.auto.menu.' + to.slice(1), String(index + 1).padStart(2, '0'))}</small>
+                <span className="home-navigation__label">
+                  <MenuLabel name={'site.shared.' + to.slice(1)} label={label} />
+                </span>
+                {to === '/projects' && <sup>{textField('site.auto.projectCount', '(' + PROJECTS.length + ')')}</sup>}
+                {directions && mobile ? <ChevronDown aria-hidden="true" /> : <ArrowRight aria-hidden="true" />}
+              </>
+              const props = {
+                className: 'home-navigation__entry',
+                'aria-label': label,
+                'data-current': index === selected,
+                'aria-expanded': directions ? directionsOpen : undefined,
+                'aria-controls': directions ? 'home-directions' : undefined,
+              }
+              return <Fragment key={to}>
+                {directions && mobile ? (
+                  <button type="button" {...props} onClick={() => select(directionsOpen ? 0 : index)}>{row}</button>
+                ) : (
+                  <Close asChild>
+                    <Link {...props} to={to}
+                      onPointerEnter={event => { if (event.pointerType === 'mouse') preview(index) }}
+                      onPointerMove={event => { if (directionsOpen && event.movementX > 0) preview(index) }}
+                      onPointerLeave={cancelSwitch}
+                      onFocus={event => { if (!mobile && event.currentTarget.matches(':focus-visible')) select(index) }}
+                      onClick={event => {
+                        if (directions && event.detail && window.matchMedia('(hover: none)').matches) {
+                          event.preventDefault()
+                          select(directionsOpen ? 0 : index)
+                        }
+                      }}>
+                      {row}
+                    </Link>
+                  </Close>
+                )}
+                {directions && (
+                  <ul id="home-directions" className="home-navigation__directions" hidden={!directionsOpen}
+                    aria-label={field('site.shared.catalog')} onPointerEnter={cancelSwitch}>
+                    <li>
+                      <Close asChild><Link to={to}>{textField('site.shared.allDirections')} <ArrowUpRight aria-hidden="true" /></Link></Close>
+                    </li>
+                    {DIRECTIONS.map(({ slug, menu }) => (
+                      <li key={slug}>
+                        <Close asChild><Link to={safeLink(textAt(content, `card.${slug}.link`, ''), `/directions/${slug}`)}>{textField(`card.${slug}.title`, menu)}</Link></Close>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Fragment>
+            })}
           </nav>
           <div className="home-navigation__side" aria-hidden={active ? undefined : true}>
-            <div className="home-navigation__preview">
-              {items.map(({ to }, index) => (
+            <div className="home-navigation__preview" hidden={directionsOpen}>
+              {items.map(({ to }, index) => previews[to] && (
                 <img key={to} src={field(previews[to]).split('#cms=')[0]} alt="" data-current={index === selected} />
               ))}
               <small key={current.to + '-number'}>{textField('site.auto.preview.' + current.to.slice(1), String(selected + 1).padStart(2, '0') + ' / ' + String(items.length).padStart(2, '0'))}</small>
@@ -95,16 +178,6 @@ export function HomeNavigation({ items }: { items: readonly { label: string; to:
             </Link>
           </Close>
         </div>
-        <details className="home-navigation__directions">
-          <summary>{textField('site.shared.catalog')} <ChevronDown size={16} aria-hidden="true" /></summary>
-          <ul>
-            {DIRECTIONS.map(({ slug, menu }) => (
-              <li key={slug}>
-                <Close asChild><Link to={safeLink(textAt(content, `card.${slug}.link`, ''), `/directions/${slug}`)}>{textField(`card.${slug}.title`, menu)}</Link></Close>
-              </li>
-            ))}
-          </ul>
-        </details>
       </Content>
     </Portal>
   )

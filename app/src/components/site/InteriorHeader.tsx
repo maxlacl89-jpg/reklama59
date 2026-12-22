@@ -1,6 +1,5 @@
-import { useInlineEditing } from './InlineField'
 import { TextPlacement } from '@/lib/typography'
-import { textField, contentField } from '@/components/site/InlineField'
+import { textField, contentField, useInlineEditing } from '@/components/site/InlineField'
 import { SitePhoto } from '@/components/site/SitePhoto'
 import { useSiteValue } from '@/lib/site-fields'
 import { useSiteSnapshot, legacyEditor, safeLink, textAt } from '@/lib/site-cms'
@@ -9,6 +8,7 @@ import { ArrowLeft, ArrowUpRight, ChevronDown, PenLine, Phone, X } from 'lucide-
 import { Link, NavLink, useLocation, useNavigate } from 'react-router'
 import { DIRECTIONS } from '@/data/content'
 import { useContent } from '@/lib/content'
+import { MenuButtonLabel } from './HomeNavigation'
 import './InteriorHeader.css'
 
 const mobileNavigation = '(max-width: 1179px)'
@@ -89,7 +89,7 @@ export function InteriorHeader({ items }: { items: readonly { label: string; to:
     <header
       ref={header}
       className="interior-header"
-      data-contacts={pathname === '/contacts' || undefined}
+      data-contacts={/^\/contacts\/?$/.test(pathname) || undefined}
       data-scroll-hidden={scrollHidden && !editing && !directionsOpen}
       onBlur={(event) => {
         if (event.relatedTarget instanceof Element && event.relatedTarget.closest('.type-dock')) return
@@ -97,9 +97,21 @@ export function InteriorHeader({ items }: { items: readonly { label: string; to:
       }}
     >
       <div className="interior-header__bar">
-        <Link to="/" className="interior-header__logo" aria-label={field('site.shared.home')} onClick={closeNavigation}>
+        <Link to="/" className="site-logo" aria-label={field('site.shared.home')} onClick={closeNavigation}>
           <SitePhoto src={field('site.shared.logo')} alt={field('site.shared.logoAlt')} draggable={false} />
         </Link>
+
+        <button
+          ref={menuToggle}
+          type="button"
+          className="home-menu-button interior-header__toggle"
+          aria-label={menuOpen ? field('site.shared.closeMenu') : field('site.shared.openMenu')}
+          aria-expanded={menuOpen}
+          aria-controls="interior-navigation"
+          onClick={() => menuOpen ? closeNavigation() : setMenuOpen(true)}
+        >
+          <MenuButtonLabel open={menuOpen} />
+        </button>
 
         <div className="interior-header__tools">
           {window.history.length > 1 && (
@@ -119,18 +131,6 @@ export function InteriorHeader({ items }: { items: readonly { label: string; to:
           >
             {editing ? <X aria-hidden="true" /> : <PenLine aria-hidden="true" />}
           </button>)}
-          <button
-            ref={menuToggle}
-            type="button"
-            className="interior-header__toggle"
-            aria-label={menuOpen ? field('site.shared.closeMenu') : field('site.shared.openMenu')}
-            aria-expanded={menuOpen}
-            aria-controls="interior-navigation"
-            onClick={() => menuOpen ? closeNavigation() : setMenuOpen(true)}
-          >
-            <span aria-hidden="true" />
-            <span aria-hidden="true" />
-          </button>
         </div>
 
         <div id="interior-navigation" className="interior-header__panel" data-open={menuOpen} data-lenis-prevent>

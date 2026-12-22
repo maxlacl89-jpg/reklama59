@@ -10,7 +10,7 @@ import { ArrowDownLeft, ArrowUpRight } from 'lucide-react'
 import { Link } from 'react-router'
 import { EditableBlock, LeadForm, PageHeader } from '@/components/site/ui'
 import { CrmForm } from '@/components/site/CrmForm'
-import { directionForm } from '@/data/crm-forms'
+import { crmSetting } from '@/data/crm-forms'
 import { DIRECTIONS, PROJECTS } from '@/data/content'
 import { useSiteSnapshot, photoAt, safeLink, textAt } from '@/lib/site-cms'
 import { useContent } from '@/lib/content'
@@ -94,6 +94,17 @@ export default function Directions() {
   )
 }
 
+export function DirectionForm({ form }: { form: ReturnType<typeof crmSetting>['current'] }) {
+  const inline = useInlineEditing()
+  if (form) return <CrmForm form={form} />
+  return <>
+    {inline.active && <div className="crm-connect">
+      <button type="button" disabled={inline.busy} onClick={inline.openCrm}>Подключить CRM-форму</button>
+    </div>}
+    <LeadForm />
+  </>
+}
+
 export function DirectionDetail({ slug }: { slug: string }) {
   const inline = useInlineEditing()
   const field = useSiteValue()
@@ -143,7 +154,7 @@ export function DirectionDetail({ slug }: { slug: string }) {
   }, [editing, slug, inline.active])
 
   const direction = DIRECTIONS.find((item) => item.slug === slug)
-  const form = directionForm(slug)
+  const form = crmSetting(content, slug).current
   if (!direction) {
     return <PageHeader title={<AnimatedField fieldKey="site.directions.missing" heading delay={60} />} action={{ to: '/directions', label: textField('site.directions.all') }} />
   }
@@ -222,7 +233,7 @@ export function DirectionDetail({ slug }: { slug: string }) {
           <ArrowDownLeft aria-hidden="true" />{textField('site.directions.all')}</Link>
       </section>
 
-      {form ? <CrmForm form={form} /> : <LeadForm />}
+      <DirectionForm form={form} />
     </div>
   )
 }

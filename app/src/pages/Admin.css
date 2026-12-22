@@ -58,7 +58,7 @@ body:has(.inline-tools){padding-bottom:84px}
   white-space: nowrap;
 }
 .inline-exit:hover, .inline-exit:focus-visible { background: #f0effb; color: #211bd4; }
-@media (max-width: 1280px) {
+@media (max-width: 1400px) {
   .inline-tools { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 6px; border-radius: 14px; }
   .inline-state { max-width: none; }
   .inline-actions { grid-column: 1 / -1; grid-row: 2; justify-content: center; flex-wrap: wrap; gap: 3px; }

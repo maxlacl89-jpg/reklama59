@@ -50,6 +50,7 @@ function CompanyProjects() {
     { src: '/projects/may9/1.jpg', slug: 'may9' },
   ]
   const slide = slides[index]
+  const counterKey = 'site.auto.slide.' + slide.slug
   const captionKey = 'site.company.slide.' + slide.slug
   function move(step: number) {
     setIndex(current => (current + step + slides.length) % slides.length)
@@ -61,8 +62,8 @@ function CompanyProjects() {
           src={slide.src} alt={field(captionKey)} fetchPriority="high" />
         <div className="company-controls">
           <div aria-live="polite" aria-atomic="true">
-            <small key={slide.slug}>{textField('site.auto.slide.' + slide.slug, `0${index + 1} / 0${slides.length}`)}</small>
-            <Link to={`/projects/${slide.slug}`} key={slide.slug}><AnimatedField fieldKey={captionKey} heading /><ArrowUpRight /></Link>
+            <small key={counterKey}>{textField(counterKey, `0${index + 1} / 0${slides.length}`)}</small>
+            <Link to={`/projects/${slide.slug}`} key={captionKey}><AnimatedField fieldKey={captionKey} heading /><ArrowUpRight /></Link>
           </div>
           <button type="button" onClick={() => move(-1)} aria-label="Предыдущая работа"><ArrowLeft /></button>
           <button type="button" onClick={() => move(1)} aria-label="Следующая работа"><ArrowRight /></button>

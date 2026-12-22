@@ -60,7 +60,7 @@
   font-weight: 600;
 }
 .company-summary a:hover { background: #111311; color: white; }
-.company-controls { display: flex; align-items: center; }
+.company-controls { display: flex; align-items: flex-end; }
 .company-process {
   margin: 9vw auto 5vw;
   max-width: 13em;
@@ -208,7 +208,7 @@
   .company-hero-photo img { object-position: 16% center; }
   .company-summary { grid-template-columns: 1fr; gap: 22px; }
   .company-summary a { padding: 12px 18px; font-size: 14px; }
-  .company-controls { align-items: end; gap: 6px; }
+  .company-controls { gap: 6px; }
   .company-controls a svg { display: none; }
   .company-event { grid-template-columns: 1fr; }
   .company-services { grid-template-columns: 1fr; gap: 38px; margin-top: 42px; }

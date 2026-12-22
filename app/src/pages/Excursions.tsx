@@ -6,6 +6,7 @@ import { AnimatedField } from '@/components/site/WordReveal'
 import { textField, useInlineEditing } from '@/components/site/InlineField'
 import { SitePhoto } from '@/components/site/SitePhoto'
 import { CrmForm } from '@/components/site/CrmForm'
+import { excursionForm } from '@/data/crm-forms'
 import { tourGallery, tourKey, type Speaker, type Tour } from '@/data/excursions'
 import { AddTour, TourControls, TourSpeakers } from '@/components/site/TourEditor'
 import { speakerIds, tourList, type TourCardData } from '@/lib/tours'
@@ -113,12 +114,13 @@ function Gallery({ tour }: { tour?: Tour }) {
 }
 
 function TourFooter({ tour, ids }: { tour?: TourCardData; ids: Speaker[] }) {
+  const { content } = useSiteSnapshot()
   return <>
     <div className="editorial-wrap">
       <Speakers ids={ids} tour={tour} />
       <Gallery tour={tour} />
     </div>
-    <CrmForm form="excursions" topic={tour?.title} />
+    <CrmForm form={excursionForm(content, tour?.slug)} booking topic={tour?.title} />
   </>
 }
 

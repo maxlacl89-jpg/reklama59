@@ -11,6 +11,7 @@ import { useSiteValue } from '@/lib/site-fields'
 import Home from '@/pages/Home'
 import Company from '@/pages/Company'
 import Directions, { DirectionDetail } from '@/pages/Directions'
+import DesignStudio from '@/pages/DesignStudio'
 import Production from '@/pages/Production'
 import Projects, { ProjectDetail } from '@/pages/Projects'
 import { Career, Contacts, NotFound } from '@/pages/Misc'
@@ -81,6 +82,7 @@ function Shell() {
             <Route path="/" element={<Home />} />
             <Route path="/company" element={<Company />} />
             <Route path="/directions" element={<Directions />} />
+            <Route path="/directions/design/:service?" element={<DesignStudio />} />
             <Route path="/directions/:slug" element={<DirectionRoute />} />
             <Route path="/production" element={<Production />} />
             <Route path="/projects" element={<Projects />} />
