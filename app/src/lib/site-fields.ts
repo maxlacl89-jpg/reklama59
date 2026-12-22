@@ -1,15 +1,18 @@
 import { useCallback } from 'react'
+import { blockField } from './page-blocks'
+import { orderedIds, orderedSlugs } from './item-order'
 import { DEFAULT_CONTENT, DIRECTIONS, PROJECTS } from '@/data/content'
 import { studioCopy, studioServices } from '@/data/studio'
-import { studioGallery } from './studio-gallery'
+import { directionSliders, originalCompanyPhotos, sliderCatalog, sliderItems } from './project-slider'
+import { projectPreviewVideo, studioGallery } from './studio-gallery'
 import { speakers, tourGallery, tourKey, tourPhoto, type Tour } from '@/data/excursions'
 import { tourDefaults, tourList } from './tours'
 import copy from '@/data/site-copy.json'
-import { textAt, useSiteSnapshot } from './site-cms'
+import { photoAt, textAt, useSiteSnapshot } from './site-cms'
 import { articlePrefix, pressItems } from './press'
 import { careerVacancies, companyVacancies, vacancyFields, vacancyPrefix, type HhJob } from './vacancies'
 import { contactTopics, customTopicKey, originalTopicKeys, topicKey } from './contact-topics'
-import type { CmsContent, SiteSnapshot } from './site-cms'
+import type { CmsContent, CmsPhoto, SiteSnapshot } from './site-cms'
 
 export interface Field {
   key: string
@@ -17,6 +20,7 @@ export interface Field {
   label: string
   value: string
   photo: boolean
+  videoKey?: string
 }
 
 export const sections: Record<string, { name: string; path: string }> = {
@@ -109,10 +113,61 @@ export function projectCase(project: typeof PROJECTS[number]) {
     // Preserve existing photo keys and keep the same order in the editor and on the site.
     galleryOrder: images.map((_, i) => images[0] === project.cover ? (i + 1) % images.length : i),
     galleryPrefix: prefix + 'images.',
+    galleryOrderKey: prefix + 'images.order',
     factPrefix: prefix + 'facts.',
+    factOrderKey: prefix + 'factOrder',
     facts: (projectFacts[slug] ?? []).map(([value, label], i) => ({
       key: prefix + keys[i], value, label,
     })),
+  }
+}
+
+// A clip is independent of the still image so removing it restores the original.
+export const mediaVideoKey = (photoKey: string) => photoKey + '.video'
+
+// The page and the media picker share exactly the same order and removal rules.
+export function projectGallery(data: ReturnType<typeof projectCase>, content: CmsContent) {
+  const { images, galleryPrefix, galleryOrder } = data
+  const extra = [...new Set(Object.keys(content)
+    .filter(key => key.startsWith(galleryPrefix) && /^\d+(?:\.video)?$/.test(key.slice(galleryPrefix.length)))
+    .map(key => parseInt(key.slice(galleryPrefix.length), 10)))]
+    .filter(index => index >= images.length)
+    .sort((a, b) => a - b)
+  const available = [...galleryOrder, ...extra].filter(index => {
+    const key = galleryPrefix + index
+    const photo = photoAt(content, key)
+    return content[key] !== '' && (index < images.length || photo?.object || photo?.projectPhoto || photoAt(content, mediaVideoKey(key)))
+  })
+  // Sort by stable IDs only. Ignore stale/duplicate entries and append newly added blocks.
+  const remaining = new Set(available)
+  const indices: number[] = []
+  for (const id of textAt(content, data.galleryOrderKey, '').split(',')) {
+    if (/^\d+$/.test(id) && remaining.delete(Number(id))) indices.push(Number(id))
+  }
+  indices.push(...remaining)
+  // Removed image IDs stay reserved, as other placements can still reference them.
+  return { indices, nextIndex: extra.length ? extra[extra.length - 1] + 1 : images.length }
+}
+
+export function photoProject(key?: string) {
+  const match = key && /^(?:site\.content\.projects\.([\w-]+)\.cover|site\.project\.([\w-]+)\.images\.\d+)$/.exec(key)
+  return match ? PROJECTS.find(p => p.slug === (match[1] || match[2])) : undefined
+}
+
+// Resolve only catalog photo fields. Reject direct and indirect self-references.
+// If a gallery image is removed, follow its project's cover instead.
+export function resolveProjectPhoto(content: CmsContent, destination: string, key: string) {
+  const visited = new Set([destination])
+  while (!visited.has(key)) {
+    visited.add(key)
+    const project = photoProject(key)
+    if (!project) return
+    const photo = photoAt(content, key)
+    if (photo?.projectPhoto) {
+      key = photo.projectPhoto
+    } else if (content[key] === '' || !(photo?.object || fields[key]?.value)) {
+      key = projectCase(project).coverKey
+    } else return key
   }
 }
 
@@ -120,8 +175,12 @@ for (const p of PROJECTS) {
   const section = 'project-' + p.slug
   sections[section] = { name: 'Проект · ' + p.title, path: '/projects/' + p.slug }
   const { coverKey, images, galleryPrefix, facts } = projectCase(p)
-  add(coverKey, p.slug === 'may9' ? '/projects/may9/2.jpg' : p.cover, section, 'Обложка проекта')
-  images.forEach((value, i) => add(galleryPrefix + i, value, section, 'Галерея · фото ' + (i + 1)))
+  add(coverKey, p.slug === 'may9' ? '/projects/may9/2.jpg' : p.cover, section, 'Обложка проекта · фото или видео')
+  fields[coverKey].videoKey = mediaVideoKey(coverKey)
+  images.forEach((value, i) => {
+    const key = galleryPrefix + i
+    fields[key] = { key, section, label: 'Галерея · фото или видео ' + (i + 1), value, photo: true, videoKey: mediaVideoKey(key) }
+  })
   p.tags.forEach((value, i) => add(`site.project.${p.slug}.tags.${i}`, value, section))
   facts.forEach(({ key, value, label }, i) => {
     add(key, value, section, 'Показатель ' + (i + 1))
@@ -139,11 +198,19 @@ export function projectFactList(data: ReturnType<typeof projectCase>, content: C
     .map(key => Number(key.slice(factPrefix.length)))
     .sort((a, b) => a - b)
   const next = (added.at(-1) ?? facts.length) + 1
-  return { keys: [...defaults, ...added.map(id => factPrefix + id)], nextKey: factPrefix + next }
+  const keys = [...defaults, ...added.map(id => factPrefix + id)]
+  return { keys: orderedIds(content, data.factOrderKey, keys), nextKey: factPrefix + next }
 }
 
 export function editorField(key: string): Field | undefined {
   if (fields[key]) return fields[key]
+  const extra = blockField.exec(key)
+  if (extra) {
+    const photo = extra[1] === 'first' || extra[1] === 'second'
+    const label = photo ? 'Фото или видео блока' : extra[1] === 'title' ? 'Заголовок блока' : 'Текст блока'
+    return { key, label, section: '', value: '', photo, videoKey: photo ? mediaVideoKey(key) : undefined }
+  }
+  if (slideFields.has(key)) return slideFields.get(key)
   if (key.startsWith('site.tour.')) {
     const tour = tourDefaults(key.split('.')[2])
     return tour && tourFields(tour).find(field => field.key === key)
@@ -167,10 +234,11 @@ export function editorField(key: string): Field | undefined {
   }
   const image = /^site\.project\.([\w-]+)\.images\.(\d+)$/.exec(key)
   if (image && sections['project-' + image[1]]) {
-    return { key, section: 'project-' + image[1], photo: true, label: 'Фото проекта', value: '' }
+    return { key, section: 'project-' + image[1], photo: true, label: 'Галерея · фото или видео', value: '', videoKey: mediaVideoKey(key) }
   }
 }
 
+add('site.home.detailPhoto', '/projects/goodlife/2.jpg', 'home', 'Первый экран · интерьер')
 export const heroCards = [
   { slug: 'may9', key: 'home.heroImg1', alt: 'victoryAlt' },
   { slug: 'permperiod', key: 'site.home.cityPhoto', alt: 'cityAlt' },
@@ -182,12 +250,91 @@ export const heroCards = [
   { slug: 'goodlife', key: 'site.home.detailPhoto', alt: 'detailAlt' },
 ].map(card => ({ ...card, projectIndex: PROJECTS.findIndex(p => p.slug === card.slug) }))
 
+export const heroPhotoKey = (card: typeof heroCards[number]) => card.key.startsWith('home.') ? contentKey(card.key) : card.key
+for (const card of heroCards) {
+  const key = heroPhotoKey(card)
+  fields[key].videoKey = mediaVideoKey(key)
+}
+
+// Only standalone photos can gain a link. Cards, sliders, branding and lightboxes
+// already have a destination or action which must not be overridden.
+export function projectLinkMode(key: string) {
+  if (blockField.test(key)) return 'optional'
+  if (key.startsWith('site.home.direction.') || heroCards.some(card => heroPhotoKey(card) === key)) return 'linked'
+  if (/^site\.(home\.teamPhoto\d+|company\.(workshopPhoto|processPhoto\d+)|contacts\.photo|content\.production\.(riImage|metalImage))$/.test(key) ||
+    /^site\.content\.articles\.items\.[\w-]+\.blocks\.[\w-]+\.photo$/.test(key) ||
+    /^site\.project\.[\w-]+\.images\.\d+$/.test(key)) return 'optional'
+  return 'image'
+}
+
+// Use the same media selection for the editor, thumbnails and published page.
+// An explicit local still suppresses both an inherited clip and built-in motion.
+export function placementVideo(content: CmsContent, photoKey: string, videoKey = mediaVideoKey(photoKey)): CmsPhoto | undefined {
+  const clip = photoAt(content, videoKey)
+  if (!clip && !photoAt(content, photoKey)) {
+    const slide = slideFields.get(photoKey)
+    if (slide?.photo) return projectPreviewVideo(content, photoProject(slide.source))
+    if (photoKey.endsWith('.images.0')) {
+      const project = photoProject(photoKey)
+      if (project?.motion) return { motion: project.motion, alt: project.title, x: 50, y: 50 }
+    }
+    if (photoKey.startsWith('site.studio.gallery.')) {
+      return studioGallery(content).find(work => work.key + 'photo' === photoKey)?.video
+    }
+  }
+  // Old linked placements sometimes kept a previous animation over the new image.
+  if (!clip || projectLinkMode(photoKey) !== 'linked') return clip
+  const source = photoAt(content, photoKey)?.projectPhoto
+  if (clip.linkedPhoto) return clip.linkedPhoto === source ? clip : undefined
+  const project = photoProject(source)
+  if (clip.motion && project && (project.motion !== clip.motion || source !== projectCase(project).coverKey)) return
+  return clip
+}
+
+export function heroPlacement(card: typeof heroCards[number], content: CmsContent) {
+  const photoKey = heroPhotoKey(card)
+  const selected = photoProject(photoAt(content, photoKey)?.projectPhoto)
+  const project = selected ?? PROJECTS[card.projectIndex]
+  const hoverKey = 'site.home.hover.' + card.slug + (project.slug === card.slug ? '' : '.' + project.slug)
+  return { photoKey, project, hoverKey }
+}
+
+export const homeDirectionPhoto = (slug: string) => 'site.home.direction.' + slug + '.photo'
+
+const homeOrder = ['prom', 'gos', 'retail', 'zastroy', 'smb', 'design', 'transport', 'print', 'razmesh', 'suveniry']
+export const homeDirections = [...DIRECTIONS].sort((a, b) => {
+  const rank = (slug: string) => homeOrder.includes(slug) ? homeOrder.indexOf(slug) : homeOrder.length
+  return rank(a.slug) - rank(b.slug)
+})
+
+export const homeDirectionOrder = 'site.home.directionOrder'
+export const heroOrder = 'site.home.heroOrder'
+export const orderedHero = (content: CmsContent) => orderedSlugs(content, heroOrder, heroCards)
+export const orderedDirections = (content: CmsContent) => orderedSlugs(content, homeDirectionOrder, homeDirections)
+
 export function pageFields(section: string, draft: CmsContent, path?: string, hhJobs?: HhJob[], urls: SiteSnapshot['urls'] = {}) {
   const groups = new Set([section, 'shared', 'form'])
   if (section.startsWith('studio-')) groups.add('direction-design')
   if (section.startsWith('tour-')) groups.add('excursions')
   const list = Object.values(fields).filter(f => groups.has(f.section) ||
     (section === 'directions' && f.key.startsWith('card.')))
+  const service = studioServices.find(item => section === 'studio-' + item.slug)
+  const direction = directionSliders.get(section)
+  if (service || direction || section === 'company') {
+    sliderItems(service ?? direction ?? 'company', draft).forEach(({ prefix, titleKey, photoKey }, i) => {
+      const keys = service
+        ? [titleKey, prefix + 'format', prefix + 'description', prefix + 'link', photoKey]
+        : direction ? [titleKey, prefix + 'client', prefix + 'description', photoKey] : [titleKey, photoKey]
+      for (const key of keys) {
+        const f = slideFields.get(key)!
+        const source = f.photo ? fieldValue({ content: draft, urls }, key)
+          : f.source ? fieldValue({ content: draft, urls }, f.source, f.value) : f.value
+        list.push({ ...f, label: (service ? 'Пример работы ' : 'Слайд ') + (i + 1) + ' · ' + f.label,
+          value: f.photo ? source.split('#cms=')[0] : source })
+      }
+    })
+    if (service) return list
+  }
   if (section === 'direction-design') {
     studioGallery(draft).forEach(({ key, source }, i) => {
       const label = 'Галерея · работа ' + (i + 1)
@@ -195,7 +342,7 @@ export function pageFields(section: string, draft: CmsContent, path?: string, hh
       const photo = source ? fieldValue({ content: draft, urls }, source.photoKey).split('#cms=')[0] : ''
       list.push(
         { key: key + 'title', section, value: title, label: label + ' · название', photo: false },
-        { key: key + 'photo', section, value: photo, label: label + ' · изображение', photo: true },
+        { key: key + 'photo', section, value: photo, label: label + ' · фото или видео', photo: true, videoKey: key + 'video' },
       )
     })
   }
@@ -264,14 +411,34 @@ export function pageFields(section: string, draft: CmsContent, path?: string, hh
   }
   if (section === 'home') {
     // Hover labels follow their project until the editor supplies a separate caption.
-    heroCards.forEach(({ slug, projectIndex }, i) => {
-      const project = PROJECTS[projectIndex]
+    orderedHero(draft).forEach((card, i) => {
+      const { project, hoverKey, photoKey } = heroPlacement(card, draft)
+      const idx = list.findIndex(item => item.key === photoKey)
+      const name = textAt(draft, 'site.content.projects.' + project.slug + '.title', project.title)
+      const clip = placementVideo(draft, photoKey)
+      const type = clip?.motion ? 'анимация' : clip ? 'видео' : 'фото'
+      if (idx >= 0) list[idx] = { ...list[idx], label: 'Первый экран · ' + type + ' ' + (i + 1) + ' · ' + name }
       for (const prop of ['title', 'client'] as const) {
-        const key = `site.home.hover.${slug}.${prop}`
-        const value = textAt(draft, `site.content.projects.${slug}.${prop}`, project[prop])
+        const key = hoverKey + '.' + prop
+        const value = textAt(draft, `site.content.projects.${project.slug}.${prop}`, project[prop])
         const label = `Первый экран · фото ${i + 1} · ${prop === 'title' ? 'подпись' : 'заказчик'}`
         list.push({ key, value, section, label, photo: false })
       }
+    })
+    for (const d of orderedDirections(draft)) {
+      const key = homeDirectionPhoto(d.slug)
+      const name = textAt(draft, 'card.' + d.slug + '.title', d.menu)
+      const value = fieldValue({ content: draft, urls }, 'card.' + d.slug + '.photo').split('#cms=')[0]
+      const videoKey = mediaVideoKey(key)
+      const clip = placementVideo(draft, key, videoKey)
+      const marker = clip?.motion ? ' · анимация' : clip ? ' · видео' : ''
+      list.push({ key, section, label: 'Направления · ' + name + marker, value, photo: true, videoKey })
+    }
+    sliderItems('home', draft).forEach(({ photoKey, titleKey, project }, i) => {
+      const field = slideFields.get(photoKey)!
+      const name = textAt(draft, titleKey, project.title)
+      const value = fieldValue({ content: draft, urls }, photoKey).split('#cms=')[0]
+      list.push({ ...field, value, label: 'Выбранные проекты · ' + (i + 1) + ' · ' + name })
     })
     for (const key of Object.keys(draft)) {
       if (!key.startsWith('site.home.finalText.')) continue
@@ -284,7 +451,14 @@ export function pageFields(section: string, draft: CmsContent, path?: string, hh
 
   const data = projectCase(project)
   const builtIn = new Set(data.facts.flatMap(({ key }) => [key, key + 'Note']))
-  const result = list.filter(f => !builtIn.has(f.key))
+  const result = list.filter(f => !builtIn.has(f.key) && !f.key.startsWith(data.galleryPrefix)
+    && !f.key.startsWith('site.content.projects.' + project.slug + '.images.'))
+  projectGallery(data, draft).indices.forEach((index, i) => {
+    const field = editorField(data.galleryPrefix + index)!
+    const clip = photoAt(draft, field.videoKey!)
+    const kind = clip?.motion ? 'анимация' : clip ? 'видео' : 'фото или видео'
+    result.push({ ...field, label: 'Галерея · ' + (i + 1) + ' · ' + kind })
+  })
   projectFactList(data, draft).keys.forEach((key, index) => {
     const value = editorField(key)
     const note = editorField(key + 'Note')
@@ -309,7 +483,6 @@ for (const [name, value] of Object.entries({
   projects: '80 000+', projectsLabel: 'реализованных проектов',
 })) add('site.company.' + name, value, 'company')
 
-add('site.home.detailPhoto', '/projects/goodlife/2.jpg', 'home', 'Первый экран · интерьер')
 add('site.home.detailAlt', 'Навигация ЖК «Good Life»', 'home', 'Описание фотографии интерьера')
 for (const [id, speaker] of Object.entries(speakers)) {
   const prefix = 'site.speaker.' + id + '.'
@@ -356,6 +529,47 @@ for (const d of DIRECTIONS) {
   add(`site.direction.${d.slug}.text`, d.text, section, 'Описание услуги')
   d.points.forEach((value, i) => add(`site.direction.${d.slug}.points.${i}`, value, section))
 }
+// The page editor only lists slides in the current selection, in display order.
+const slideFields = new Map<string, Field & { source?: string }>()
+for (const { project, photoKey, videoKey } of sliderCatalog('home')) {
+  const source = projectCase(project).coverKey
+  slideFields.set(photoKey, { key: photoKey, section: 'home', label: 'Выбранные проекты · ' + project.title,
+    photo: true, source, value: project.cover, videoKey })
+}
+// Start with the project's published data. Customizing one direction leaves
+// the original project and all other sliders untouched.
+for (const [section, direction] of directionSliders) {
+  for (const { project, prefix, titleKey, photoKey, videoKey } of sliderCatalog(direction)) {
+    const source = 'site.content.projects.' + project.slug + '.'
+    for (const [key, property, label] of [
+      [titleKey, 'title', 'название'],
+      [prefix + 'client', 'client', 'заказчик'],
+      [prefix + 'description', 'text', 'описание'],
+      [photoKey, 'cover', 'фото или видео'],
+    ]) {
+      const original = fields[source + property]
+      slideFields.set(key, { key, section, label, value: original.value, photo: original.photo,
+        videoKey: key === photoKey ? videoKey : undefined, source: original.key })
+    }
+  }
+}
+for (const { project, titleKey, photoKey, videoKey } of sliderCatalog('company')) {
+  const source = 'site.content.projects.' + project.slug + '.'
+  // Keep the four original captions and photos, including the custom SIBUR cover.
+  const originalTitle = fields[titleKey]?.value
+  const originalPhoto = fields[photoKey]?.value ?? originalCompanyPhotos.get(project.slug)
+  slideFields.set(titleKey, {
+    key: titleKey, section: 'company', label: 'название', photo: false,
+    value: originalTitle ?? project.title, source: source + 'title',
+  })
+  slideFields.set(photoKey, {
+    key: photoKey, section: 'company', label: 'фото или видео', photo: true, videoKey,
+    value: originalPhoto ?? fields[source + 'cover'].value, source: source + 'cover',
+  })
+  // The settings panel lists the selected fields above, in the current slide order.
+  delete fields[titleKey]
+  delete fields[photoKey]
+}
 for (const [key, value] of Object.entries(studioCopy)) add('site.studio.' + key, value, 'direction-design')
 for (const service of studioServices) {
   const section = 'studio-' + service.slug
@@ -367,6 +581,19 @@ for (const service of studioServices) {
     add(service.prefix + 'image' + i, '/brand/studio/' + image + '.jpg', section, 'Иллюстрация · ' + caption)
     add(service.prefix + 'caption' + i, caption, section, 'Подпись к иллюстрации ' + (i + 1))
   })
+  for (const { project, prefix, example, videoKey } of sliderCatalog(service)) {
+    const source = 'site.content.projects.' + project.slug + '.'
+    function slideField(prop: string, label: string, value: string, inherit?: string) {
+      const key = prefix + prop
+      slideFields.set(key, { key, section, label, value, photo: prop === 'photo',
+        videoKey: prop === 'photo' ? videoKey : undefined, source: inherit && source + inherit })
+    }
+    slideField('title', 'название', project.title, 'title')
+    slideField('format', 'тип работы', example?.format ?? project.category, example ? undefined : 'category')
+    slideField('description', 'описание', example?.description ?? project.text, example ? undefined : 'text')
+    slideField('link', 'ссылка на проект', '/projects/' + project.slug)
+    slideField('photo', 'фото или видео', fields[source + 'cover'].value, 'cover')
+  }
 }
 for (const [key, value] of Object.entries({
   'hero.title': 'Направления', 'hero.summary': 'Проектируем, производим и монтируем рекламу. Оформляем предприятия, магазины и городские пространства, брендируем транспорт и размещаем рекламу.',
@@ -378,14 +605,34 @@ for (const [name, value] of Object.entries({
   phoneError: 'Проверьте номер. Например, +7 (912) 345-67-89',
 })) add('form.' + name, value, 'form')
 
-export function fieldValue(snapshot: SiteSnapshot, key: string, fallback?: string) {
+export function isSlidePhoto(key: string) {
+  return !!slideFields.get(key)?.photo
+}
+
+export function fieldValue(snapshot: SiteSnapshot, key: string, fallback?: string): string {
   const value = snapshot.content[key]
   if (typeof value === 'string') return value
-  const field = key.startsWith('site.tour.') ? editorField(key) : fields[key]
+  if (value?.projectPhoto) {
+    const source = resolveProjectPhoto(snapshot.content, key, value.projectPhoto)
+    if (source) {
+      const src = fieldValue(snapshot, source).split('#cms=')[0]
+      if (src) return src + '#cms=' + encodeURIComponent(key)
+    }
+  }
+  const slide = slideFields.get(key)
+  const field = slide ?? (key.startsWith('site.tour.') ? editorField(key) : fields[key])
+  const source = slide?.source
+  if (source && fallback === undefined) {
+    // Preserve each slider's original artwork until the project cover is edited.
+    const original = fieldValue(snapshot, source, slide.value)
+    if (!value && !snapshot.annotate) return original
+    fallback = slide.photo ? original.split('#cms=')[0] : original
+  }
   fallback ??= field?.value ?? (copy as Record<string, string>)[key] ?? ''
   if (!value) return snapshot.annotate && field?.photo ? fallback + '#cms=' + encodeURIComponent(key) : fallback
   // Keep the field identity when several placements use the same source photo.
-  const src = (value.object && snapshot.urls[value.object]) || fallback
+  const original = value.originalPhoto && photoProject(value.originalPhoto) && fields[value.originalPhoto]?.value
+  const src = (value.object && snapshot.urls[value.object]) || original || fallback
   return src ? src + '#cms=' + encodeURIComponent(key) : ''
 }
 

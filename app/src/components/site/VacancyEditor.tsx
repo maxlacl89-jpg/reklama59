@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, Eye, EyeOff, Plus, Trash2, X } from 'lucide-react'
 import { useSiteSnapshot } from '@/lib/site-cms'
 import { excludedJobKey, vacancyKeysToRemove, vacancyLink, vacancyOrderKey, vacancyPrefix, type CareerVacancy } from '@/lib/vacancies'
@@ -80,7 +80,7 @@ export function AddVacancy({ cards }: { cards: CareerVacancy[] }) {
   </div>
 }
 
-export function VacancyControls({ cards, position }: { cards: CareerVacancy[]; position: number }) {
+export function VacancyControls({ cards, position, grip }: { grip: ReactNode; cards: CareerVacancy[]; position: number }) {
   const { busy, change } = useInlineEditing()
   const { content } = useSiteSnapshot()
   const [confirm, setConfirm] = useState(false)
@@ -110,7 +110,7 @@ export function VacancyControls({ cards, position }: { cards: CareerVacancy[]; p
       <button type="button" disabled={busy} onClick={() => setConfirm(false)}>Отмена</button>
       <button type="button" className="vacancy-delete" disabled={busy} onClick={remove}>Да, удалить</button>
     </> : <>
-      <span>{position + 1}</span>
+      {grip || <span>{position + 1}</span>}
       <button type="button" disabled={busy || !position} aria-label={'Переместить выше — ' + label}
         title="Переместить выше" onClick={() => move(position - 1)}><ArrowUp size={17} /></button>
       <button type="button" disabled={busy || position === cards.length - 1} aria-label={'Переместить ниже — ' + label}

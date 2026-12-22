@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, Eye, EyeOff, Plus, Trash2, X } from 'lucide-react'
 import { tourKey } from '@/data/excursions'
 import { useSiteSnapshot } from '@/lib/site-cms'
@@ -71,7 +71,7 @@ export function AddTour({ cards }: { cards: TourCardData[] }) {
   </div>
 }
 
-export function TourControls({ cards, position }: { cards: TourCardData[]; position: number }) {
+export function TourControls({ cards, position, grip }: { grip: ReactNode; cards: TourCardData[]; position: number }) {
   const { busy, change } = useInlineEditing()
   const { content } = useSiteSnapshot()
   const [confirm, setConfirm] = useState(false)
@@ -99,6 +99,7 @@ export function TourControls({ cards, position }: { cards: TourCardData[]; posit
       <button type="button" disabled={busy} onClick={() => setConfirm(false)}>Отмена</button>
       <button type="button" className="vacancy-delete" disabled={busy} onClick={remove}>Да, удалить</button>
     </> : <>
+      {grip}
       <button type="button" disabled={busy || position === 0} onClick={() => move(position - 1)}
         title="Переместить выше" aria-label={'Переместить выше — ' + label}><ArrowUp size={17} /></button>
       <button type="button" disabled={busy || position === cards.length - 1} onClick={() => move(position + 1)}

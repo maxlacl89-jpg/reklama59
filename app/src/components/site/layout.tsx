@@ -8,7 +8,7 @@ import { Link, useLocation } from 'react-router'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowUpRight, Download, PenLine, RotateCcw, Upload, X } from 'lucide-react'
 import { Root as DialogRoot, Trigger as DialogTrigger } from '@radix-ui/react-dialog'
-import { DIRECTIONS } from '@/data/content'
+import { navDirections, navIds } from '@/lib/item-order'
 import { useContent } from '@/lib/content'
 import { Brackets } from './ui'
 import { studioPath } from '@/data/studio'
@@ -19,16 +19,8 @@ import { HomeNavigation, MenuButtonLabel } from './HomeNavigation'
 
 function useMenu() {
   const field = useSiteValue()
-  return [
-  { label: field('site.shared.company'), to: '/company' },
-  { label: field('site.shared.directions'), to: '/directions' },
-  { label: field('site.shared.production'), to: '/production' },
-  { label: field('site.shared.projects'), to: '/projects' },
-  { label: field('site.shared.excursions'), to: '/excursions' },
-  { label: field('site.shared.career'), to: '/career' },
-  { label: field('site.shared.articles'), to: '/articles' },
-  { label: field('site.shared.contacts'), to: '/contacts' },
-]
+  const { content } = useSiteSnapshot()
+  return navIds(content, 'menu').map(id => ({ label: field('site.shared.' + id), to: '/' + id }))
 }
 
 /* ===================== ШАПКА ===================== */
@@ -90,7 +82,7 @@ export function Footer() {
           <div>
             <h4 className="mb-4 text-xs font-bold uppercase tracking-[0.25em] text-white/40">{textField('site.shared.directions')}</h4>
             <div className="grid gap-2">
-              {DIRECTIONS.slice(0, 6).map((d) => (
+              {navDirections(directions, 'footerDirections').slice(0, 6).map((d) => (
                 <Link key={d.slug} to={safeLink(textAt(directions, `card.${d.slug}.link`, ''), `/directions/${d.slug}`)} className="text-sm text-white/65 transition-colors hover:text-white">
                   {textField(`card.${d.slug}.title`, d.menu)}
                 </Link>
@@ -100,20 +92,22 @@ export function Footer() {
           <div>
             <h4 className="mb-4 text-xs font-bold uppercase tracking-[0.25em] text-white/40">{textField('site.shared.company')}</h4>
             <div className="grid gap-2">
-              <Link to="/company" className="text-sm text-white/65 transition-colors hover:text-white">{textField('site.shared.about')}</Link>
-              <Link to="/projects" className="text-sm text-white/65 transition-colors hover:text-white">{textField('site.shared.projects')}</Link>
-              <Link to="/excursions" className="text-sm text-white/65 transition-colors hover:text-white">{textField('site.shared.excursions')}</Link>
-              <Link to="/career" className="text-sm text-white/65 transition-colors hover:text-white">{textField('site.shared.career')}</Link>
-              <Link to="/articles" className="text-sm text-white/65 transition-colors hover:text-white">{textField('site.shared.articles')}</Link>
+              {navIds(directions, 'footerCompany').map(id => (
+                <Link key={id} to={'/' + id} className="text-sm text-white/65 transition-colors hover:text-white">
+                  {textField('site.shared.' + (id === 'company' ? 'about' : id))}
+                </Link>
+              ))}
             </div>
           </div>
           <div>
             <h4 className="mb-4 text-xs font-bold uppercase tracking-[0.25em] text-white/40">{textField('site.shared.contacts')}</h4>
             <div className="grid gap-2 text-sm text-white/65">
-              <a href={`tel:${t('contacts.phone').replace(/[^+\d]/g, '')}`} className="transition-colors hover:text-white">{contentField('contacts.phone')}</a>
-              <a href={`mailto:${t('contacts.email')}`} className="transition-colors hover:text-white">{contentField('contacts.email')}</a>
-              <span>{contentField('contacts.address')}</span>
-              <span>{contentField('contacts.hours')}</span>
+              {navIds(directions, 'footerContacts').map(id => {
+                const value = contentField('contacts.' + id)
+                if (id !== 'phone' && id !== 'email') return <span key={id}>{value}</span>
+                const href = id === 'phone' ? 'tel:' + t('contacts.phone').replace(/[^+\d]/g, '') : 'mailto:' + t('contacts.email')
+                return <a key={id} href={href} className="transition-colors hover:text-white">{value}</a>
+              })}
             </div>
           </div>
         </div>

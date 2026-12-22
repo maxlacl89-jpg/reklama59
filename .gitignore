@@ -19,5 +19,7 @@ published/*
 !published/content.json
 !published/*.jpg
 !published/*.webp
+!published/*.mp4
+!published/*.webm
 app/public/hh-feed/
 local/client/hh-feed/

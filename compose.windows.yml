@@ -63,7 +63,7 @@ services:
       DATABASE_URL: postgres://postgres:${DB_PASSWORD}@db:5432/postgres
       STORAGE_BACKEND: file
       FILE_STORAGE_BACKEND_PATH: /var/lib/storage
-      FILE_SIZE_LIMIT: 5242880
+      FILE_SIZE_LIMIT: 26214400
       TENANT_ID: local
       REGION: local
       GLOBAL_S3_BUCKET: local

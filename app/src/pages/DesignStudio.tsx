@@ -1,3 +1,7 @@
+import { blockVisible } from '@/lib/page-blocks'
+import { Block, PageBlocks } from '@/components/site/PageBlocks'
+import { orderedSlugs } from '@/lib/item-order'
+import { OrderedItems } from '@/components/site/OrderedItems'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { ArrowDown, ArrowDownRight, ArrowLeft, ArrowUpRight } from 'lucide-react'
@@ -6,13 +10,16 @@ import { textField, useInlineEditing } from '@/components/site/InlineField'
 import { SitePhoto } from '@/components/site/SitePhoto'
 import { AnimatedField } from '@/components/site/WordReveal'
 import { StudioGalleryEditor } from '@/components/site/StudioGalleryEditor'
+import { StudioVideo } from '@/components/site/StudioVideo'
+import { ProjectCarousel } from '@/components/site/ProjectCarousel'
 import { studioGallery, workDisplay, type StudioWork } from '@/lib/studio-gallery'
 import { crmSetting } from '@/data/crm-forms'
 import { studioPath, studioServices, type StudioService } from '@/data/studio'
-import { useSiteSnapshot } from '@/lib/site-cms'
+import { sliderItems, type ProjectSlide } from '@/lib/project-slider'
+import { safeLink, useSiteSnapshot } from '@/lib/site-cms'
 import { useSiteValue } from '@/lib/site-fields'
 import { TextPlacement } from '@/lib/typography'
-import { DirectionForm } from './Directions'
+import { DirectionForm, DirectionProjects } from './Directions'
 import { NotFound } from './Misc'
 import './DesignStudio.css'
 
@@ -41,7 +48,8 @@ function WorkCard({ work, eager }: { work: StudioWork; eager: boolean }) {
   const { title, src } = workDisplay(work, field)
   const alt = work.source && !work.customPhoto && work.source.labelKey !== work.source.titleKey ? field(work.source.labelKey) : ''
   return <Link className="studio-tile" data-studio-work={work.id} to={work.path} draggable={false}>
-    <SitePhoto src={src} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" />
+    <SitePhoto src={src} alt={alt} aria-hidden={work.video ? true : undefined} loading={eager ? 'eager' : 'lazy'} decoding="async" />
+    {work.video && <StudioVideo video={work.video} />}
     <div className="studio-tile-caption">
       <div>
         <small>{textField(work.kind === 'cases' ? 'site.studio.project' : 'site.studio.example')}</small>
@@ -170,15 +178,6 @@ function StudioShowcase() {
     return () => { observer.disconnect(); area.style.removeProperty('--studio-tools') }
   }, [active])
   return <section className="studio-showcase" ref={showcase}>
-    <div className="studio-hero">
-      <div className="studio-center">
-        <p>{textField('site.direction.design.title')}</p>
-        <h1>{textField('site.studio.name')} {textField('site.studio.brand')}</h1>
-        <a className="studio-jump" href="#studio-works" onClick={jumpToSection}>
-          {textField('site.studio.work')} <ArrowDown size={16} strokeWidth={1.6} aria-hidden />
-        </a>
-      </div>
-    </div>
     {active ? <StudioGalleryEditor works={gallery} /> : gallery.length > 0 && <StudioWall gallery={gallery} />}
   </section>
 }
@@ -192,8 +191,12 @@ function StudioWall({ gallery }: { gallery: StudioWork[] }) {
   </div>
 }
 
+const serviceOrderKey = 'site.studio.serviceOrder'
+
 function WorkIndex() {
-  const [picked, setPicked] = useState(studioServices[0])
+  const { content } = useSiteSnapshot()
+  const services = orderedSlugs(content, serviceOrderKey, studioServices)
+  const [picked, setPicked] = useState(services[0])
   return <section id="studio-works" className="studio-index">
     <div className="studio-intro">
       <h2>
@@ -204,13 +207,15 @@ function WorkIndex() {
     </div>
     <div className="studio-selector">
       <div className="studio-rows">
-        {studioServices.map((service, i) => <Link key={service.slug} to={service.path}
-          data-selected={service === picked} onPointerEnter={() => setPicked(service)} onFocus={() => setPicked(service)}>
-          <span className="studio-count" aria-hidden>0{i + 1}</span>
-          <div className="studio-thumb"><StudioImage service={service} index={0} small /></div>
-          <h3><AnimatedField fieldKey={service.titleKey} heading /></h3>
-          <ArrowUpRight aria-hidden strokeWidth={1.4} />
-        </Link>)}
+        <OrderedItems items={services} id={service => service.slug} orderKey={serviceOrderKey} label="Вид работ" resolved>
+          {(service, i, row) => <Link {...row.props} to={service.path}
+            data-selected={service === picked} onPointerEnter={() => setPicked(service)} onFocus={() => setPicked(service)}>
+            {row.grip || <span className="studio-count" aria-hidden>0{i + 1}</span>}
+            <div className="studio-thumb"><StudioImage service={service} index={0} small /></div>
+            <h3><AnimatedField fieldKey={service.titleKey} heading /></h3>
+            <ArrowUpRight aria-hidden strokeWidth={1.4} />
+          </Link>}
+        </OrderedItems>
       </div>
       <Link to={picked.path} className="studio-preview" key={picked.slug} tabIndex={-1}>
         <StudioImage service={picked} index={0} />
@@ -230,37 +235,88 @@ function Example({ service, index }: { service: StudioService; index: number }) 
   </figure>
 }
 
+function ServicePortfolio({ service, items }: { service: StudioService; items: ProjectSlide[] }) {
+  const field = useSiteValue()
+  const slides = items.map(item => ({
+    ...item,
+    link: safeLink(field(item.prefix + 'link').trim(), ''),
+    details: <>
+      <p className="studio-format">
+        {textField(item.project.concept ? 'site.studio.example' : 'site.studio.project')} · {textField(item.prefix + 'format', field(item.prefix + 'format'))}
+      </p>
+      <p><AnimatedField fieldKey={item.prefix + 'description'} fallback={field(item.prefix + 'description')} /></p>
+    </>,
+  }))
+  return <div className="studio-portfolio">
+    <h2><AnimatedField fieldKey="site.studio.portfolio" heading /></h2>
+    <ProjectCarousel slider={service} label={field('site.studio.portfolio')} slides={slides} />
+  </div>
+}
+
 function ServiceStory({ service }: { service: StudioService }) {
-  const i = studioServices.indexOf(service)
-  const next = studioServices[(i + 1) % studioServices.length]
-  return <article className="studio-story">
-    <Link className="studio-jump" to={studioPath + '#studio-works'}><ArrowLeft size={18} />{textField('site.studio.back')}</Link>
-    <div className="studio-spread">
-      <div>
-        <TextPlacement.Provider value="detail">
-          <p className="studio-tag">{textField('site.studio.name')} {textField('site.studio.brand')} / 0{i + 1}</p>
-          <h1><AnimatedField fieldKey={service.titleKey} heading /></h1>
-        </TextPlacement.Provider>
-        <h2>{textField('site.studio.what')}</h2>
-        <p><AnimatedField fieldKey={service.prefix + 'what'} /></p>
-        <a href="#lead-form" className="studio-action" onClick={jumpToSection}>{textField('site.directions.action')}<ArrowDownRight aria-hidden /></a>
-      </div>
-      <Example service={service} index={0} />
-    </div>
-    <div className="studio-spread studio-more">
-      <Example service={service} index={1} />
-      <div>
-        {(['why', 'when'] as const).map(question => <div key={question}>
-          <h2><AnimatedField fieldKey={'site.studio.' + question} heading /></h2>
-          <p><AnimatedField fieldKey={service.prefix + question} /></p>
-        </div>)}
-      </div>
-    </div>
-    <Link className="studio-next" to={next.path}>
-      <span className="studio-tag">{textField('site.studio.next')}</span>
-      <span>{textField(next.titleKey)}</span><ArrowUpRight strokeWidth={1.4} aria-hidden />
-    </Link>
-  </article>
+  const { content } = useSiteSnapshot()
+  const { active } = useInlineEditing()
+  const items = sliderItems(service, content)
+  const showPortfolio = (active || items.length > 0) && blockVisible(content, service.prefix + 'blockOrder', 'portfolio')
+  const showForm = blockVisible(content, service.prefix + 'blockOrder', 'form')
+  const showWork = blockVisible(content, 'site.direction.design.blockOrder', 'work')
+  const services = orderedSlugs(content, serviceOrderKey, studioServices)
+  const i = services.indexOf(service)
+  const next = services[(i + 1) % services.length]
+  return (
+    <PageBlocks orderKey={service.prefix + 'blockOrder'} frames={{
+      story: nodes => <div className="studio"><article className="studio-story">{nodes}</article></div>,
+    }}>
+      <Block id="intro" label="Название и описание услуги" frame="story">
+        <Link className="studio-jump" to={showWork ? studioPath + '#studio-works' : studioPath}><ArrowLeft size={18} />{textField('site.studio.back')}</Link>
+        <div className="studio-spread">
+          <div>
+            <TextPlacement.Provider value="detail">
+              <p className="studio-tag">{textField('site.studio.name')} {textField('site.studio.brand')} / 0{i + 1}</p>
+              <h1><AnimatedField fieldKey={service.titleKey} heading /></h1>
+            </TextPlacement.Provider>
+            <h2>{textField('site.studio.what')}</h2>
+            <p><AnimatedField fieldKey={service.prefix + 'what'} /></p>
+            <div className="studio-story-actions">
+              {showForm && <a href="#lead-form" className="studio-action" onClick={jumpToSection}>{textField('site.directions.action')}<ArrowDownRight aria-hidden /></a>}
+              {showPortfolio && <TextPlacement.Provider value="studioJump">
+                <a href="#studio-portfolio" className="studio-jump" onClick={jumpToSection}>
+                  {textField('site.studio.portfolio')}<ArrowDown size={17} aria-hidden />
+                </a>
+              </TextPlacement.Provider>}
+            </div>
+          </div>
+          <Example service={service} index={0} />
+        </div>
+      </Block>
+      <Block id="benefits" label="Когда нужна услуга" frame="story">
+        <div className="studio-spread studio-more">
+          <Example service={service} index={1} />
+          <div>
+            <OrderedItems items={['why', 'when'] as const} id={key => key} orderKey={service.prefix + 'questionOrder'} label="Раздел">
+              {(question, _, row) => <div {...row.props}>
+                {row.grip}
+                <h2><AnimatedField fieldKey={'site.studio.' + question} heading /></h2>
+                <p><AnimatedField fieldKey={service.prefix + question} /></p>
+              </div>}
+            </OrderedItems>
+          </div>
+        </div>
+      </Block>
+      <Block id="portfolio" label="Примеры работ" frame="story">
+        {showPortfolio && <ServicePortfolio key={service.slug} service={service} items={items} />}
+      </Block>
+      <Block id="next" label="Следующий вид работ" frame="story">
+        <Link className="studio-next" to={next.path}>
+          <span className="studio-tag">{textField('site.studio.next')}</span>
+          <span>{textField(next.titleKey)}</span><ArrowUpRight strokeWidth={1.4} aria-hidden />
+        </Link>
+      </Block>
+      <Block id="form" label="Форма заявки">
+        <DirectionForm form={crmSetting(content, 'design').current} />
+      </Block>
+    </PageBlocks>
+  )
 }
 
 export default function DesignStudio() {
@@ -268,10 +324,35 @@ export default function DesignStudio() {
   const { content } = useSiteSnapshot()
   const selected = studioServices.find(item => item.slug === service)
   if (service && !selected) return <NotFound />
-  return <>
-    <div className="studio">
-      {selected ? <ServiceStory service={selected} /> : <><StudioShowcase /><WorkIndex /></>}
-    </div>
-    <DirectionForm form={crmSetting(content, 'design').current} />
-  </>
+  if (selected) return <ServiceStory service={selected} />
+  return (
+    <PageBlocks orderKey="site.direction.design.blockOrder" frames={{ studio: nodes => <div className="studio">{nodes}</div> }}>
+      <Block id="intro" label="Название студии" frame="studio">
+        <div className="studio-showcase">
+          <div className="studio-hero">
+            <div className="studio-center">
+              <p>{textField('site.direction.design.title')}</p>
+              <h1>{textField('site.studio.name')} {textField('site.studio.brand')}</h1>
+              {blockVisible(content, 'site.direction.design.blockOrder', 'work') &&
+                <a className="studio-jump" href="#studio-works" onClick={jumpToSection}>
+                  {textField('site.studio.work')} <ArrowDown size={16} strokeWidth={1.6} aria-hidden />
+                </a>}
+            </div>
+          </div>
+        </div>
+      </Block>
+      <Block id="gallery" label="Галерея студии" frame="studio">
+        <StudioShowcase />
+      </Block>
+      <Block id="work" label="Виды работ" frame="studio">
+        <WorkIndex />
+      </Block>
+      <Block id="projects" label="Слайдер проектов" frame="studio">
+        <DirectionProjects section="direction-design" />
+      </Block>
+      <Block id="form" label="Форма заявки">
+        <DirectionForm form={crmSetting(content, 'design').current} />
+      </Block>
+    </PageBlocks>
+  )
 }

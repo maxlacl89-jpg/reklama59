@@ -3,7 +3,7 @@ const fs = require('node:fs')
 const { execFileSync } = require('node:child_process')
 const { isDeepStrictEqual: same } = require('node:util')
 const { git, branch, check, split, Stop, withGitLock, verifyRepo } = require('./git-send.cjs')
-const { hash, marker, images, request, photo, photoType, setLocalURL } = require('./materials.cjs')
+const { hash, marker, images, request, photo, photoType, mediaLimit, setLocalURL } = require('./materials.cjs')
 
 const journal = '.r59-local/materials/incoming.json'
 const rebuild = '.r59-local/materials/rebuild'
@@ -73,16 +73,16 @@ async function backup(job,head,next,token) {
 async function importPhotos(target,next,token) {
   for (const name of images(target)) {
     const ref = next + ':published/' + name
-    const size = Number(git(['cat-file','-s',ref],'В Git отсутствует фото ' + name))
-    check(size > 0 && size <= 5242880,'Проверьте размер фото ' + name)
-    const data = execFileSync('git',['cat-file','blob',ref],{windowsHide:true,maxBuffer:5242880,stdio:'pipe'})
+    const size = Number(git(['cat-file','-s',ref],'В Git отсутствует медиафайл ' + name))
+    check(size > 0 && size <= mediaLimit,'Проверьте размер медиафайла ' + name)
+    const data = execFileSync('git',['cat-file','blob',ref],{windowsHide:true,maxBuffer:mediaLimit,stdio:'pipe'})
     try {
       await request('/storage/v1/object/directions/' + name,token,data,photoType(name))
     } catch (error) {
       // Only accept a duplicate when the immutable object has identical bytes.
       if (![400,409].includes(error.status)) throw error
     }
-    check((await photo(name,token)).equals(data),'Фото с таким именем отличается. Локальный файл сохранён.')
+    check((await photo(name,token)).equals(data),'Медиафайл с таким именем отличается. Локальный файл сохранён.')
   }
 }
 
@@ -125,7 +125,7 @@ async function pull(local,job) {
       await importPhotos(target,next,local.SERVICE_KEY)
     } catch (error) {
       if (error instanceof Stop) throw error
-      throw new Stop('Не удалось сохранить копию или проверить фотографии. Обновление остановлено.')
+      throw new Stop('Не удалось сохранить копию или проверить медиафайлы. Обновление остановлено.')
     }
     verifyRepo()
     check(git(['rev-parse','HEAD']).trim() === head,'Ветка изменилась во время загрузки. Повторите.')

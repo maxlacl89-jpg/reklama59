@@ -9,7 +9,16 @@ const key = import.meta.env.VITE_CMS_PUBLISHABLE_KEY
 export const cms = url && key ? createClient(new URL(url, window.location.origin).href, key) : null
 
 export interface CmsPhoto {
+  motion?: 'orbit' | 'pulse'
   object?: string
+  // A catalog field ID, never a temporary signed URL. Keep the previous upload for undo.
+  projectPhoto?: string
+  // Project still paired with a clip in a linked home placement.
+  linkedPhoto?: string
+  // A gallery cover is a snapshot. Built-in photos use their static field ID.
+  originalPhoto?: string
+  gallerySource?: string
+  openProject?: boolean
   alt: string
   x: number
   y: number

@@ -1,5 +1,7 @@
 /* Исходное наполнение сайта и формат экспорта прежнего локального редактора. */
 
+import { studioProjects, studioServices } from './studio'
+
 export interface StatItem { value: string; label: string }
 export interface HistoryItem { year: string; text: string }
 export interface DocItem { name: string }
@@ -19,6 +21,8 @@ export interface Direction {
 }
 
 export interface Project {
+  concept?: boolean
+  motion?: 'orbit' | 'pulse'
   slug: string
   title: string
   client: string
@@ -143,9 +147,9 @@ export const DIRECTIONS: Direction[] = [
     title: 'Студия дизайна',
     short: 'Графический дизайн, фирменный стиль, архитектурная среда, моушн и видео.',
     text: 'Подбираем цвет, шрифт и графику так, чтобы ваш бренд узнавали на полке, на улице и на экране.',
-    points: ['Графический дизайн', 'Фирменный стиль', 'Архитектурная среда', 'Моушн-дизайн и видео'],
+    points: studioServices.map(service => service.name),
     image: '/projects/goodlife/1.jpg',
-    projectSlugs: ['may9', 'blogers', 'goodlife', 'harats'],
+    projectSlugs: studioProjects.map(project => project.slug),
   },
   {
     slug: 'print',
@@ -340,6 +344,7 @@ export const PROJECTS: Project[] = [
     images: ['/projects/uralhim/1.jpg', '/projects/uralhim/2.jpg'],
     text: 'Производство информационных стендов для производственных подразделений: стенды безопасности, стенды-книги, информационные доски.',
   },
+  ...studioProjects,
 ]
 
 export const COMPANY_ADDRESS = '614530, Пермский муниципальный округ, с. Фролы, ул. Садовая, д. 20а'

@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react'
+import { useRef, type HTMLAttributes, type ReactNode } from 'react'
 import { useInView } from 'framer-motion'
 import { textField, useInlineEditing } from './InlineField'
 import { useSiteValue } from '@/lib/site-fields'
@@ -6,10 +6,11 @@ import { formatStyle, useTextStyle } from '@/lib/typography'
 import { linkedText, styledText } from './FormattedText'
 import './RollingFact.css'
 
-export function RollingFact({ fieldKey, labelKey, controls }: {
+export function RollingFact({ fieldKey, labelKey, controls, itemProps }: {
   fieldKey: string
   labelKey: string
   controls?: ReactNode
+  itemProps?: HTMLAttributes<HTMLElement>
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const visible = useInView(ref, { amount: 0.45 })
@@ -25,7 +26,7 @@ export function RollingFact({ fieldKey, labelKey, controls }: {
   const parts = /^(\d{1,6}(?:[ \u00a0\u202f]\d{3})?)(\s*[^\d]*)$/.exec(value)
 
   return (
-    <div ref={ref} className={visible && !active ? 'rolling-playing' : undefined}>
+    <div {...itemProps} ref={ref} className={visible && !active ? 'rolling-playing' : undefined}>
       <dt>{textField(labelKey)}{active && controls}</dt>
       <dd>
         {active || !parts ? textField(fieldKey) : (

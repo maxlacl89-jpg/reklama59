@@ -6,6 +6,29 @@ const os = require('node:os')
 const path = require('node:path')
 const child = require('node:child_process')
 
+test('public gallery media names, types and transfer size', async t => {
+  const { images, photoType, mediaLimit, photo } = require('./materials.cjs')
+  const id = '11111111-2222-3333-4444-555555555555'
+  const files = [id+'.mp4',id+'.webm',id+'.jpg',id+'.webp']
+  const doc = Object.fromEntries([...files,files[0]].map((object,i)=>['site.studio.gallery.work-'+i+'.video',{object}]))
+  assert.deepEqual([...images(doc)],files)
+  assert.deepEqual(files.map(photoType),['video/mp4','video/webm','image/jpeg','image/webp'])
+  const {safePath} = require('./git-send.cjs')
+  for (const file of files) {
+    const relative = 'published/' + file
+    assert.ok(safePath(relative))
+    const ignored = child.spawnSync('git',['check-ignore','--no-index','-q',relative],{windowsHide:true})
+    assert.equal(ignored.status,1,relative + ' must be available to Git')
+  }
+  assert.equal(mediaLimit,25 * 1024 * 1024)
+  assert.throws(()=>images({video:{object:'../'+files[0]}}))
+  assert.throws(()=>images({video:{object:id+'.svg'}}))
+  const data = Buffer.alloc(6 * 1024 * 1024, 17)
+  t.mock.method(globalThis,'fetch',async () => new Response(data,{headers:{'content-type':'video/mp4'}}))
+  assert.ok((await photo(files[0],'test')).equals(data))
+  await assert.rejects(photo(files[1],'test'), /формат/)
+})
+
 test('site-admin, export, repeat, pending commits, divergent remote and privacy', async t => {
   const prior = process.cwd()
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'r59-git-test-'))
@@ -43,13 +66,17 @@ test('site-admin, export, repeat, pending commits, divergent remote and privacy'
   assert.equal(safePath('.r59-local/env'),false)
   assert.ok(hasSecret('SMTP_PASSWORD=' + 'x'.repeat(30)))
   const photo = '11111111-2222-3333-4444-555555555555.webp'
+  const video = '22222222-3333-4444-5555-666666666666.webm'
+  const clip = Buffer.alloc(6 * 1024 * 1024, 17)
   let content = {}
   t.mock.method(globalThis,'fetch',async url => url.endsWith(photo)
     ? new Response('test-photo',{headers:{'content-type':'image/webp'}})
+    : url.endsWith(video) ? new Response(clip,{headers:{'content-type':'video/webm'}})
     : Response.json(content))
   const local = {url:'http://127.0.0.1:5959', ANON_KEY:'test'}
   await send(local)
   content = { 'site.home.cityPhoto':{object:photo}, 'site.home.title':'Новый заголовок' }
+  content['site.studio.gallery.project-pulse.video'] = {object:video,alt:'',x:50,y:50}
   fs.writeFileSync('.env','ignored')
   fs.writeFileSync('.r59-local/LOGIN.txt','ignored')
   fs.writeFileSync('page.ts','updated\n')
@@ -60,6 +87,7 @@ test('site-admin, export, repeat, pending commits, divergent remote and privacy'
   assert.equal(git('show',pushed + ':page.ts'),'updated')
   assert.deepEqual(JSON.parse(git('show',pushed + ':published/content.json')),content)
   assert.equal(git('show',pushed + ':published/' + photo),'test-photo')
+  assert.equal(Number(git('cat-file','-s',pushed + ':published/' + video)),clip.length)
   assert.equal(git('ls-files','.env','.r59-local'),'')
   assert.match(await send(local),/Изменений нет/)
   assert.equal(git('rev-parse','HEAD'),pushed)
@@ -93,6 +121,7 @@ test('site-admin, export, repeat, pending commits, divergent remote and privacy'
   const backup = JSON.parse(fs.readFileSync('.r59-local/git-backups/' + job.ticket + '/cms.json','utf8'))
   assert.deepEqual(backup.draft,job.draft)
   assert.equal(fs.readFileSync('.r59-local/git-backups/' + job.ticket + '/' + photo,'utf8'),'test-photo')
+  assert.ok(fs.readFileSync('.r59-local/git-backups/' + job.ticket + '/' + video).equals(clip))
   assert.match(await pull(local,job),/Уже актуально/)
   git('commit','--allow-empty','-m','local change')
   await assert.rejects(pull(local,job),/локальные коммиты/)

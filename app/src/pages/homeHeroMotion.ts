@@ -107,7 +107,8 @@ function placeTile(el: HTMLElement, origin: Placement, rank: number, mobile: boo
   }
 }
 
-export function animateHero(hero: HTMLElement, mobile: boolean, onGather: (active: boolean) => void) {
+export function animateHero(hero: HTMLElement, mobile: boolean, onGather: (active: boolean) => void,
+  onCover: (covered: boolean) => void) {
   const tiles = Array.from(hero.querySelectorAll<HTMLElement>('.hero-tile'))
   const copy = hero.querySelector<HTMLElement>('.hero-copy')
   const header = document.querySelector<HTMLElement>('.site-header--home')
@@ -123,6 +124,7 @@ export function animateHero(hero: HTMLElement, mobile: boolean, onGather: (activ
   })
   let origins = measure()
   let gathering = false
+  let covered = false
   let last = -1
   const drift = tiles.map(tile => {
     const target = tile.querySelector('.hero-drift')
@@ -168,6 +170,11 @@ export function animateHero(hero: HTMLElement, mobile: boolean, onGather: (activ
     bottom.style.opacity = String(caption)
     header?.style.setProperty('--hero-chrome', String(Math.max(caption, clamp((pages - 1.6) / .22))))
     hero.classList.toggle('is-expanding', pages >= 1.57)
+    // The top tile fills the frame and hides the other seven at this point.
+    if (covered !== (pages > 1.79)) {
+      covered = pages > 1.79
+      onCover(covered)
+    }
     const ranks = mobile ? [7,3,5,4,6,0,1,2] :
       w / h < 1.42 ? [7,4,5,1,2,6,0,3] : [7,4,5,2,1,6,0,3]
     tiles.forEach((tile, i) => placeTile(tile, origins[i], ranks[i], mobile, w, h, fw, fh, pages))
@@ -199,5 +206,6 @@ export function animateHero(hero: HTMLElement, mobile: boolean, onGather: (activ
       for (const prop of ['transform', 'width', 'height', 'z-index', 'visibility', '--corner']) tile.style.removeProperty(prop)
     }
     if (gathering) onGather(false)
+    if (covered) onCover(false)
   }
 }

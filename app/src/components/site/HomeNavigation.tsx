@@ -2,7 +2,8 @@ import { Fragment, useEffect, useRef, useState } from 'react'
 import { Close, Content, Overlay, Portal, Title } from '@radix-ui/react-dialog'
 import { ArrowRight, ArrowUpRight, ChevronDown } from 'lucide-react'
 import { Link } from 'react-router'
-import { DIRECTIONS, PROJECTS } from '@/data/content'
+import { navDirections } from '@/lib/item-order'
+import { PROJECTS } from '@/data/content'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { useContent } from '@/lib/content'
 import { useSiteValue } from '@/lib/site-fields'
@@ -65,7 +66,9 @@ export function HomeNavigation({ items }: { items: readonly { label: string; to:
   const { content } = useSiteSnapshot()
   const { t } = useContent()
   const mobile = useIsMobile()
-  const [selected, setSelected] = useState(0)
+  const initial = items.findIndex(item => item.to !== '/directions')
+  const [picked, setSelected] = useState<number | null>(null)
+  const selected = picked ?? initial
   const switchTimer = useRef<number | undefined>(undefined)
   const phone = t('contacts.phone')
   const current = items[selected]
@@ -97,7 +100,7 @@ export function HomeNavigation({ items }: { items: readonly { label: string; to:
         onInteractOutside={event => {
           if (event.target instanceof Element && event.target.closest('.type-dock,.inline-tools')) event.preventDefault()
         }}
-        onCloseAutoFocus={() => select(0)}>
+        onCloseAutoFocus={() => { cancelSwitch(); setSelected(null) }}>
         <Title className="sr-only">{field('site.shared.menuTitle')}</Title>
         <Close className="home-navigation__close" aria-label={field('site.shared.closeMenu')}>
           {textField('site.shared.close')} <MenuGrid />
@@ -123,7 +126,7 @@ export function HomeNavigation({ items }: { items: readonly { label: string; to:
               }
               return <Fragment key={to}>
                 {directions && mobile ? (
-                  <button type="button" {...props} onClick={() => select(directionsOpen ? 0 : index)}>{row}</button>
+                  <button type="button" {...props} onClick={() => select(directionsOpen ? initial : index)}>{row}</button>
                 ) : (
                   <Close asChild>
                     <Link {...props} to={to}
@@ -134,7 +137,7 @@ export function HomeNavigation({ items }: { items: readonly { label: string; to:
                       onClick={event => {
                         if (directions && event.detail && window.matchMedia('(hover: none)').matches) {
                           event.preventDefault()
-                          select(directionsOpen ? 0 : index)
+                          select(directionsOpen ? initial : index)
                         }
                       }}>
                       {row}
@@ -147,7 +150,7 @@ export function HomeNavigation({ items }: { items: readonly { label: string; to:
                     <li>
                       <Close asChild><Link to={to}>{textField('site.shared.allDirections')} <ArrowUpRight aria-hidden="true" /></Link></Close>
                     </li>
-                    {DIRECTIONS.map(({ slug, menu }) => (
+                    {navDirections(content).map(({ slug, menu }) => (
                       <li key={slug}>
                         <Close asChild><Link to={safeLink(textAt(content, `card.${slug}.link`, ''), `/directions/${slug}`)}>{textField(`card.${slug}.title`, menu)}</Link></Close>
                       </li>

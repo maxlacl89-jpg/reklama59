@@ -6,7 +6,7 @@ import { useSiteSnapshot, legacyEditor, safeLink, textAt } from '@/lib/site-cms'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowUpRight, ChevronDown, PenLine, Phone, X } from 'lucide-react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router'
-import { DIRECTIONS } from '@/data/content'
+import { navDirections } from '@/lib/item-order'
 import { useContent } from '@/lib/content'
 import { MenuButtonLabel } from './HomeNavigation'
 import './InteriorHeader.css'
@@ -174,7 +174,7 @@ export function InteriorHeader({ items }: { items: readonly { label: string; to:
                   <div id="interior-directions" className="interior-header__dropdown" data-open={directionsOpen} inert={!directionsOpen}>
                     <div className="interior-header__dropdown-body">
                       <NavLink to="/directions" end onClick={closeNavigation}>{textField('site.shared.allDirections')}</NavLink>
-                      <TextPlacement.Provider value="dropdown">{DIRECTIONS.map(({ slug, menu }) => (
+                      <TextPlacement.Provider value="dropdown">{navDirections(publishedDirections).map(({ slug, menu }) => (
                         <NavLink key={slug} to={safeLink(textAt(publishedDirections, `card.${slug}.link`, ''), `/directions/${slug}`)} end onClick={closeNavigation}>{textField(`card.${slug}.title`, menu)}</NavLink>
                       ))}</TextPlacement.Provider>
                     </div>

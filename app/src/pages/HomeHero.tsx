@@ -1,3 +1,4 @@
+import { OrderedItems } from '@/components/site/OrderedItems'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router'
 import { useReducedMotion } from 'framer-motion'
@@ -6,10 +7,12 @@ import { gsap } from 'gsap'
 import { animateHero, tileStyle } from './homeHeroMotion'
 import { textField, useInlineEditing } from '@/components/site/InlineField'
 import { SitePhoto } from '@/components/site/SitePhoto'
+import { StudioVideo } from '@/components/site/StudioVideo'
 import { EditableImage } from '@/components/site/ui'
 import EditableText from '@/components/EditableText'
 import { useContent } from '@/lib/content'
-import { contentKey, fields, heroCards as cards, useSiteValue } from '@/lib/site-fields'
+import { useSiteSnapshot } from '@/lib/site-cms'
+import { contentKey, fields, heroCards, heroOrder, orderedHero, heroPlacement, placementVideo, useSiteValue } from '@/lib/site-fields'
 import { useTextStyle } from '@/lib/typography'
 import { formattedText } from '@/components/site/FormattedText'
 import './HomeHero.css'
@@ -90,6 +93,8 @@ export default function HomeHero() {
   const [hovered, setHovered] = useState<number | null>(null)
   const [preview, setPreview] = useState(1)
   const [gathering, setGathering] = useState(false)
+  const [covered, setCovered] = useState(false)
+  const mirror = useRef<HTMLCanvasElement>(null)
   const title = t('home.title')
   const { style: titleStyle, runs, raw } = useTextStyle(contentKey('home.title'))
   const linkedTitle = runs.some(run => run.format.href)
@@ -104,12 +109,19 @@ export default function HomeHero() {
   const sideLength = Math.max(1, ...lines.map((line, i) => ['left', 'right'].includes(positions[i]) ? line.length : 0))
   const long = title.length > 110 || longest > 27
   const quiet = editable || reduce || long
-  const images = cards.map(card => ({
-    ...card,
-    src: card.key.startsWith('home.') ? t(card.key) : field(card.key),
-    client: t(`projects.items.${card.projectIndex}.client`),
-    name: t(`projects.items.${card.projectIndex}.title`) || field('site.home.' + card.alt),
-  }))
+  const { content } = useSiteSnapshot()
+  const cards = orderedHero(content)
+  const images = cards.map(card => {
+    const { project, photoKey, hoverKey } = heroPlacement(card, content)
+    const source = 'site.content.projects.' + project.slug + '.'
+    return {
+      ...card, hoverKey, photoKey, slug: project.slug,
+      video: placementVideo(content, photoKey),
+      src: card.key.startsWith('home.') ? t(card.key) : field(photoKey),
+      client: field(source + 'client', project.client),
+      name: field(source + 'title', project.title) || field('site.home.' + card.alt),
+    }
+  })
   const focus = images[hovered ?? preview]
   const formatted = Boolean(runs.length || titleStyle?.fontSize || titleStyle?.fontFamily || titleStyle?.fontWeight || titleStyle?.fontStyle || titleStyle?.letterSpacing)
 
@@ -145,14 +157,14 @@ export default function HomeHero() {
     const media = gsap.matchMedia(node)
     const ctx = gsap.context(() => {
       media.add({ mobile: '(max-width: 767px) and (max-aspect-ratio: 7/10)', all: 'all' }, context =>
-        animateHero(node, !!context.conditions?.mobile, setGathering))
+        animateHero(node, !!context.conditions?.mobile, setGathering, setCovered))
     }, node)
     return () => { media.revert(); ctx.revert() }
   }, [quiet, title])
 
   useEffect(() => {
     if (quiet || gathering || hovered !== null) return
-    const timer = window.setInterval(() => setPreview(i => (i + 1) % cards.length), 2400)
+    const timer = window.setInterval(() => setPreview(i => (i + 1) % heroCards.length), 2400)
     return () => window.clearInterval(timer)
   }, [quiet, gathering, hovered])
 
@@ -186,47 +198,53 @@ export default function HomeHero() {
             </span>
           ))}
           {!long && <span className="hero-window" aria-hidden="true">
-            <img key={focus.slug} src={focus.src.split('#cms=')[0]} alt="" />
+            <img key={focus.key} src={focus.src.split('#cms=')[0]} alt="" />
+            {focus.video?.motion ? <StudioVideo video={focus.video} /> : focus.video && !reduce && <canvas key={focus.key + '-mirror'} ref={mirror}
+              style={{ objectPosition: focus.video.x + '% ' + focus.video.y + '%' }} />}
           </span>}
         </>}
       </h1>
       <div className="hero-media">
-        {images.map(({ src, slug, name, key, alt }, i) => {
-          const path = key.startsWith('home.')
-          const photo = (
-            <div className="hero-drift">
-              <div className="hero-frame">
-                {editing && path ? <EditableImage path={key} src={src} className="h-full w-full" /> : (
-                  <SitePhoto fieldKey={path ? contentKey(key) : key} src={src} alt={field('site.home.' + alt)}
-                    fetchPriority={i < 2 ? 'high' : 'auto'} draggable={false} />
-                )}
-                {i === 0 && <span className="hero-tile__badge">{textField('site.home.locationTag')}</span>}
-                {i === 2 && <span className="hero-tile__tags">
-                  <i>{textField('site.home.print')}</i><i>{textField('site.home.design')}</i><i>{textField('site.home.installation')}</i>
-                </span>}
+        <OrderedItems items={images} id={(_, i) => cards[i].slug} orderKey={heroOrder} label="Кадр" resolved>
+          {({ src, slug, name, key, alt, hoverKey, photoKey, video }, i, row) => {
+            const path = key.startsWith('home.')
+            const photo = (
+              <div className="hero-drift">
+                <div className="hero-frame">
+                  {editing && path ? <EditableImage path={key} src={src} className="h-full w-full" /> : (
+                    <SitePhoto fieldKey={photoKey} src={src} alt={slug === cards[i].slug ? field('site.home.' + alt) : name}
+                      fetchPriority={i < 2 ? 'high' : 'auto'} draggable={false} />
+                  )}
+                  {video && <StudioVideo video={video} paused={covered && i !== 0}
+                    mirror={focus.key === key && !quiet && !covered ? mirror : undefined} />}
+                  {i === 0 && <span className="hero-tile__badge">{textField('site.home.locationTag')}</span>}
+                  {i === 2 && <span className="hero-tile__tags">
+                    <i>{textField('site.home.print')}</i><i>{textField('site.home.design')}</i><i>{textField('site.home.installation')}</i>
+                  </span>}
+                </div>
+                {!editable && <span className="hero-tile__caption">{textField(hoverKey + '.title', name)}</span>}
               </div>
-              {!editable && <span className="hero-tile__caption">{textField(`site.home.hover.${slug}.title`, name)}</span>}
-            </div>
-          )
-          const props = {
-            className: 'hero-tile hero-tile--' + (i + 1),
-            style: tileStyle(i),
-          }
-          return editable ? <div {...props} key={key}>{photo}</div> : (
-            <Link {...props} key={key} aria-label={name} to={'/projects/' + slug}
-              tabIndex={gathering && i !== 0 ? -1 : undefined}
-              onMouseEnter={() => setHovered(i)} onMouseLeave={() => setHovered(null)}
-              onFocus={() => setHovered(i)} onBlur={() => setHovered(null)}>
-              {photo}
-            </Link>
-          )
-        })}
+            )
+            const props = {
+              className: 'hero-tile hero-tile--' + (i + 1),
+              style: tileStyle(i),
+            }
+            return editable ? <div {...props} {...row.props} key={key}>{photo}{row.grip}</div> : (
+              <Link {...props} key={key} aria-label={name} to={'/projects/' + slug}
+                tabIndex={gathering && i !== 0 ? -1 : undefined}
+                onMouseEnter={() => setHovered(i)} onMouseLeave={() => setHovered(null)}
+                onFocus={() => setHovered(i)} onBlur={() => setHovered(null)}>
+                {photo}
+              </Link>
+            )
+          }}
+        </OrderedItems>
       </div>
       <div className="hero-bottom">
         <div>{textField('site.home.latitude')}<br />{textField('site.home.longitude')}</div>
         <div>{textField('site.home.experience')}<br />{textField('site.home.years')}</div>
         <div className="hero-time">
-          <span>{hovered !== null && !gathering && !editable ? textField(`site.home.hover.${focus.slug}.client`, focus.client || focus.name) : <>{textField('site.home.scroll')} <ArrowDown size={12} /></>}</span>
+          <span>{hovered !== null && !gathering && !editable ? textField(focus.hoverKey + '.client', focus.client || focus.name) : <>{textField('site.home.scroll')} <ArrowDown size={12} /></>}</span>
           {quiet || field('site.home.timecode') !== fields['site.home.timecode'].value
             ? textField('site.home.timecode') : <Timecode running={!gathering} />}
         </div>

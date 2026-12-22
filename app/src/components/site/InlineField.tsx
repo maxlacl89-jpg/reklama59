@@ -8,9 +8,11 @@ import { selectedRange, syncEditable } from './text-selection'
 export const InlineEditing = createContext<{
   active: boolean
   preview?: boolean
+  blockPanel?: HTMLDivElement | null
   busy: boolean
   change: (key: string, value: string | CmsPhoto | undefined, previous?: string, caret?: number) => void
   upload?: (file: File) => Promise<string>
+  uploadVideo?: (file: File, makePoster: boolean) => Promise<{ object: string; poster?: string }>
   choose: (key: string) => void
   openCrm?: () => void
   focusText: (node: HTMLElement) => void

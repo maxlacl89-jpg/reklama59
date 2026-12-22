@@ -1,101 +1,32 @@
+import { Block, PageBlocks } from '@/components/site/PageBlocks'
+import { orderedIds } from '@/lib/item-order'
+import { OrderedItems } from '@/components/site/OrderedItems'
 import { textField, contentField, useInlineEditing } from '@/components/site/InlineField'
 import { SitePhoto } from '@/components/site/SitePhoto'
 import { TextPlacement, typeKey, textStyle, readTypography } from '@/lib/typography'
 import { formattedText, styledText } from '@/components/site/FormattedText'
 import { RollingFact } from '@/components/site/RollingFact'
-import { contentKey, useSiteValue } from '@/lib/site-fields'
+import { ProjectSliderEditor } from '@/components/site/ProjectSliderEditor'
+import { StudioVideo } from '@/components/site/StudioVideo'
+import { sliderItems } from '@/lib/project-slider'
+import { useIsMobile } from '@/hooks/use-mobile'
+import { contentKey, homeDirectionPhoto, homeDirections, homeDirectionOrder, orderedDirections, placementVideo, photoProject, useSiteValue } from '@/lib/site-fields'
 import { legacyEditor, useSiteSnapshot, safeLink, textAt, photoAt } from '@/lib/site-cms'
 import { Fragment, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import HomeHero from './HomeHero'
 import { Link } from 'react-router'
-import { ArrowDown, ArrowUp, ArrowUpRight } from 'lucide-react'
+import { ArrowUpRight } from 'lucide-react'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import EditableText from '@/components/EditableText'
 import { EditableImage, Marquee } from '@/components/site/ui'
 import { CallbackDialog } from '@/components/site/LeadForm'
 import { useContent } from '@/lib/content'
-import { DIRECTIONS, PROJECTS } from '@/data/content'
-import type { Project, StatItem } from '@/data/content'
+import { PROJECTS } from '@/data/content'
+import type { StatItem } from '@/data/content'
 import './Home.css'
 
 gsap.registerPlugin(ScrollTrigger)
-
-const homeDirectionOrder = new Map([
-  'prom', 'gos', 'retail', 'zastroy', 'smb',
-  'design', 'transport', 'print', 'razmesh', 'suveniry',
-].map((slug, index) => [slug, index]))
-
-const homeDirections = [...DIRECTIONS].sort((a, b) =>
-  (homeDirectionOrder.get(a.slug) ?? homeDirectionOrder.size) -
-  (homeDirectionOrder.get(b.slug) ?? homeDirectionOrder.size),
-)
-
-// CMS text field with ordered project slugs. An empty string explicitly hides the section.
-const featuredKey = 'site.home.featured'
-
-function FeaturedEditor({ projects }: { projects: Project[] }) {
-  const { t } = useContent()
-  const { change, busy } = useInlineEditing()
-  const [choice, setChoice] = useState('')
-  const available = PROJECTS.filter(project => !projects.includes(project))
-  const title = (project: Project) => t(`projects.items.${PROJECTS.indexOf(project)}.title`) || project.title
-
-  function update(next: Project[]) {
-    change(featuredKey, next.map(project => project.slug).join(','))
-  }
-
-  function add() {
-    const project = available.find(item => item.slug === choice)
-    if (!project) return
-    update([...projects, project])
-    setChoice('')
-  }
-
-  function move(index: number, offset: number) {
-    const next = [...projects]
-    const [project] = next.splice(index, 1)
-    next.splice(index + offset, 0, project)
-    update(next)
-  }
-
-  return (
-    <fieldset className="featured-editor" disabled={busy} aria-label="Подборка проектов на главной">
-      <div className="featured-editor__add">
-        <select aria-label="Проект из каталога" value={choice} disabled={!available.length}
-          onChange={event => setChoice(event.target.value)}>
-          <option value="">{available.length ? 'Выберите проект из каталога' : 'Все проекты уже в подборке'}</option>
-          {available.map(project => <option key={project.slug} value={project.slug}>{title(project)}</option>)}
-        </select>
-        <button type="button" disabled={!choice} onClick={add}>Добавить проект</button>
-      </div>
-      <p role="status">{projects.length
-        ? `В подборке — ${projects.length}. Убранные проекты останутся в каталоге.`
-        : 'Подборка пуста. Блок скрыт от посетителей.'}</p>
-      <ol>
-        {projects.map((project, index) => {
-          const name = title(project)
-          const cover = t(`projects.items.${PROJECTS.indexOf(project)}.cover`) || project.cover
-          return (
-            <li key={project.slug}>
-              <span>{String(index + 1).padStart(2, '0')}</span>
-              <img src={cover.split('#cms=')[0]} alt="" loading="lazy" />
-              <span>{name}</span>
-              <div className="featured-editor__actions">
-                <button type="button" aria-label={`Переместить выше — ${name}`} disabled={index === 0}
-                  onClick={() => move(index, -1)}><ArrowUp size={16} /></button>
-                <button type="button" aria-label={`Переместить ниже — ${name}`} disabled={index === projects.length - 1}
-                  onClick={() => move(index, 1)}><ArrowDown size={16} /></button>
-                <button type="button" aria-label={`Убрать из подборки — ${name}`}
-                  onClick={() => update(projects.filter(item => item !== project))}>Убрать</button>
-              </div>
-            </li>
-          )
-        })}
-      </ol>
-    </fieldset>
-  )
-}
 
 const finalTitleKeys = ['site.home.finalLine1', 'site.home.finalLine2', 'site.home.finalLine3']
 
@@ -277,6 +208,9 @@ function FinalTextBlocks() {
     .map(key => Number(key.slice(finalTextPrefix.length)))
     .sort((a, b) => a - b)
 
+  const orderKey = 'site.home.finalOrder'
+  const blocks = orderedIds(content, orderKey, [...(services.length ? ['services'] : []), ...ids.map(String)])
+
   function add(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const text = String(new FormData(event.currentTarget).get('text') ?? '').trim()
@@ -287,6 +221,10 @@ function FinalTextBlocks() {
 
   function remove(key?: string) {
     if (!window.confirm('Удалить этот текстовый блок с главной страницы?')) return
+    if (content[orderKey]) {
+      const remaining = blocks.filter(id => id !== (key ? key.slice(finalTextPrefix.length) : 'services'))
+      editor.change(orderKey, remaining.length ? remaining.join(',') : undefined)
+    }
     if (key) {
       editor.change(key, undefined)
       editor.change(typeKey(key), undefined)
@@ -299,22 +237,19 @@ function FinalTextBlocks() {
   if (!editor.active && !services.length && !ids.length) return null
   return (
     <div className="final-text-blocks">
-      {services.length > 0 && <div>
-        <p>{services.map(({ word, path }, i) => (
-          <span key={path}>{i > 0 && ' · '}{contentField(path, word)}</span>
-        ))}</p>
-        {editor.active && <button type="button" disabled={editor.busy} onClick={() => remove()}>Удалить текстовый блок</button>}
-      </div>}
-      {ids.map(id => {
-        const key = finalTextPrefix + id
-        if (!editor.active && !textAt(content, key, '').trim()) return null
-        return (
-          <div key={key}>
-            <p>{textField(key, 'Текст блока')}</p>
+      <OrderedItems items={blocks} id={id => id} orderKey={orderKey} label="Текст" resolved>
+        {(id, _, row) => {
+          const key = id === 'services' ? undefined : finalTextPrefix + id
+          if (!editor.active && key && !textAt(content, key, '').trim()) return null
+          return <div {...row.props}>
+            {row.grip}
+            <p>{key ? textField(key, 'Текст блока') : services.map(({ word, path }, i) => (
+              <span key={path}>{i > 0 && ' · '}{contentField(path, word)}</span>
+            ))}</p>
             {editor.active && <button type="button" disabled={editor.busy} onClick={() => remove(key)}>Удалить текстовый блок</button>}
           </div>
-        )
-      })}
+        }}
+      </OrderedItems>
       {editor.active && <>
         <button type="button" disabled={editor.busy} onClick={() => dialog.current?.showModal()}>Добавить текстовый блок</button>
         <dialog ref={dialog} className="inline-dialog" aria-label="Новый текстовый блок" data-lenis-prevent
@@ -335,6 +270,22 @@ function FinalTextBlocks() {
   )
 }
 
+function DirectionMedia({ direction }: { direction: typeof homeDirections[number] }) {
+  const { content } = useSiteSnapshot()
+  const field = useSiteValue()
+  const key = homeDirectionPhoto(direction.slug)
+  const shared = `card.${direction.slug}.photo`
+  const photo = photoAt(content, key) ?? photoAt(content, shared)
+  const video = placementVideo(content, key)
+  return <>
+    <SitePhoto fieldKey={key} data-photo-cursor
+      src={field(key, field(shared, direction.image).split('#cms=')[0])}
+      alt={photo?.alt || direction.menu}
+      style={{ objectPosition: photo ? `${photo.x}% ${photo.y}%` : undefined }} />
+    {video && <StudioVideo video={video} />}
+  </>
+}
+
 export default function Home() {
   const field = useSiteValue()
   const { t, set, editing, get } = useContent()
@@ -347,20 +298,22 @@ export default function Home() {
 
   const stats = get('home.missionStats') as StatItem[]
   const partners = get('home.partners') as string[]
-  const { content: directions, urls } = useSiteSnapshot()
-  const featuredSlugs = textAt(directions, featuredKey, (get('home.featured') as string[]).join(','))
-  const featured = [...new Set(featuredSlugs.split(','))]
-    .map((slug) => PROJECTS.find((project) => project.slug === slug))
-    .filter((project): project is Project => Boolean(project))
-  const direction = homeDirections[activeDirection] ?? homeDirections[0]!
-  const directionPhoto = photoAt(directions, `card.${direction.slug}.photo`)
+  const { content: directions } = useSiteSnapshot()
+  const featured = sliderItems('home', directions)
+  const directionRows = orderedDirections(directions)
+  const direction = directionRows[activeDirection] ?? directionRows[0]!
+  const previewKey = homeDirectionPhoto(direction.slug)
+  const mobile = useIsMobile()
+  const linkedProject = photoProject(photoAt(directions, previewKey)?.projectPhoto)
+  const previewTitle = linkedProject ? field('site.content.projects.' + linkedProject.slug + '.title') : ''
+  const preview = <DirectionMedia key={direction.slug} direction={direction} />
 
   useLayoutEffect(() => {
     const header = document.querySelector<HTMLElement>('.site-header--home')
     const page = rootRef.current
     if (!header || !page) return
     const hero = page.querySelector('.hero-scene')
-    const scenes = Array.from(page.querySelectorAll<HTMLElement>(':scope > section:not(.hero-scene), .projects-scene'))
+    const scenes = Array.from(page.querySelectorAll<HTMLElement>(':scope > section:not(.hero-scene), .partners-strip, .projects-scene'))
     const update = () => {
       const current = scenes.find(section => {
         const { top, bottom } = section.getBoundingClientRect()
@@ -406,12 +359,16 @@ export default function Home() {
         const track = trackRef.current
         if (!section || !track || featured.length < 2) return
         const distance = () => Math.max(0, track.scrollWidth - section.clientWidth)
+        const hero = rootRef.current?.querySelector('.hero-scene')
+        const beforeHero = hero && (section.compareDocumentPosition(hero) & Node.DOCUMENT_POSITION_FOLLOWING)
         const timeline = gsap.timeline({
           scrollTrigger: {
             trigger: section,
             start: 'top top',
             end: () => `+=${distance()}`,
             pin: true,
+            // Refresh upstream pins before measuring the hero's scroll distance.
+            refreshPriority: beforeHero ? 2 : 0,
             scrub: 0.8,
             anticipatePin: 1,
             invalidateOnRefresh: true,
@@ -476,137 +433,179 @@ export default function Home() {
 
   return (
     <div ref={rootRef} className="home-page">
-      <HomeHero />
-
-      <section className="about-scene">
-        <div className="scene-kicker" data-reveal>{textField('site.home.aboutKicker')}</div>
-        <p className="about-statement" data-reveal>{textField('site.home.statement')}</p>
-        <dl className="stats-row">
-          {stats.map((stat, index) => {
-            const path = `home.missionStats.${index}`
-            if (legacyEditor) {
-              return (
-                <div key={path}>
-                  <dt><EditableText path={path + '.label'} value={stat.label} onChange={value => set(path + '.label', value)} editing={editing} multiline /></dt>
-                  <dd><EditableText path={path + '.value'} value={stat.value} onChange={value => set(path + '.value', value)} editing={editing} /></dd>
-                </div>
-              )
-            }
-            return <RollingFact key={path} fieldKey={contentKey(path + '.value')} labelKey={contentKey(path + '.label')} />
-          })}
-        </dl>
-      </section>
-
-      <section className="directions-scene">
-        <div className="scene-kicker" data-reveal>{textField('site.home.directionsKicker')}</div>
-        <div className="directions-layout">
-          <div className="directions-list">
-            {homeDirections.map((item, index) => (
-              <Link
-                key={item.slug}
-                to={safeLink(textAt(directions, `card.${item.slug}.link`, ''), `/directions/${item.slug}`)}
-                className={`direction-row ${activeDirection === index ? 'is-active' : ''}`}
-                onMouseEnter={() => setActiveDirection(index)}
-                onFocus={() => setActiveDirection(index)}
-                data-reveal
-              >
-                <span><TextPlacement.Provider value="homeList">{textField(`card.${item.slug}.title`, item.menu)}</TextPlacement.Provider><sup>{textField('site.auto.row.' + item.slug, String(index + 1).padStart(2, '0'))}</sup></span>
-                <ArrowUpRight />
-              </Link>
-            ))}
-            <div className="direction-row-end" data-reveal aria-hidden="true" />
+      <PageBlocks orderKey="site.home.blockOrder">
+        <Block id="hero" label="Первый экран и коллаж">
+          <HomeHero />
+        </Block>
+        <Block id="about" label="О компании и цифры">
+          <section className="about-scene">
+            <div className="scene-kicker" data-reveal>{textField('site.home.aboutKicker')}</div>
+            <p className="about-statement" data-reveal>{textField('site.home.statement')}</p>
+            <dl className="stats-row">
+              <OrderedItems items={stats} orderKey="site.home.statOrder" label="Показатель">
+                {(stat, index, row) => {
+                  const path = `home.missionStats.${index}`
+                  if (legacyEditor) {
+                    return (
+                      <div key={path}>
+                        <dt><EditableText path={path + '.label'} value={stat.label} onChange={value => set(path + '.label', value)} editing={editing} multiline /></dt>
+                        <dd><EditableText path={path + '.value'} value={stat.value} onChange={value => set(path + '.value', value)} editing={editing} /></dd>
+                      </div>
+                    )
+                  }
+                  return <RollingFact key={path} itemProps={row.props} controls={row.grip} fieldKey={contentKey(path + '.value')} labelKey={contentKey(path + '.label')} />
+                }}
+              </OrderedItems>
+            </dl>
+          </section>
+        </Block>
+        <Block id="directions" label="Направления">
+          <section className="directions-scene">
+            <div className="scene-kicker" data-reveal>{textField('site.home.directionsKicker')}</div>
+            <div className="directions-layout">
+              <div className="directions-list">
+                <OrderedItems items={directionRows} orderKey={homeDirectionOrder} id={item => item.slug} label="Направление" resolved>
+                  {(item, index, row) => {
+                    const key = homeDirectionPhoto(item.slug)
+                    const project = photoProject(photoAt(directions, key)?.projectPhoto)
+                    const video = placementVideo(directions, key)
+                    const clip = mobile && video && <div className="direction-clip" aria-hidden={inline.active ? undefined : true}>
+                      <DirectionMedia direction={item} />
+                    </div>
+                    return <Fragment key={item.slug}>
+                      <Link {...row.props}
+                        to={safeLink(textAt(directions, `card.${item.slug}.link`, ''), `/directions/${item.slug}`)}
+                        className={`direction-row ${activeDirection === index ? 'is-active' : ''}`}
+                        onMouseEnter={() => setActiveDirection(index)}
+                        onFocus={() => setActiveDirection(index)}
+                        data-reveal
+                      >
+                        {row.grip}
+                        {!project && !inline.active && clip}
+                        <span><TextPlacement.Provider value="homeList">{textField(`card.${item.slug}.title`, item.menu)}</TextPlacement.Provider><sup>{textField('site.auto.row.' + item.slug, String(index + 1).padStart(2, '0'))}</sup></span>
+                        <ArrowUpRight />
+                      </Link>
+                      {inline.active && clip}
+                      {inline.active ? <button className="direction-pick" type="button" disabled={inline.busy}
+                        onFocus={() => setActiveDirection(index)} onMouseEnter={() => setActiveDirection(index)}
+                        onClick={() => inline.choose(key)}>
+                        {video ? 'Изменить видео' : 'Выбрать проект, фото или видео'}
+                        {project && ' · ' + field('site.content.projects.' + project.slug + '.title')}
+                      </button> : project && <Link className="direction-mobile-project" to={'/projects/' + project.slug}>
+                        {clip}{field('site.content.projects.' + project.slug + '.title')} <ArrowUpRight size={15} />
+                      </Link>}
+                    </Fragment>
+                  }}
+                </OrderedItems>
+                <div className="direction-row-end" data-reveal aria-hidden="true" />
+              </div>
+              {!mobile && <div className="direction-preview" aria-hidden={inline.active || linkedProject ? undefined : true}>
+                {linkedProject && !inline.active ? <Link to={'/projects/' + linkedProject.slug} aria-label={previewTitle}>
+                  {preview}<strong>{previewTitle} <ArrowUpRight size={18} /></strong>
+                </Link> : preview}
+                <span key={direction.slug + '-number'}>{textField('site.auto.direction.' + direction.slug, String(activeDirection + 1).padStart(2, '0') + ' / ' + String(homeDirections.length).padStart(2, '0'))}</span>
+              </div>}
+            </div>
+          </section>
+        </Block>
+        <Block id="featured" label="Выбранные проекты">
+          {(inline.active || featured.length > 0) && <section ref={projectsRef} className={projectFlow ? 'projects-scene projects-scene--flow' : 'projects-scene'}>
+            <div className="projects-head">
+              <span>{textField('site.home.projectsKicker')}</span>
+              <Link to="/projects">{textField('site.home.allProjects')}{' '}<ArrowUpRight /></Link>
+            </div>
+            {inline.active && <ProjectSliderEditor slider="home" items={featured} />}
+            <TextPlacement.Provider value="featured">
+            <div ref={trackRef} className="projects-track">
+              {featured.map(({ project, photoKey, videoKey }, index) => {
+                const projectIndex = PROJECTS.indexOf(project)
+                const video = placementVideo(directions, photoKey, videoKey)
+                const title = t(`projects.items.${projectIndex}.title`) || project.title
+                return (
+                  <article key={project.slug} id={'featured-' + project.slug} className="project-panel">
+                    <div className="project-copy">
+                      <span className="project-index">{textField('site.auto.featured.' + project.slug, String(index + 1).padStart(2, '0') + ' / ' + String(featured.length).padStart(2, '0'))}</span>
+                      <EditableText path={`projects.items.${projectIndex}.category`}
+                        as="p"
+                        value={t(`projects.items.${projectIndex}.category`) || project.category}
+                        onChange={(value) => set(`projects.items.${projectIndex}.category`, value)}
+                        editing={editing}
+                        className="project-category"
+                      />
+                      <EditableText path={`projects.items.${projectIndex}.title`}
+                        as="h2"
+                        value={t(`projects.items.${projectIndex}.title`) || project.title}
+                        onChange={(value) => set(`projects.items.${projectIndex}.title`, value)}
+                        editing={editing}
+                      />
+                      <EditableText path={`projects.items.${projectIndex}.client`}
+                        as="p"
+                        value={t(`projects.items.${projectIndex}.client`) || project.client}
+                        onChange={(value) => set(`projects.items.${projectIndex}.client`, value)}
+                        editing={editing}
+                        className="project-client"
+                      />
+                      <Link to={`/projects/${project.slug}`} className="project-link">{textField('site.home.projectLink')}{' '}<ArrowUpRight /></Link>
+                    </div>
+                    <Link to={`/projects/${project.slug}`} className="project-visual" tabIndex={editing || inline.active ? -1 : undefined}
+                      onClick={event => { if (editing || inline.active) event.preventDefault() }}>
+                      {legacyEditor ? <EditableImage path={`projects.items.${projectIndex}.cover`}
+                        src={t(`projects.items.${projectIndex}.cover`) || project.cover} alt={title} className="h-full w-full" />
+                        : <SitePhoto fieldKey={inline.active ? photoKey : undefined} src={field(photoKey)}
+                          alt={title} data-photo-cursor className="h-full w-full object-cover" />}
+                      {video && <StudioVideo video={video} />}
+                    </Link>
+                  </article>
+                )
+              })}
+            </div>
+            </TextPlacement.Provider>
+            {!inline.active && featured.length > 1 && <div className="projects-progress"><div ref={progressRef} /></div>}
+          </section>}
+        </Block>
+        <Block id="team" label="Команда">
+          <section className="team-scene">
+            <div className="team-copy" data-reveal>
+              <div className="scene-kicker">{textField('site.home.teamKicker')}</div>
+              <h2>{textField('site.home.teamLine1')}<br />{textField('site.home.teamLine2')}<br />{textField('site.home.teamLine3')}</h2>
+              <p>{textField('site.home.teamIntro')}</p>
+              <Link to="/production" className="text-link">{textField('site.home.production')}{' '}<ArrowUpRight /></Link>
+            </div>
+            <div className="team-photos">
+              <OrderedItems items={[1, 2, 3]} orderKey="site.home.teamOrder" label="Фото">
+                {(id, _, row) => {
+                  const className = 'team-photo team-photo--' + (row.position + 1)
+                  const image = field('site.home.teamPhoto' + id)
+                  return inline.active ? <div {...row.props} className={className}>
+                    <SitePhoto src={image} alt="" loading="lazy" className="h-full w-full object-cover" />
+                    {row.grip}
+                  </div> : <SitePhoto data-photo-cursor src={image} alt="" data-team-photo className={className} loading="lazy" />
+                }}
+              </OrderedItems>
+            </div>
+          </section>
+        </Block>
+        <Block id="partners" label="Бегущая строка партнёров">
+          <div className="partners-strip">
+            <Marquee words={partners} dark />
           </div>
-          <div className="direction-preview" aria-hidden={inline.active ? undefined : true}>
-            <SitePhoto fieldKey={`card.${direction.slug}.photo`} key={direction.slug} data-photo-cursor src={(directionPhoto?.object && urls[directionPhoto.object]) || direction.image} alt={directionPhoto?.alt ?? ''}
-              style={{ objectPosition: directionPhoto ? `${directionPhoto.x}% ${directionPhoto.y}%` : undefined }} />
-            <span key={direction.slug + '-number'}>{textField('site.auto.direction.' + direction.slug, String(activeDirection + 1).padStart(2, '0') + ' / ' + String(homeDirections.length).padStart(2, '0'))}</span>
-          </div>
-        </div>
-      </section>
-
-      {(inline.active || featured.length > 0) && <section ref={projectsRef} className={projectFlow ? 'projects-scene projects-scene--flow' : 'projects-scene'}>
-        <div className="projects-head">
-          <span>{textField('site.home.projectsKicker')}</span>
-          <Link to="/projects">{textField('site.home.allProjects')}{' '}<ArrowUpRight /></Link>
-        </div>
-        {inline.active && <FeaturedEditor projects={featured} />}
-        <TextPlacement.Provider value="featured">
-        <div ref={trackRef} className="projects-track">
-          {featured.map((project, index) => {
-            const projectIndex = PROJECTS.indexOf(project)
-            return (
-              <article key={project.slug} className="project-panel">
-                <div className="project-copy">
-                  <span className="project-index">{textField('site.auto.featured.' + project.slug, String(index + 1).padStart(2, '0') + ' / ' + String(featured.length).padStart(2, '0'))}</span>
-                  <EditableText path={`projects.items.${projectIndex}.category`}
-                    as="p"
-                    value={t(`projects.items.${projectIndex}.category`) || project.category}
-                    onChange={(value) => set(`projects.items.${projectIndex}.category`, value)}
-                    editing={editing}
-                    className="project-category"
-                  />
-                  <EditableText path={`projects.items.${projectIndex}.title`}
-                    as="h2"
-                    value={t(`projects.items.${projectIndex}.title`) || project.title}
-                    onChange={(value) => set(`projects.items.${projectIndex}.title`, value)}
-                    editing={editing}
-                  />
-                  <EditableText path={`projects.items.${projectIndex}.client`}
-                    as="p"
-                    value={t(`projects.items.${projectIndex}.client`) || project.client}
-                    onChange={(value) => set(`projects.items.${projectIndex}.client`, value)}
-                    editing={editing}
-                    className="project-client"
-                  />
-                  <Link to={`/projects/${project.slug}`} className="project-link">{textField('site.home.projectLink')}{' '}<ArrowUpRight /></Link>
-                </div>
-                <Link to={`/projects/${project.slug}`} className="project-visual" tabIndex={editing ? -1 : undefined} onClick={(event) => editing && event.preventDefault()}>
-                  <EditableImage
-                    path={`projects.items.${projectIndex}.cover`}
-                    src={t(`projects.items.${projectIndex}.cover`) || project.cover}
-                    alt={t(`projects.items.${projectIndex}.title`) || project.title}
-                    className="h-full w-full"
-                  />
-                </Link>
-              </article>
-            )
-          })}
-        </div>
-        </TextPlacement.Provider>
-        {!inline.active && featured.length > 1 && <div className="projects-progress"><div ref={progressRef} /></div>}
-      </section>}
-
-      <section className="team-scene">
-        <div className="team-copy" data-reveal>
-          <div className="scene-kicker">{textField('site.home.teamKicker')}</div>
-          <h2>{textField('site.home.teamLine1')}<br />{textField('site.home.teamLine2')}<br />{textField('site.home.teamLine3')}</h2>
-          <p>{textField('site.home.teamIntro')}</p>
-          <Link to="/production" className="text-link">{textField('site.home.production')}{' '}<ArrowUpRight /></Link>
-        </div>
-        <div className="team-photos" aria-hidden={inline.active ? undefined : true}>
-          {[field('site.home.teamPhoto1'), field('site.home.teamPhoto2'), field('site.home.teamPhoto3')].map((image, index) => (
-            <SitePhoto key={image} data-photo-cursor src={image} alt="" data-team-photo className={`team-photo team-photo--${index + 1}`} loading="lazy" />
-          ))}
-        </div>
-      </section>
-
-      <div className="partners-strip">
-        <Marquee words={partners} dark />
-      </div>
-
-      <section className="final-scene">
-        <div className="scene-kicker">{textField('site.home.finalKicker')}</div>
-        <FinalTitle />
-        <div className="final-bottom">
-          <FinalTextBlocks />
-          <CallbackDialog>
-            <button type="button" className="final-cta" onClick={editing || inline.active ? event => event.preventDefault() : undefined}>
-              <EditableText path="home.cta" as="span" value={t('home.cta')} onChange={(value) => set('home.cta', value)} editing={editing} />
-              <ArrowUpRight aria-hidden />
-            </button>
-          </CallbackDialog>
-        </div>
-      </section>
+        </Block>
+        <Block id="contact" label="Новый проект и звонок">
+          <section className="final-scene">
+            <div className="scene-kicker">{textField('site.home.finalKicker')}</div>
+            <FinalTitle />
+            <div className="final-bottom">
+              <FinalTextBlocks />
+              <CallbackDialog>
+                <button type="button" className="final-cta" onClick={editing || inline.active ? event => event.preventDefault() : undefined}>
+                  <EditableText path="home.cta" as="span" value={t('home.cta')} onChange={(value) => set('home.cta', value)} editing={editing} />
+                  <ArrowUpRight aria-hidden />
+                </button>
+              </CallbackDialog>
+            </div>
+          </section>
+        </Block>
+      </PageBlocks>
     </div>
   )
 }

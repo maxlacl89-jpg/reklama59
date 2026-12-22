@@ -1,0 +1,53 @@
+.studio-motion {
+  --motion-state: paused;
+  display: block;
+  width: 100%;
+  height: 100%;
+  position: relative;
+  color: white;
+  background: radial-gradient(ellipse at 42% 72%, #4229de, #1719a8 50%, #080855);
+  cursor: pointer;
+}
+.studio-motion[data-variant="pulse"] {
+  background: linear-gradient(135deg, #244ce2, #172cce 55%, #10189f);
+}
+.studio-motion[data-running=true] { --motion-state: running; }
+.studio-motion-preview {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.studio-motion:focus-visible { outline: 3px solid white; outline-offset: -5px; }
+.studio-motion > svg { width: 100%; height: 100%; }
+.studio-motion > span {
+  position: absolute;
+  right: clamp(12px, 1.3vw, 22px);
+  bottom: clamp(12px, 1.3vw, 22px);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  background: #10110fbb;
+  border: 1px solid #fff6;
+  border-radius: 50%;
+  transition: color .25s, background-color .25s;
+}
+.studio-motion:is(:hover, :focus-visible) > span { background: white; color: black; }
+[data-site-editing] .studio-motion > span { top: 16px; bottom: auto; }
+.studio-orbit-spin { animation: studio-orbit 18s linear infinite var(--motion-state); }
+.studio-orbit-ring { animation: studio-fold 6s ease-in-out infinite var(--motion-state); }
+.studio-pulse-bar { animation: studio-pulse 2.8s ease-in-out infinite var(--motion-state); }
+@keyframes studio-orbit {
+  to { transform: rotate(360deg); }
+}
+@keyframes studio-fold {
+  0%, 100% { transform: scaleY(.18) rotate(-18deg); }
+  50% { transform: scaleY(1.48) rotate(34deg); }
+}
+@keyframes studio-pulse {
+  0%, 100% { transform: translateY(76px) scaleY(.32); }
+  25% { transform: scaleY(1.25); }
+  50% { transform: translateY(-76px) scaleY(.32); }
+  75% { transform: scaleY(.85); }
+}

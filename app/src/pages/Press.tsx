@@ -1,3 +1,5 @@
+import { Block, PageBlocks } from '@/components/site/PageBlocks'
+import { OrderedItems, type OrderRow } from '@/components/site/OrderedItems'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, ImagePlus, Plus, Trash2 } from 'lucide-react'
 import { textField, useInlineEditing } from '@/components/site/InlineField'
@@ -82,47 +84,59 @@ export function Articles() {
   }
   const showIntro = editor.active || Boolean(field(contentKey('articles.intro')).trim())
   return <div className={'press editorial-wrap' + (showIntro ? '' : ' press-compact')}>
-    <header className="press-heading">
-      <h1><AnimatedField fieldKey={contentKey('articles.heading')} heading delay={60} /></h1>
-      {showIntro && <p><AnimatedField fieldKey={contentKey('articles.intro')} delay={150} /></p>}
-    </header>
-    <div className="press-bar">
-      <div role="group" aria-label="Рубрики" className="press-filters">
-        {filters.map(id => <button key={id} type="button" aria-pressed={category === id}
-          onClick={() => filter(id)}>
-          {editor.active ? field('site.articles.' + id) : textField('site.articles.' + id)}
-          <sup>{id === 'all' ? items.length : items.filter(item => item.category === id).length}</sup>
-        </button>)}
-      </div>
-      {editor.active && <button className="press-create" disabled={editor.busy} onClick={createArticle}>
-        <Plus size={18} /> Добавить статью
-      </button>}
-    </div>
-    <div className="press-grid">
-      {visible.map(item => {
-        const card = <>
-          <Cover item={item} />
-          <Meta item={item} />
-          <h2><AnimatedField fieldKey={item.key + 'title'} fallback={item.title} />
-            <ArrowUpRight aria-hidden="true" />
-          </h2>
-        </>
-        return <article className="press-card" key={item.id} data-no-text-link="">
-          {editor.active ? <>
-            {card}
-            <div className="press-tools">
-              <Link to={link(item.slug)}>Открыть статью <ArrowUpRight size={16} /></Link>
-              <button disabled={editor.busy} onClick={() => confirmRemoval(item)}><Trash2 size={15} /> Удалить</button>
-            </div>
-          </> : <Link to={link(item.slug)} aria-label={field(item.key + 'title', item.title)}>{card}</Link>}
-        </article>
-      })}
-    </div>
-    {!visible.length && <p className="press-empty">{textField('site.articles.empty')}</p>}
+    <PageBlocks orderKey="site.articles.blockOrder">
+      <Block id="intro" label="Заголовок и описание">
+        <header className="press-heading">
+          <h1><AnimatedField fieldKey={contentKey('articles.heading')} heading delay={60} /></h1>
+          {showIntro && <p><AnimatedField fieldKey={contentKey('articles.intro')} delay={150} /></p>}
+        </header>
+      </Block>
+      <Block id="filters" label="Рубрики">
+        <div className="press-bar">
+          <div role="group" aria-label="Рубрики" className="press-filters">
+            {filters.map(id => <button key={id} type="button" aria-pressed={category === id}
+              onClick={() => filter(id)}>
+              {editor.active ? field('site.articles.' + id) : textField('site.articles.' + id)}
+              <sup>{id === 'all' ? items.length : items.filter(item => item.category === id).length}</sup>
+            </button>)}
+          </div>
+          {editor.active && <button className="press-create" disabled={editor.busy} onClick={createArticle}>
+            <Plus size={18} /> Добавить статью
+          </button>}
+        </div>
+      </Block>
+      <Block id="cards" label="Список материалов">
+        <div className="press-grid">
+          <OrderedItems items={visible} id={item => item.id} label="Статья" orderKey={articleOrder}
+            allIds={items.map(item => item.id)} resolved>
+            {(item, _, row) => {
+              const card = <>
+                <Cover item={item} />
+                <Meta item={item} />
+                <h2><AnimatedField fieldKey={item.key + 'title'} fallback={item.title} />
+                  <ArrowUpRight aria-hidden="true" />
+                </h2>
+              </>
+              return <article {...row.props} className="press-card" data-no-text-link="">
+                {row.tools}
+                {editor.active ? <>
+                  {card}
+                  <div className="press-tools">
+                    <Link to={link(item.slug)}>Открыть статью <ArrowUpRight size={16} /></Link>
+                    <button disabled={editor.busy} onClick={() => confirmRemoval(item)}><Trash2 size={15} /> Удалить</button>
+                  </div>
+                </> : <Link to={link(item.slug)} aria-label={field(item.key + 'title', item.title)}>{card}</Link>}
+              </article>
+            }}
+          </OrderedItems>
+        </div>
+        {!visible.length && <p className="press-empty">{textField('site.articles.empty')}</p>}
+      </Block>
+    </PageBlocks>
   </div>
 }
 
-function StoryBlock({ item, block, index }: { item: PressItem; block: PressBlock; index: number }) {
+function StoryBlock({ item, block, index, row }: { item: PressItem; block: PressBlock; index: number; row: OrderRow }) {
   const editor = useInlineEditing()
   const { content } = useSiteSnapshot()
   const field = useSiteValue()
@@ -142,8 +156,9 @@ function StoryBlock({ item, block, index }: { item: PressItem; block: PressBlock
     }
   }
   if (!editor.active && !src && !hasText) return null
-  return <section className="press-section">
+  return <section {...row.props} className="press-section">
     {editor.active && <div className="press-tools">
+      {row.grip}
       <select aria-label={'Расположение фото в блоке ' + (index + 1)} value={block.side}
         disabled={editor.busy} onChange={e => editor.change(block.key + 'side', e.target.value)}>
         <option value="left">Фото слева</option>
@@ -186,27 +201,41 @@ export function ArticlePage() {
 
   return <article className="press press-story editorial-wrap">
     {back}
-    <header className="press-story-head">
-      <Meta item={item} />
-      <TextPlacement.Provider value="article">
-        <h1><AnimatedField fieldKey={item.key + 'title'} fallback={item.title} heading /></h1>
-      </TextPlacement.Provider>
-    </header>
-    <Cover item={item} />
-    <p className="press-lead"><AnimatedField fieldKey={item.key + 'text'} fallback={item.text} /></p>
-    {item.blocks.map((block, i) => <StoryBlock key={block.id} item={item} block={block} index={i} />)}
-    {editor.active && <button disabled={editor.busy} className="press-create" onClick={addBlock}>
-      <Plus size={18} /> Добавить блок
-    </button>}
-    {items.length > 1 && <nav className="press-pager" aria-label="Другие публикации">
-      {[-1, 1].map(delta => {
-        const target = items[(index + delta + items.length) % items.length]
-        const prev = delta < 0
-        return <Link key={delta} to={link(target.slug)} rel={prev ? 'prev' : 'next'}>
-          <span>{prev && <ArrowLeft size={19} />}{textField(prev ? 'site.articles.previous' : 'site.articles.next')}{!prev && <ArrowRight size={19} />}</span>
-          <strong>{field(target.key + 'title', target.title)}</strong>
-        </Link>
-      })}
-    </nav>}
+    <PageBlocks orderKey={item.key + 'blockOrder'}>
+      <Block id="headline" label="Заголовок, рубрика и дата">
+        <header className="press-story-head">
+          <Meta item={item} />
+          <TextPlacement.Provider value="article">
+            <h1><AnimatedField fieldKey={item.key + 'title'} fallback={item.title} heading /></h1>
+          </TextPlacement.Provider>
+        </header>
+      </Block>
+      <Block id="cover" label="Обложка">
+        <Cover item={item} />
+      </Block>
+      <Block id="lead" label="Вводный текст">
+        <p className="press-lead"><AnimatedField fieldKey={item.key + 'text'} fallback={item.text} /></p>
+      </Block>
+      <Block id="story" label="Содержание статьи">
+        <OrderedItems items={item.blocks} id={block => block.id} orderKey={item.order} label="Блок статьи" resolved>
+          {(block, i, row) => <StoryBlock item={item} block={block} index={i} row={row} />}
+        </OrderedItems>
+        {editor.active && <button disabled={editor.busy} className="press-create" onClick={addBlock}>
+          <Plus size={18} /> Добавить блок
+        </button>}
+      </Block>
+      <Block id="pager" label="Другие материалы">
+        {items.length > 1 && <nav className="press-pager" aria-label="Другие публикации">
+          {[-1, 1].map(delta => {
+            const target = items[(index + delta + items.length) % items.length]
+            const prev = delta < 0
+            return <Link key={delta} to={link(target.slug)} rel={prev ? 'prev' : 'next'}>
+              <span>{prev && <ArrowLeft size={19} />}{textField(prev ? 'site.articles.previous' : 'site.articles.next')}{!prev && <ArrowRight size={19} />}</span>
+              <strong>{field(target.key + 'title', target.title)}</strong>
+            </Link>
+          })}
+        </nav>}
+      </Block>
+    </PageBlocks>
   </article>
 }

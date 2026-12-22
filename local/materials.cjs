@@ -1,4 +1,4 @@
-// Only the public CMS document and the images it actually references are portable.
+// Only the public CMS document and the media it actually references are portable.
 const fs = require('node:fs')
 const { createHash } = require('node:crypto')
 const { isDeepStrictEqual } = require('node:util')
@@ -11,13 +11,15 @@ const admin = '/rest/v1/rpc/cms_directions_admin'
 const storage = '/storage/v1/object/'
 const format = doc => JSON.stringify(doc, null, 2) + '\n'
 const hash = doc => createHash('sha256').update(format(doc)).digest('hex')
-const photoType = name => name.endsWith('.webp') ? 'image/webp' : 'image/jpeg'
+const mediaTypes = { jpg: 'image/jpeg', webp: 'image/webp', mp4: 'video/mp4', webm: 'video/webm' }
+const photoType = name => mediaTypes[name.split('.').at(-1)]
+const mediaLimit = 25 * 1024 * 1024
 
 function images(doc) {
   const names = new Set()
   for (const value of Object.values(doc)) {
     if (value?.object == null) continue
-    if (typeof value.object !== 'string' || !/^[0-9a-f-]{36}\.(jpg|webp)$/.test(value.object)) {
+    if (typeof value.object !== 'string' || !/^[0-9a-f-]{36}\.(jpg|webp|mp4|webm)$/.test(value.object)) {
       throw new Error('Недопустимое имя файла CMS')
     }
     names.add(value.object)
@@ -38,7 +40,7 @@ async function request(path, token, body, type = 'application/json') {
 
 async function photo(name, token) {
   const response = await request(storage + 'authenticated/directions/' + name, token)
-  if (response.headers.get('content-type') !== photoType(name)) throw new Error('Неверный формат фото')
+  if (response.headers.get('content-type')?.split(';')[0] !== photoType(name)) throw new Error('Неверный формат медиафайла')
   return Buffer.from(await response.arrayBuffer())
 }
 
@@ -54,7 +56,7 @@ async function savePublic(doc, token, check = () => {}) {
   await check()
   fs.writeFileSync(file + '.tmp', format(doc), { flag: 'wx' })
   fs.renameSync(file + '.tmp', file)
-  console.log('Экспорт публикации. Полей: %d, фотографий: %d.', Object.keys(doc).length, names.size)
+  console.log('Экспорт публикации. Полей: %d, медиафайлов: %d.', Object.keys(doc).length, names.size)
 }
 
 async function seed(current, anon) {
@@ -114,7 +116,7 @@ async function exportForGit(url, anon, expected) {
   fs.writeFileSync(marker, hash(current))
 }
 
-module.exports = { exportForGit, hash, marker, images, request, photo, photoType, setLocalURL(url) { base = url } }
+module.exports = { exportForGit, hash, marker, images, request, photo, photoType, mediaLimit, setLocalURL(url) { base = url } }
 if (require.main === module) main().catch(error => {
   console.error('Ошибка переноса материалов:', error.message)
   process.exitCode = 1

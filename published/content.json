@@ -1,11 +1,45 @@
 {
+  "site.home.scroll": "Старт",
+  "site.home.featured": "sdvig,pulse,sibur,may9,ohara",
   "site.home.cityPhoto": {
     "x": 50,
     "y": 50,
     "alt": "",
-    "object": "4da5869f-5551-43f4-b512-e67779f58d65.webp"
+    "object": "4da5869f-5551-43f4-b512-e67779f58d65.webp",
+    "openProject": false,
+    "projectPhoto": "site.content.projects.sdvig.cover"
   },
+  "site.home.heroOrder": "may9,permperiod,sibur,blogers,ohara,domschastya,goodlife,krasnaya",
   "site.home.finalLine3": "вместе     проект",
+  "site.home.teamPhoto2": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "projectPhoto": "site.content.projects.bereg.cover"
+  },
+  "site.home.locationTag": "",
+  "site.home.housingPhoto": {
+    "x": 44,
+    "y": 50,
+    "alt": "",
+    "openProject": false,
+    "projectPhoto": "site.project.listtea.images.0"
+  },
+  "site.company.slider.order": "listtea,ohara,krasnaya,may9",
+  "site.content.home.heroImg1": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "openProject": false,
+    "projectPhoto": "site.content.projects.pulse.cover"
+  },
+  "site.content.home.heroImg3": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "openProject": false,
+    "projectPhoto": "site.project.bereg.images.0"
+  },
   "site.project.monetka.fact1": "300+",
   "site.project.monetka.fact2": "6",
   "site.content.articles.intro": "",
@@ -15,13 +49,62 @@
   "site.content.home.marquee.3": "",
   "site.content.articles.heading": "Пресс-центр",
   "site.project.permperiod.fact1": "825+",
+  "site.home.direction.prom.photo": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "openProject": false,
+    "projectPhoto": "site.project.sibur.images.2"
+  },
+  "site.home.featured.pulse.photo": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "openProject": false,
+    "projectPhoto": "site.content.projects.pulse.cover"
+  },
   "site.project.monetka.fact1Note": "Оформленных магазинов ",
   "site.project.monetka.fact2Note": "Регионов Российской Федерации ",
+  "site.content.home.heroImg1.video": {
+    "x": 50,
+    "y": 50,
+    "alt": "Пульс",
+    "motion": "pulse"
+  },
+  "site.content.home.heroImg3.video": {
+    "x": 50,
+    "y": 50,
+    "alt": "Орбита",
+    "motion": "orbit"
+  },
+  "site.home.direction.design.photo": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "openProject": false,
+    "projectPhoto": "site.content.projects.orbita.cover"
+  },
   "site.content.articles.items.0.tag": "useful",
   "site.content.articles.items.2.tag": "news",
   "site.project.permperiod.fact1Note": "Единиц оклееного транспорта ",
   "site.content.career.items.0.hidden": "1",
   "site.content.career.items.1.hidden": "1",
   "site.content.career.items.2.hidden": "1",
-  "site.content.career.items.3.hidden": "1"
+  "site.content.career.items.3.hidden": "1",
+  "site.studio.gallery.art-sprint.path": "/projects/sdvig",
+  "site.studio.gallery.project-may9.kind": "concepts",
+  "site.studio.gallery.project-may9.path": "/projects/ritm",
+  "site.home.direction.design.photo.video": {
+    "x": 50,
+    "y": 50,
+    "alt": "Орбита",
+    "motion": "orbit"
+  },
+  "site.studio.gallery.project-harats.kind": "concepts",
+  "site.studio.gallery.project-harats.path": "/projects/pulse",
+  "site.studio.gallery.project-orbita.path": "/projects/ritm",
+  "site.studio.gallery.project-blogers.kind": "concepts",
+  "site.studio.gallery.project-blogers.path": "/projects/takt",
+  "site.studio.gallery.project-goodlife.kind": "concepts",
+  "site.studio.gallery.project-goodlife.path": "/projects/sdvig"
 }

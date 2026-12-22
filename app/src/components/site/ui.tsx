@@ -1,3 +1,4 @@
+import { OrderedItems } from '@/components/site/OrderedItems'
 import { contentField, useInlineEditing } from './InlineField'
 import { SitePhoto } from '@/components/site/SitePhoto'
 import { useSiteValue } from '@/lib/site-fields'
@@ -70,18 +71,20 @@ export function Reveal({ children, className = '', delay = 0 }: { children: Reac
 /* ---------- бегущая строка слов ---------- */
 export function Marquee({ words, dark = false }: { words: string[]; dark?: boolean }) {
   const { active } = useInlineEditing()
-  const row = active ? words : [...words, ...words]
   return (
     <div className={`overflow-hidden py-4 ${dark ? 'bg-[#16150F]' : 'bg-[#1813F1]'}`} aria-hidden={active ? undefined : true}>
-      <div className="marquee-track flex w-max items-center gap-8 whitespace-nowrap">
-        {(active ? [0] : [0, 1]).map((half) => (
-          <div key={half} className="flex items-center gap-8">
-            {row.map((w, i) => (
-              <span key={`${half}-${i}`} className="flex items-center gap-8">
-                <span className="font-display text-sm font-bold uppercase tracking-[0.25em] text-white">{contentField(`home.partners.${i % words.length}`, w)}</span>
-                <Star className="h-3.5 w-3.5 text-[#F44B43]" />
-              </span>
-            ))}
+      <div className={active ? 'px-5' : 'marquee-track flex w-max items-center gap-8 whitespace-nowrap'}>
+        {(active ? [0] : [0, 1, 2, 3]).map(copy => (
+          <div key={copy} className="flex flex-wrap items-center gap-8">
+            <OrderedItems items={words} orderKey="site.home.partnerOrder" label="Партнёр">
+              {(word, i, row) => (
+                <span {...row.props} className="flex items-center gap-3">
+                  {row.grip}
+                  <span className="font-display text-sm font-bold uppercase tracking-[0.25em] text-white">{contentField(`home.partners.${i}`, word)}</span>
+                  <Star className="ml-5 h-3.5 w-3.5 text-[#F44B43]" />
+                </span>
+              )}
+            </OrderedItems>
           </div>
         ))}
       </div>
@@ -204,8 +207,8 @@ export function PageHeader({ kicker, title, text, media, back, action }: {
         <h1>{title}</h1>
         {text && <p className="editorial-hero__summary">{text}</p>}
         {action?.editing ? <span className="editorial-button">{action.label} <ArrowUpRight aria-hidden="true" /></span> : action && (
-          <Link className="editorial-button" to={action.to} onClick={action.to === '#lead-form' ? () =>
-            document.getElementById('lead-form')?.scrollIntoView({
+          <Link className="editorial-button" to={action.to} onClick={action.to.startsWith('#') ? () =>
+            document.getElementById(action.to.slice(1))?.scrollIntoView({
               behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
             }) : undefined}>
             {action.label} <ArrowUpRight aria-hidden="true" />

@@ -1,0 +1,119 @@
+@media (any-pointer: fine) {
+  [data-reorder-position] {
+    user-select: none;
+    overflow-anchor: none;
+    cursor: grab;
+  }
+}
+
+[data-site-editing] :is(.hero-tile, .team-photo) > .cms-order-grip {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+}
+[data-site-editing] .direction-row[data-cms-sort] > span:not(.cms-order-grip) { flex: 1; }
+[data-site-editing] :is(.company-event, .company-req)[data-cms-sort] { position: relative; padding-left: 70px; }
+[data-site-editing] :is(.company-event, .company-req)[data-cms-sort] > .cms-order-grip {
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+[data-site-editing] .company-client[data-cms-sort] { flex-wrap: wrap; gap: 8px; }
+[data-site-editing] dt > .cms-order-grip { margin: 4px; vertical-align: middle; }
+.cms-menu-order { margin: 12px 0; border-block: 1px solid #e4e4ee; }
+.cms-menu-order summary { cursor: pointer; padding: 12px 0; font-size: 14px; font-weight: 650; }
+.cms-menu-order p { color: #585863; font-size: 13px; margin: 8px 0; }
+.cms-menu-order ol { padding: 4px; margin-bottom: 10px; }
+.cms-menu-order li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 2px;
+  border-radius: 9px;
+  font: 600 14px/1.35 Manrope, sans-serif;
+  overflow-wrap: anywhere;
+}
+.cms-menu-order li:hover { background: #f5f5ff; }
+.cms-menu-order li > .cms-order-grip { scroll-margin-block: 10px; }
+[data-reorder-position][data-moving] { opacity: .48; }
+:is(.may-gallery, .sg-editor ol):has([data-moving]),
+:is(.may-gallery, .sg-editor ol):has([data-moving]) * { cursor: grabbing !important; }
+.reorder-drag-badge {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 9999;
+  padding: 8px 14px;
+  pointer-events: none;
+  border-radius: 24px;
+  color: #fff;
+  background: #1813f1;
+  box-shadow: 0 2px 16px #0003;
+  font: 650 14px/1.35 Manrope, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+[data-cms-sort] { overflow-anchor: none; }
+[data-cms-sort] img { -webkit-user-drag: none; }
+[data-cms-sort] [contenteditable] { cursor: text; user-select: text; }
+[data-cms-sort][data-destination] {
+  outline: 3px solid #1813f1 !important;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 4px white, 0 0 0 8px #1813f126 !important;
+}
+[data-cms-sort]:is([data-moving], [data-destination]),
+[data-cms-sort]:is([data-moving], [data-destination]) * { cursor: grabbing !important; }
+[data-site-editing] .cms-order-tools,
+[data-site-editing] .cms-order-grip {
+  display: inline-flex;
+  position: relative;
+  z-index: 3;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  min-height: 34px;
+  padding: 0 8px;
+  gap: 2px;
+  border: 0;
+  border-radius: 22px;
+  background: #fff;
+  color: #1813f1;
+  box-shadow: 0 0 0 1px #1515401f, 0 2px 8px #14144a14;
+  font: 700 13px/1 Manrope, sans-serif;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  scroll-margin-block: 110px 150px;
+  cursor: grab;
+  user-select: none;
+}
+[data-site-editing] .cms-order-tools { padding: 2px; margin-block: 6px; cursor: default; }
+[data-site-editing] .cms-order-tools .cms-order-grip { box-shadow: none; }
+[data-site-editing] .cms-order-tools button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  background: #f3f3f8;
+  color: #17171b;
+  border-radius: 50%;
+  cursor: pointer;
+}
+[data-site-editing] .cms-order-tools button:disabled { opacity: .35; cursor: default; }
+[data-site-editing] .cms-order-tools button:enabled:hover,
+[data-site-editing] .cms-order-grip:is(:hover, :focus-visible) { background: #1813f1; color: white; }
+[data-site-editing] .cms-order-grip svg, [data-site-editing] .cms-order-tools svg {
+  display: block; width: 16px; height: 16px; color: inherit; transform: none;
+}
+[data-site-editing] .editorial-project-card, [data-site-editing] .press-card,
+[data-site-editing] .tour-image, [data-site-editing] .editorial-service { position: relative; }
+[data-site-editing] :is(.editorial-project-card, .press-card, .tour-image, .editorial-service) > :is(.cms-order-tools, .cms-order-grip) {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  margin: 0;
+}
+.cms-order-note {
+  margin: 0 0 20px;
+  color: #535361;
+  font: 550 15px/1.5 Manrope, sans-serif;
+}
