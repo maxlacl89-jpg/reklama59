@@ -1,0 +1,98 @@
+.projects-filter, .projects-filter__controls, .projects-filter button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.projects-filter {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: clamp(28px, 2.8vw, 48px);
+  padding-bottom: 22px;
+  border-bottom: 1px solid #dcdedc;
+  font-size: clamp(14px, 1.04vw, 17px);
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -.025em;
+}
+.projects-filter__controls { min-width: 0; max-width: 100% }
+.projects-filter button {
+  justify-content: center;
+  min-height: 48px;
+  border-radius: 26px;
+  cursor: pointer;
+  transition: background-color .24s, color .24s, border-color .24s;
+}
+.projects-filter__trigger {
+  min-width: 0;
+  padding: 10px 18px;
+  border: 1px solid rgb(17 19 17 / 23%);
+  color: var(--editorial-ink);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.projects-filter svg { flex: none }
+.projects-filter__trigger svg:last-child { margin-left: 6px; transition: transform .36s var(--editorial-ease) }
+.projects-filter__trigger[data-state=open] svg:last-child { transform: rotate(180deg) }
+.projects-filter__trigger[data-filtered=true] { color: white; background: var(--editorial-ink) }
+.projects-filter__clear { flex: none; width: 48px; color: var(--editorial-ink); background: #f2f3f5 }
+.projects-filter button:is(:hover, [data-state=open]) { background: var(--editorial-blue); border-color: transparent; color: white }
+.projects-filter p { color: #606460; font-weight: 500; white-space: nowrap }
+.projects-filter p span { margin-left: .35em; color: var(--editorial-ink); font-weight: 650; font-variant-numeric: tabular-nums }
+
+/* The menu is portalled outside the animated catalog and has its own palette. */
+.projects-filter-menu {
+  z-index: 120;
+  width: min(460px, var(--radix-select-content-available-width), calc(100vw - 32px));
+  max-height: min(570px, var(--radix-select-content-available-height));
+  overflow: hidden;
+  padding: 6px;
+  border: 1px solid #e1e3e5;
+  border-radius: 22px;
+  background: white;
+  color: #111311;
+  box-shadow: 0 16px 48px rgb(15 19 40 / 12%), 0 2px 6px rgb(15 19 40 / 4%);
+  font: 550 clamp(15px, 1.04vw, 17px)/1.35 Manrope, sans-serif;
+  letter-spacing: -.025em;
+  transform-origin: var(--radix-select-content-transform-origin);
+}
+.projects-filter-menu [data-radix-select-viewport] { overscroll-behavior: contain }
+.projects-filter-menu__item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 18px 2ch;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 11px 15px;
+  border-radius: 15px;
+  cursor: pointer;
+  outline: none;
+  user-select: none;
+  overflow-wrap: anywhere;
+  transition: color .16s, background-color .16s;
+}
+.projects-filter-menu__count {
+  grid-column: 3;
+  color: #646873;
+  text-align: right;
+  font-size: .85em;
+  font-variant-numeric: tabular-nums;
+}
+.projects-filter-menu__item[data-state=checked] { color: #1813f1; font-weight: 700 }
+.projects-filter-menu__item[data-highlighted] { background: #efefff; color: #1813f1 }
+.projects-filter-menu__item:is([data-highlighted], [data-state=checked]) .projects-filter-menu__count { color: inherit }
+.projects-filter-menu__scroll { display: grid; place-items: center; height: 24px; color: #50544f }
+@media (max-width: 640px) {
+  .projects-filter { row-gap: 14px; padding-bottom: 16px }
+  .projects-filter__trigger { padding-inline: 14px; gap: 8px }
+  .projects-filter-menu__item { padding-inline: 12px; gap: 6px }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .projects-filter-menu[data-state=open] { animation: projects-menu-in .23s cubic-bezier(.16, 1, .3, 1) }
+}
+@keyframes projects-menu-in {
+  from { opacity: 0; transform: scale(.98) }
+  to { opacity: 1; transform: scale(1) }
+}
+@media (prefers-reduced-motion: reduce) {
+  .projects-filter button, .projects-filter__trigger svg:last-child, .projects-filter-menu__item { transition: none }
+}

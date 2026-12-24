@@ -110,3 +110,9 @@
   .slider-chooser-actions button { flex: 1; }
   .slider-chooser-actions button.sg-primary { flex: 1.2; }
 }
+.slider-search { display: flex; gap: 8px; min-width: 0 }
+.slider-search > select { max-width: 48% }
+@media (max-width: 520px) and (min-height: 570px) {
+  .slider-search { flex-direction: column }
+  .slider-search > select { max-width: 100% }
+}

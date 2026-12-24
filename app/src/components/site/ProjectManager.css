@@ -1,0 +1,197 @@
+.pm-bar {
+  position: relative;
+  z-index: 2;
+  margin: 100px auto 0;
+  width: min(91%, 1320px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 18px 22px;
+  border: 1px solid #dfe0e8;
+  border-radius: 20px;
+  background: #f7f8fc;
+  color: #14151a;
+  font: 550 14px/1.45 Manrope, sans-serif;
+  letter-spacing: -.02em;
+}
+.pm-bar strong { font-size: 16px; font-weight: 750 }
+.pm-bar p { font-size: 13px; font-weight: 500; color: #626371; margin: 4px 0 0 }
+.pm-bar :is(button,.pm-upload) {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 14px;
+  min-height: 38px;
+  border-radius: 24px;
+  border: 1px solid #d7d9e2;
+  background: white;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background .2s, color .2s;
+}
+.pm-bar button:disabled, .pm-bar fieldset:disabled .pm-upload { opacity: .5; cursor: wait }
+.pm-bar button:has(> svg:only-child) { padding-inline: 10px }
+.pm-bar button.pm-primary { color: white; background: #201ce0; border-color: transparent; padding-inline: 18px }
+.pm-bar button.pm-remove { color: #b3202e }
+.pm-bar button[aria-pressed=true] { color: white; background: #17181b; border-color: #17181b }
+.pm-bar :is(button,.pm-upload):hover:not(:disabled) { background: #edeeff; color: #1c17d6 }
+.pm-bar button.pm-remove:hover { color: #a01828; background: #ffeef0 }
+.pm-bar button.pm-primary:hover { background: #120dae; color: white }
+.pm-bar dialog {
+  width: min(820px, 94vw);
+  max-height: 90svh;
+  margin: auto;
+  border-radius: 22px;
+  background: white;
+  color: inherit;
+  padding: 0 clamp(16px, 3vw, 32px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.pm-bar dialog::backdrop { background: #10122266; backdrop-filter: blur(7px) }
+.pm-bar header, .pm-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  background: white;
+  position: sticky;
+  z-index: 1;
+  padding: 18px 0;
+}
+.pm-bar header { top: 0; border-bottom: 1px solid #eaebf0; margin-bottom: 18px }
+.pm-bar h2 { font-size: clamp(22px,3vw,30px); letter-spacing: -.055em; font-weight: 700 }
+.pm-actions { bottom: 0; justify-content: flex-end; border-top: 1px solid #eaebf0; margin-top: 16px }
+.pm-buttons, .pm-filters { display: flex; flex-wrap: wrap; gap: 6px }
+.pm-filters { margin-bottom: 12px }
+.pm-bar :is(input:not([type=file],[type=checkbox]),textarea,select) {
+  background: #f8f9fc;
+  border: 1px solid #dcdee8;
+  border-radius: 10px;
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  font: 550 14px/1.45 Manrope, sans-serif;
+  color: inherit;
+}
+.pm-bar textarea { resize: vertical }
+.pm-bar :focus-visible, .pm-upload:focus-within { outline: 2px solid #261fff; outline-offset: 2px }
+.pm-bar li, .pm-file, .pm-entry { display: flex; align-items: center; gap: 12px; min-width: 0 }
+.pm-bar li, .pm-file { padding: 12px 0; justify-content: space-between; border-bottom: 1px solid #eaebf0 }
+.pm-bar li:last-child { border: 0 }
+.pm-entry { flex: 1; font-weight: 720; font-size: 15px; overflow-wrap: anywhere }
+.pm-entry img { width: 72px; height: 54px; object-fit: cover; background: #eee; border-radius: 8px; flex: none }
+.pm-entry small { display: block; font-size: 12px; color: #626371; font-weight: 550 }
+.pm-entry svg { flex: none }
+.pm-bar a:hover { color: #211bd4 }
+.pm-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; min-width: 0 }
+.pm-form > div { min-width: 0; display: flex; flex-direction: column; gap: 12px }
+.pm-form label { display: grid; gap: 6px; font-weight: 700 }
+.pm-form .pm-check { display: flex; align-items: center; cursor: pointer }
+.pm-check input { width: 17px; height: 17px; accent-color: #201ce0 }
+.pm-form .pm-upload {
+  position: relative; display: flex; background: #f4f4ff; color: #241ebb;
+  border: 1px dashed #b5b4f8; padding: 15px; border-radius: 12px; overflow: hidden;
+}
+.pm-upload input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer }
+.pm-preview :is(img,video) { width: 100%; height: 175px; object-fit: contain; border-radius: 12px; background: #f3f4f7 }
+.pm-bar .pm-file { padding: 0; border: 0; font-size: 12px; overflow-wrap: anywhere }
+.pm-bar [role=alert] { color: #ac1024; margin-top: 12px; overflow-wrap: anywhere }
+@media (max-width: 700px) {
+  .pm-bar { margin: 84px auto 0; padding: 14px }
+  .pm-form { grid-template-columns: 1fr }
+  .pm-bar li { align-items: stretch; flex-direction: column }
+  .pm-bar button { padding: 8px 10px; font-size: 12px }
+  .pm-bar .pm-actions { padding: 12px 0 }
+  .pm-bar dialog { max-height: 94svh }
+  .pm-bar :is(input:not([type=file],[type=checkbox]),textarea,select) { font-size: 16px }
+}
+.pm-bar dialog { --pm-head: 82px; width: min(940px,94vw); scrollbar-gutter: stable; font-size: 14px }
+.pm-bar dialog header { z-index: 3; height: var(--pm-head); padding-block: 0 }
+.pm-bar dialog { scroll-padding-block: calc(var(--pm-head) + 60px) 118px }
+.pm-directions .pm-matrix-head { position: sticky; top: var(--pm-head); z-index: 1 }
+.pm-bar #pm-title:focus { outline: none }
+.pm-bar button:disabled { cursor: not-allowed }
+.pm-bar select { text-overflow: ellipsis }
+.pm-fields { display: grid; grid-template-columns: 1.2fr 1fr; gap: 8px }
+.pm-results, .pm-tags, .pm-feedback { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap }
+.pm-results { margin-top: 12px }
+.pm-bar button.pm-text { color: #201ce0; background: none; border: 0; padding: 5px 0; min-height: 30px }
+.pm-bar button.pm-text:hover:not(:disabled) { background: transparent; text-decoration: underline }
+.pm-bar ul { margin-top: 16px }
+.pm-bar li { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; padding: 14px 12px }
+.pm-bar li[data-selected=true] { background: #f3f4ff; border-color: #dedffe }
+.pm-info { display: flex; gap: 8px; align-items: center; min-width: 0 }
+.pm-info .pm-check { cursor: pointer; display: grid; place-items: center; width: 30px; min-height: 46px; flex: none }
+.pm-bar input[type=checkbox] { width: 18px; height: 18px; flex: none; accent-color: #201ce0; cursor: pointer }
+.pm-tags { font-size: 12px; color: #524fac; grid-column: 1 / -1; margin-left: 38px; gap: 0 10px }
+.pm-tags span { flex: 1; min-width: min(140px,100%); overflow-wrap: anywhere }
+.pm-tags button { white-space: nowrap }
+.pm-actions { box-shadow: 0 -12px 20px -20px #11134a55; flex-wrap: wrap; gap: 8px; z-index: 2 }
+.pm-batch > button.pm-text { margin-right: auto }
+.pm-batch > .pm-primary { margin-left: auto }
+.pm-feedback { font-size: 13px; flex-basis: 100%; color: #244b42; background: #eef9f4; border-radius: 12px; padding: 5px 14px }
+.pm-summary { margin-right: auto; font-size: 13px; display: flex; align-items: center; gap: 5px 12px; flex-wrap: wrap }
+.pm-bar summary { cursor: pointer; font-weight: 700; color: #201ce0 }
+.pm-selection, .pm-placement-form { overflow-wrap: anywhere; padding: 12px 16px; background: #f5f6ff; border-radius: 12px }
+.pm-placement-form { margin-top: 16px }
+.pm-placement-form fieldset { min-width: 0; margin-top: 8px; background: white; border-radius: 12px; padding: 10px }
+.pm-matrix { margin-top: 12px; min-width: 0 }
+.pm-matrix-row {
+  display: grid; grid-template-columns: minmax(0,1fr) repeat(2, minmax(110px, 18%)); align-items: center;
+  padding: 5px 0 5px 14px; border-bottom: 1px solid #ecedf2; min-height: 52px;
+}
+.pm-matrix-row > span:first-child { overflow-wrap: anywhere; font-weight: 650 }
+.pm-matrix-row small { color: #a64e12; display: block; font-size: 12px; font-weight: 600 }
+.pm-single { grid-template-columns: minmax(0,1fr) minmax(110px, 18%) }
+.pm-matrix-head {
+  color: #41424f; background: #f4f5f9; border-radius: 12px; border-bottom: none; margin-top: 14px;
+  font-size: 13px; font-weight: 700;
+}
+.pm-matrix-head span { display: grid; text-align: center }
+.pm-matrix-head button.pm-text { min-height: 24px; padding: 0; font-size: 12px }
+.pm-matrix-head strong { color: #17181b }
+.pm-box {
+  display: flex; gap: 8px; align-items: center; justify-content: center; cursor: pointer; font-size: 12px;
+  min-height: 40px; margin: 0 3px; border-radius: 10px; font-variant-numeric: tabular-nums; color: #585b6b;
+}
+.pm-box:hover { background: #f2f3fa }
+.pm-box[data-change=add] { color: #201ce0; background: #edeeff }
+.pm-box[data-change=remove] { color: #ad1b35; background: #fff0f2 }
+@media (max-width: 700px) {
+  .pm-bar dialog { --pm-head: 68px; padding-inline: 12px; scrollbar-gutter: auto; scroll-padding-block: 120px 140px }
+  .pm-bar h2 { font-size: clamp(18px, 5.3vw, 22px); line-height: 1.15 }
+  .pm-filters { gap: 4px }
+  .pm-bar .pm-filters button { padding: 6px 8px; font-size: 11px }
+  .pm-bar li { grid-template-columns: 1fr; padding-inline: 3px }
+  .pm-entry img { width: 56px; height: 46px }
+  .pm-bar li .pm-buttons { grid-row: 3; margin-left: 38px }
+  .pm-bar li .pm-buttons button { padding: 7px 9px }
+  .pm-fields { grid-template-columns: 1fr 1fr; gap: 6px }
+  .pm-fields input { grid-column: 1 / -1 }
+  .pm-fields select:nth-of-type(2) { grid-row: 2; grid-column: 1 / -1 }
+  .pm-fields select:first-of-type { grid-column: 2; grid-row: 3 }
+  .pm-fields select:last-child { grid-column: 1; grid-row: 3 }
+  .pm-bar .pm-actions { gap: 5px; padding: 9px 0 }
+  .pm-bar .pm-batch > button.pm-primary { margin-left: 0; flex: auto }
+  .pm-bar .pm-actions button { min-height: 34px }
+  .pm-bar .pm-summary { font-size: 12px; flex-basis: 100%; gap: 2px 6px }
+  .pm-bar .pm-summary .pm-text, .pm-bar .pm-feedback .pm-text { padding: 0; min-height: 24px }
+  .pm-matrix-row { grid-template-columns: minmax(0,1fr) repeat(2, 25%); font-size: 12px; padding-left: 4px }
+  .pm-matrix-head strong { font-size: 13px }
+  .pm-matrix-head span, .pm-matrix-head button.pm-text { font-size: 11px; line-height: 1.35 }
+  .pm-matrix-row.pm-single { grid-template-columns: minmax(0,1fr) 25% }
+  .pm-box { gap: 4px; font-size: 11px; flex-wrap: wrap }
+  .pm-placement-form { padding-inline: 0 }
+  .pm-placement-form summary { padding-inline: 12px }
+  .pm-placement-form fieldset { padding: 4px }
+}
+@media (max-height: 540px) {
+  .pm-bar dialog { --pm-head: 52px; max-height: 96svh; scroll-padding-block: 56px 86px }
+  .pm-directions .pm-matrix-head { position: static }
+  .pm-bar .pm-actions { padding: 5px 0 }
+}

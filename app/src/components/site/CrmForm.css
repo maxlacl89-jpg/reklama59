@@ -27,8 +27,18 @@
 @keyframes crm-pulse { to { opacity: .35; transform: scale(.75); } }
 .crm-widget[data-status=failed] { min-height: 240px; padding-block: 48px; }
 .crm-widget iframe { width: 100%; max-width: 690px; min-width: 0; border: 0; display: block; }
-.crm-widget[data-preview] iframe { pointer-events: none; }
-.crm-widget:not([data-status=ready]) iframe { height: 0; visibility: hidden; }
+.crm-widget[data-status=ready] iframe { pointer-events: auto; }
+.crm-draft { min-width: 0; align-self: center; }
+.crm-draft .crm-widget { padding-top: 20px; }
+.crm-draft-note {
+  padding: 26px var(--call-gutter) 0 var(--call-gap); color: var(--call-muted);
+  font: 550 14px/1.5 Manrope,sans-serif; text-align: center;
+}
+.crm-public { font-weight: 700; color: var(--call-blue); text-decoration: underline; text-underline-offset: .22em; }
+.crm-widget .crm-public { display: inline-flex; min-height: 36px; align-items: center; }
+.crm-widget:not([data-status=ready]) iframe { position: absolute; width: min(90%, 690px); height: 480px; visibility: hidden; pointer-events: none; }
+.crm-widget { position: relative; }
+.crm-widget[data-status=failed] iframe { height: 1px; }
 .crm-widget button {
   margin-top: 18px;
   border-bottom: 1px solid currentColor;

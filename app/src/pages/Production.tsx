@@ -1,56 +1,101 @@
+import { ArrowUpRight, MoveLeft } from 'lucide-react'
+import { Link, Navigate, NavLink, useLocation } from 'react-router'
 import { Block, PageBlocks } from '@/components/site/PageBlocks'
-import { OrderedItems } from '@/components/site/OrderedItems'
-import { AnimatedField, AnimatedText } from '@/components/site/WordReveal'
-import { textField } from '@/components/site/InlineField'
+import { SitePhoto } from '@/components/site/SitePhoto'
+import { AnimatedField } from '@/components/site/WordReveal'
+import { textField, useInlineEditing } from '@/components/site/InlineField'
+import { LeadForm } from '@/components/site/ui'
+import { blockIds, blockVisible } from '@/lib/page-blocks'
+import { useSiteSnapshot } from '@/lib/site-cms'
 import { contentKey, useSiteValue } from '@/lib/site-fields'
-import { EditableBlock, EditableImage, LeadForm, PageHeader } from '@/components/site/ui'
-import { useContent } from '@/lib/content'
+import MetalCatalog from './MetalCatalog'
+import './Production.css'
+
+const orderKey = 'site.production.blockOrder'
+
+function ProductLink({ metal = false }: { metal?: boolean }) {
+  const field = useSiteValue()
+  const { active } = useInlineEditing()
+  const title = metal ? contentKey('production.metalTitle') : 'site.production.adLink'
+  const photo = metal ? contentKey('production.metalImage') : 'site.production.cover'
+  const arrow = <ArrowUpRight aria-hidden strokeWidth={1.6} />
+  const linkProps = { className: 'production-link__arrow', 'aria-label': field(title) }
+
+  return <div className="production-link" data-editing={active || undefined}>
+    <SitePhoto fieldKey={photo} src={field(photo)} alt={active ? field(title) : ''} fetchPriority="high" />
+    <div className="production-link__index">
+      <span aria-hidden>{metal ? '01' : '02'}</span>
+      {textField(metal ? 'site.production.catalogLabel' : 'site.production.customLabel')}
+    </div>
+    <div className="production-link__caption">
+      <span>{textField(title)}</span>
+      <Link {...linkProps} to={metal ? '/production/metal' : '/production/advertising'}>{arrow}</Link>
+    </div>
+  </div>
+}
+
+export function ProductNav() {
+  const field = useSiteValue()
+  return <nav className="product-nav" aria-label="Каталоги продукции">
+    <Link to="/production"><MoveLeft size={17} />{field('site.shared.production')}</Link>
+    <div>
+      <NavLink to="/production/metal">{field(contentKey('production.metalTitle'))}</NavLink>
+      <NavLink to="/production/advertising">{field('site.production.adLink')}</NavLink>
+    </div>
+  </nav>
+}
+
+export function MetalPage() {
+  const { content } = useSiteSnapshot()
+  const { active, changeBatch } = useInlineEditing()
+  // An old hidden or removed block must not become public just because the catalog moved.
+  const legacyHidden = !blockVisible(content, orderKey, 'metal')
+  function restore() {
+    const patch: Record<string, string | undefined> = {}
+    for (const suffix of ['.hidden', '.removed']) {
+      const key = orderKey + suffix
+      const ids = blockIds(content, key)
+      ids.delete('metal')
+      patch[key] = [...ids].join(',') || undefined
+    }
+    changeBatch?.(patch)
+  }
+  return <div className="production-page production-metal">
+    <div className="editorial-wrap"><ProductNav /></div>
+    <PageBlocks orderKey="site.metal.blockOrder" inset>
+      <Block id="metal" label="Каталог металлопроката" empty={legacyHidden}>
+        {legacyHidden ? active && <div className="editorial-wrap metal-admin">
+          <button onClick={restore}>Вернуть ранее скрытый каталог металлопроката</button>
+        </div> : <MetalCatalog />}
+      </Block>
+      <Block id="callback" label="Заказать звонок"><LeadForm /></Block>
+    </PageBlocks>
+  </div>
+}
 
 export default function Production() {
-  const field = useSiteValue()
-  const { t, set, editing, get } = useContent()
-  const metalProducts = get('production.metalProducts') as string[]
+  const { content } = useSiteSnapshot()
+  const { hash, search } = useLocation()
+  if (hash === '#advertising') return <Navigate replace to={{ pathname: '/production/advertising', search }} />
+  if (hash === '#metal' || new URLSearchParams(search).has('product')) return <Navigate replace to={{ pathname: '/production/metal', search }} />
+  const metal = blockVisible(content, orderKey, 'metal') && blockVisible(content, 'site.metal.blockOrder', 'metal')
 
   return (
-    <div>
-      <PageBlocks orderKey="site.production.blockOrder" inset>
-        <Block id="intro" label="Заголовок и обложка">
-          <PageHeader
-            title={<AnimatedField fieldKey={contentKey('production.heading')} heading delay={60} />}
-            text={<AnimatedField fieldKey={contentKey('production.intro')} delay={180} />}
-            media={{ src: field('site.production.cover') }}
-            action={{ to: '/contacts', label: textField('site.production.action') }}
-          />
+    <div className="production-page">
+      <PageBlocks orderKey={orderKey} inset frames={{
+        choices: children => <nav className="production-choices editorial-wrap" aria-label="Разделы продукции">{children}</nav>,
+      }}>
+        <Block id="intro" label="Заголовок и описание">
+          <header className="production-head editorial-wrap">
+            <h1><AnimatedField fieldKey={contentKey('production.heading')} heading delay={60} /></h1>
+            <p><AnimatedField fieldKey={contentKey('production.intro')} delay={160} /></p>
+          </header>
         </Block>
-        <Block id="advertising" label="Рекламное производство">
-          <EditableBlock bid="pg-production-ri" noPad sizeControl={false} className="editorial-wrap editorial-section">
-            <h2 className="editorial-title editorial-title--center"><AnimatedField fieldKey="site.production.offerHeading" heading /></h2>
-            <div className="editorial-production">
-              <EditableImage path="production.riImage" src={t('production.riImage')} alt={t('production.riTitle')} className="editorial-production__image" />
-              <div className="editorial-production__caption">
-                <AnimatedText path={'production.riTitle'} as="h3" value={t('production.riTitle')} onChange={(value) => set('production.riTitle', value)} editing={editing} />
-                <AnimatedText path={'production.riText'} as="p" value={t('production.riText')} onChange={(value) => set('production.riText', value)} editing={editing} multiline />
-              </div>
-            </div>
-          </EditableBlock>
+        <Block id="metalLink" label="Обложка металлопроката" frame="choices" empty={!metal}>
+          {metal && <ProductLink metal />}
         </Block>
-        <Block id="metal" label="Металлообработка">
-          <EditableBlock bid="pg-production-metal" noPad sizeControl={false} className="editorial-dark editorial-section">
-            <div className="editorial-wrap">
-              <AnimatedText path={'production.metalTitle'} as="h2" className="editorial-title" value={t('production.metalTitle')} onChange={(value) => set('production.metalTitle', value)} editing={editing} />
-              <div className="editorial-production editorial-production--dark">
-                <div className="editorial-production__caption">
-                  <AnimatedText path={'production.metalText'} as="p" value={t('production.metalText')} onChange={(value) => set('production.metalText', value)} editing={editing} multiline />
-                  <ul>
-                    <OrderedItems items={metalProducts} orderKey="site.production.productOrder" label="Продукт">
-                      {(item, index, row) => <li {...row.props}>{row.grip} <AnimatedText path={`production.metalProducts.${index}`} value={item} onChange={(value) => set(`production.metalProducts.${index}`, value)} editing={editing} /></li>}
-                    </OrderedItems>
-                  </ul>
-                </div>
-                <EditableImage path="production.metalImage" src={t('production.metalImage')} alt={t('production.metalTitle')} className="editorial-production__image" />
-              </div>
-            </div>
-          </EditableBlock>
+        <Block id="advertising" label="Переход к рекламным конструкциям" frame="choices">
+          <ProductLink />
         </Block>
         <Block id="callback" label="Заказать звонок">
           <LeadForm />

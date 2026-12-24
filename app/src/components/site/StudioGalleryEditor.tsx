@@ -4,7 +4,7 @@ import { studioVideoError, videoAccept, videoHint } from '@/lib/studio-video'
 import { useSiteSnapshot } from '@/lib/site-cms'
 import { useSiteValue } from '@/lib/site-fields'
 import {
-  newStudioWorkId, projectPreviewVideo, studioKeysToRemove, studioKinds, studioOrderKey, studioSources, studioTargets,
+  newStudioWorkId, projectPreviewVideo, studioKeysToRemove, studioKinds, studioOrderKey, availableGallery, updatedStudioOrder,
   studioWorkKey, workDisplay, type StudioWork,
 } from '@/lib/studio-gallery'
 import { useInlineEditing } from './InlineField'
@@ -26,6 +26,7 @@ function Categories() {
 }
 
 function Destinations() {
+  const { studioTargets } = availableGallery(useSiteSnapshot().content)
   const field = useSiteValue()
   return ['Виды работ', 'Проекты'].map((label, index) =>
     <optgroup key={label} label={label}>
@@ -45,6 +46,7 @@ function AddWork({ works }: { works: StudioWork[] }) {
   const [preview, setPreview] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const { studioSources } = availableGallery(content)
   const source = studioSources.find(item => item.id === sourceId)
   const available = studioSources.filter(item => !works.some(work => work.source?.id === item.id))
   const src = source ? field(source.photoKey).split('#cms=')[0] : ''
@@ -66,7 +68,7 @@ function AddWork({ works }: { works: StudioWork[] }) {
     const path = source?.path ?? String(data.get('path'))
     if (!source && (!file || !title)) return setError('Выберите фото или видео и укажите название работы.')
     const id = newStudioWorkId(works, source?.id)
-    const order = [...works.map(work => work.id), id].join(',')
+    const order = updatedStudioOrder(content, works, [...works.map(work => work.id), id])
     if (order.length > 4000) return setError('Галерея заполнена. Уберите одну из работ перед добавлением новой.')
     const key = studioWorkKey(id)
     setSaving(true)
@@ -165,13 +167,13 @@ export function StudioGalleryEditor({ works }: { works: StudioWork[] }) {
     const ids = works.map(work => work.id)
     const [id] = ids.splice(from, 1)
     ids.splice(to, 0, id)
-    change(studioOrderKey, ids.join(','))
+    change(studioOrderKey, updatedStudioOrder(content, works, ids))
     if (method === 'controls') reveal(id)
   }
 
   function remove(work: StudioWork, index: number) {
     const ids = works.filter(item => item.id !== work.id).map(item => item.id)
-    change(studioOrderKey, ids.join(','))
+    change(studioOrderKey, updatedStudioOrder(content, works, ids))
     for (const key of studioKeysToRemove(content, work)) change(key, undefined)
     setRemoving('')
     reveal(ids[index] ?? ids.at(-1))

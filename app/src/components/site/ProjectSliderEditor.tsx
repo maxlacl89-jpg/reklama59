@@ -1,9 +1,11 @@
 import { useRef, useState } from 'react'
 import { ArrowDown, ArrowUp, Check, GripVertical, ImagePlus, Plus, Video, X } from 'lucide-react'
-import { sliderCatalog, sliderOrderKey, type ProjectSlide, type SliderSource } from '@/lib/project-slider'
+import { sliderCatalog, sliderOrderKey, updatedSliderOrder, type ProjectSlide, type SliderSource } from '@/lib/project-slider'
 import { projectClips } from '@/lib/project-media'
 import { placementVideo, useSiteValue } from '@/lib/site-fields'
 import { useSiteSnapshot } from '@/lib/site-cms'
+import { matchesDirection, projectDirections } from '@/lib/project-placements'
+import { DirectionFilter } from './DirectionFilter'
 import { useInlineEditing } from './InlineField'
 import { StudioVideo } from './StudioVideo'
 import { useReorderDrag } from './useReorderDrag'
@@ -34,22 +36,24 @@ export function ProjectSliderEditor({ slider, items, current, select }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [open, setOpen] = useState(false)
   const [replacing, setReplacing] = useState('')
+  const [direction, setDirection] = useState('')
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<string[]>([])
   const heading = slider === 'home' ? 'Выбранные проекты' : 'Проекты в слайдере'
   const ids = items.map(item => item.project.slug)
   const canDrag = !busy && !open && ids.length > 1
   const startDrag = useReorderDrag(canDrag, sliderOrderKey(slider), 'Проект')
-  const available = sliderCatalog(slider).filter(item => !ids.includes(item.project.slug))
+  const available = sliderCatalog(slider, content).filter(item => !ids.includes(item.project.slug))
   const clips = open ? projectClips(content) : []
   const results = !open ? [] : available.filter(({ project, titleKey }) => {
+    if (!matchesDirection(projectDirections(content, project), direction)) return false
     const source = 'site.content.projects.' + project.slug + '.'
     const text = [field(source + 'title'), field(source + 'category'), field(source + 'client'), field(titleKey)].join(' ')
     return text.toLowerCase().includes(query.trim().toLowerCase())
   })
 
   function update(order: string[], focusId?: string) {
-    change(sliderOrderKey(slider), order.join(','))
+    change(sliderOrderKey(slider), updatedSliderOrder(slider, content, order))
     // A mouse drop is already in view. Only follow the row after a button action.
     if (!focusId) return
     requestAnimationFrame(() => {
@@ -63,6 +67,7 @@ export function ProjectSliderEditor({ slider, items, current, select }: Props) {
     setReplacing(slug)
     setSelected([])
     setQuery('')
+    setDirection('')
     setOpen(true)
     dialog.current?.showModal()
   }
@@ -159,8 +164,11 @@ export function ProjectSliderEditor({ slider, items, current, select }: Props) {
         <h3 id="slider-chooser-title">{replacing ? 'Заменить проект' : 'Выберите проекты'}</h3>
         <button type="button" onClick={() => dialog.current?.close()} aria-label="Закрыть"><X size={20} /></button>
       </header>
-      <input type="search" aria-label="Поиск проектов" placeholder="Название, заказчик или направление" value={query}
-        onChange={event => setQuery(event.target.value)} />
+      <div className="slider-search">
+        <input type="search" aria-label="Поиск проектов" placeholder="Название или заказчик" value={query}
+          onChange={event => setQuery(event.target.value)} />
+        <DirectionFilter value={direction} onChange={setDirection} />
+      </div>
       <div className="slider-options">
         {results.map(item => {
           const { project } = item
@@ -172,7 +180,7 @@ export function ProjectSliderEditor({ slider, items, current, select }: Props) {
               : pos < 0 ? [...value, project.slug] : value.filter(id => id !== project.slug))}>
             <SlideThumbnail item={item} />
             <span>{title}<small>{field(key + 'category')}
-              {clips.some(clip => clip.project === project && clip.video.object) && ' · Есть видео'}</small></span>
+              {clips.some(clip => clip.project?.slug === project.slug && clip.video.object) && ' · Есть видео'}</small></span>
             <span aria-hidden="true">{pos < 0 ? <Plus size={16} /> : <><Check size={14} />{pos + 1}</>}</span>
           </button>
         })}

@@ -1,6 +1,9 @@
 import { useRef, useState } from 'react'
 import { ArrowLeft, ArrowUpRight, Check, Images, Search, X } from 'lucide-react'
-import { PROJECTS, type Project } from '@/data/content'
+import type { Project } from '@/data/content'
+import { matchesDirection, projectDirections } from '@/lib/project-placements'
+import { DirectionFilter } from './DirectionFilter'
+import { visibleProjects } from '@/lib/project-catalog'
 import { photoAt, useSiteSnapshot } from '@/lib/site-cms'
 import { photoProject, placementVideo, projectCase, projectGallery, projectLinkMode, resolveProjectPhoto, useSiteValue } from '@/lib/site-fields'
 import { projectPreviewVideo } from '@/lib/studio-gallery'
@@ -23,6 +26,7 @@ export function ProjectMediaPicker({ fieldKey, videoKey, disabled, onChange, onT
   const dialog = useRef<HTMLDialogElement>(null)
   const search = useRef<HTMLInputElement>(null)
   const [open, setOpen] = useState(false)
+  const [direction, setDirection] = useState('')
   const [query, setQuery] = useState('')
   const [project, setProject] = useState<Project>()
   const [videosOnly, setVideosOnly] = useState(false)
@@ -30,16 +34,17 @@ export function ProjectMediaPicker({ fieldKey, videoKey, disabled, onChange, onT
   const activeClip = videoKey ? placementVideo(content, fieldKey, videoKey) : undefined
   const photo = photoAt(content, fieldKey)
   const source = photo?.projectPhoto
-  const current = photoProject(source)
+  const current = photoProject(source, content)
   const mode = projectLinkMode(fieldKey)
   const title = (p: Project) => field('site.content.projects.' + p.slug + '.title', p.title)
   const category = (p: Project) => field('site.content.projects.' + p.slug + '.category', p.category)
   const normalize = (text: string) => text.toLowerCase().replace(/ё/g, 'е').trim()
-  const results = !open || project ? [] : PROJECTS.filter(p => normalize([title(p), category(p),
+  const results = !open || project ? [] : visibleProjects(content).filter(p => matchesDirection(projectDirections(content, p), direction)
+    && normalize([title(p), category(p),
     field('site.content.projects.' + p.slug + '.client', p.client), p.slug].join(' ')).includes(normalize(query)))
   const visibleClips = clips.filter(clip => {
-    if (project) return clip.project === project
-    return videosOnly && (clip.project ? results.includes(clip.project) : normalize(clip.label).includes(normalize(query)))
+    if (project) return clip.project?.slug === project.slug
+    return videosOnly && (clip.project ? results.some(p => p.slug === clip.project?.slug) : !direction && normalize(clip.label).includes(normalize(query)))
   })
   const data = project && projectCase(project)
   const images = data ? [data.coverKey, ...projectGallery(data, content).indices.map(i => data.galleryPrefix + i)]
@@ -70,7 +75,7 @@ export function ProjectMediaPicker({ fieldKey, videoKey, disabled, onChange, onT
     {current && <button type="button" className="media-clear" disabled={disabled}
       onClick={() => onChange()}>Вернуть прежнее фото</button>}
     <dialog className="media-picker" ref={dialog} data-lenis-prevent aria-labelledby="media-title"
-      onClose={event => { event.stopPropagation(); setOpen(false); setQuery(''); setProject(undefined); setVideosOnly(false) }}>
+      onClose={event => { event.stopPropagation(); setOpen(false); setQuery(''); setDirection(''); setProject(undefined); setVideosOnly(false) }}>
       <header>
         {project && <button type="button" aria-label="Назад к проектам" onClick={() => setProject(undefined)}>
           <ArrowLeft size={20} /></button>}
@@ -86,11 +91,14 @@ export function ProjectMediaPicker({ fieldKey, videoKey, disabled, onChange, onT
           Видео и анимации ({clips.length})
         </button>
       </div>}
-      {!project && <label className="media-search">
-        <Search size={18} />
-        <input ref={search} type="search" aria-label="Найти проект" placeholder="Название или заказчик"
-          value={query} onChange={event => setQuery(event.target.value)} />
-      </label>}
+      {!project && <div className="media-search-row">
+        <label className="media-search">
+          <Search size={18} />
+          <input ref={search} type="search" aria-label="Найти проект" placeholder="Название или заказчик"
+            value={query} onChange={event => setQuery(event.target.value)} />
+        </label>
+        <DirectionFilter value={direction} onChange={setDirection} />
+      </div>}
       <div className="media-grid" key={project?.slug ?? (videosOnly ? 'clips' : 'list')}>
         {visibleClips.map(clip => {
           const selected = !!activeClip && (clip.video.motion
@@ -116,7 +124,7 @@ export function ProjectMediaPicker({ fieldKey, videoKey, disabled, onChange, onT
         ) : <>
           {results.map(p => {
             const coverVideo = videoKey && projectPreviewVideo(content, p)
-            const selected = current === p && (!activeClip || mode === 'linked')
+            const selected = current?.slug === p.slug && (!activeClip || mode === 'linked')
             return <button key={p.slug} type="button" aria-pressed={selected} onClick={() => setProject(p)}>
               <div className="media-clip">
                 <img src={field(projectCase(p).coverKey).split('#cms=')[0]} alt="" loading="lazy" />
@@ -124,8 +132,8 @@ export function ProjectMediaPicker({ fieldKey, videoKey, disabled, onChange, onT
               </div>
               <span>{title(p)}{selected ? <Check size={17} /> : <ArrowUpRight size={17} />}</span>
               <small>{category(p)}</small>
-              {clips.some(clip => clip.project === p) && <small className="media-badge">
-                {clips.some(clip => clip.project === p && clip.video.object) ? 'Есть видео' : 'Есть анимация'}
+              {clips.some(clip => clip.project?.slug === p.slug) && <small className="media-badge">
+                {clips.some(clip => clip.project?.slug === p.slug && clip.video.object) ? 'Есть видео' : 'Есть анимация'}
               </small>}
             </button>
           })}

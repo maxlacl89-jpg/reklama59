@@ -1,33 +1,41 @@
 import { PROJECTS, type Project } from '@/data/content'
+import { allProjects, projectState, retainSuppressed, visibleProjects } from './project-catalog'
 import { studioServices } from '@/data/studio'
 import { photoAt, textAt, type CmsContent, type CmsPhoto } from './site-cms'
 
 export const studioOrderKey = 'site.studio.gallery.order'
 export const studioKinds = ['concepts', 'cases'] as const
 
-export const studioTargets = [
-  ...studioServices.map(service => ({ path: service.path, titleKey: service.titleKey })),
-  ...PROJECTS.map(project => ({
-    path: '/projects/' + project.slug,
-    titleKey: 'site.content.projects.' + project.slug + '.title',
-  })),
-]
+export function galleryCatalog(projects: Project[] = PROJECTS) {
+  const studioTargets = [
+    ...studioServices.map(service => ({ path: service.path, titleKey: service.titleKey })),
+    ...projects.map(project => ({
+      path: '/projects/' + project.slug,
+      titleKey: 'site.content.projects.' + project.slug + '.title',
+    })),
+  ]
 
-export const studioSources = [
-  ...studioServices.flatMap(service => service.examples.map(({ image }, i) => ({
-    id: 'art-' + image, kind: 'concepts' as const, path: service.path, project: undefined,
-    titleKey: service.titleKey, labelKey: service.prefix + 'caption' + i, photoKey: service.prefix + 'image' + i,
-  }))),
-  ...PROJECTS.map(project => {
-    const { slug, concept } = project
-    const prefix = 'site.content.projects.' + slug + '.'
-    return {
-      project,
-      id: 'project-' + slug, kind: concept ? 'concepts' as const : 'cases' as const, path: '/projects/' + slug,
-      titleKey: prefix + 'title', labelKey: prefix + 'title', photoKey: prefix + 'cover',
-    }
-  }),
-]
+  const studioSources = [
+    ...studioServices.flatMap(service => service.examples.map(({ image }, i) => ({
+      id: 'art-' + image, kind: 'concepts' as const, path: service.path, project: undefined,
+      titleKey: service.titleKey, labelKey: service.prefix + 'caption' + i, photoKey: service.prefix + 'image' + i,
+    }))),
+    ...projects.map(project => {
+      const { slug, concept } = project
+      const prefix = 'site.content.projects.' + slug + '.'
+      return {
+        project,
+        id: 'project-' + slug, kind: concept ? 'concepts' as const : 'cases' as const, path: '/projects/' + slug,
+        titleKey: prefix + 'title', labelKey: prefix + 'title', photoKey: prefix + 'cover',
+      }
+    }),
+  ]
+
+  return { studioTargets, studioSources }
+}
+
+export const { studioTargets, studioSources } = galleryCatalog()
+export const availableGallery = (content: CmsContent) => galleryCatalog(visibleProjects(content))
 
 export const studioWorkKey = (id: string) => 'site.studio.gallery.' + id + '.'
 
@@ -64,7 +72,8 @@ export function projectPreviewVideo(content: CmsContent, project?: Project): Cms
   }
 }
 
-export function studioGallery(content: CmsContent) {
+export function studioGallery(content: CmsContent, includeInactive = false) {
+  const { studioSources, studioTargets } = galleryCatalog(allProjects(content))
   const order = textAt(content, studioOrderKey, initialOrder(content))
   return [...new Set(order.split(','))].flatMap(id => {
     const sourceId = id.replace(/^slot\d+-/, '')
@@ -73,6 +82,7 @@ export function studioGallery(content: CmsContent) {
     if (!original && (!/^work-[a-z0-9]+$/.test(id) || !photoAt(content, root + 'photo')?.object)) return []
     const path = studioTargets.find(page => page.path === content[root + 'path'])?.path
       ?? original?.path ?? studioTargets[0].path
+    if (!includeInactive && path.startsWith('/projects/') && projectState(content, path.slice(10)) !== 'visible') return []
     // The slot owns its overrides, but its inherited fields follow the selected project.
     // Two illustrations can share a service URL. Keep the exact one when unchanged.
     const source = original && original.path !== path ? studioSources.find(item => item.path === path) : original
@@ -85,6 +95,10 @@ export function studioGallery(content: CmsContent) {
     const video = photoAt(content, key + 'video') ?? (customPhoto ? undefined : projectPreviewVideo(content, source?.project))
     return [{ id, root, key, source, kind, path, customPhoto, video }]
   })
+}
+
+export function updatedStudioOrder(content: CmsContent, shown: StudioWork[], updated: string[]) {
+  return retainSuppressed(studioGallery(content, true).map(work => work.id), shown.map(work => work.id), updated)
 }
 
 export type StudioWork = ReturnType<typeof studioGallery>[number]

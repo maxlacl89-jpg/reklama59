@@ -4,8 +4,9 @@ import { SitePhoto } from '@/components/site/SitePhoto'
 import { useSiteValue } from '@/lib/site-fields'
 import { useSiteSnapshot, legacyEditor, safeLink, textAt } from '@/lib/site-cms'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowUpRight, ChevronDown, PenLine, Phone, X } from 'lucide-react'
-import { Link, NavLink, useLocation, useNavigate } from 'react-router'
+import { BackLink, type BackTarget } from './BackLink'
+import { ArrowUpRight, ChevronDown, PenLine, Phone, X } from 'lucide-react'
+import { Link, NavLink, useLocation } from 'react-router'
 import { navDirections } from '@/lib/item-order'
 import { useContent } from '@/lib/content'
 import { MenuButtonLabel } from './HomeNavigation'
@@ -13,12 +14,11 @@ import './InteriorHeader.css'
 
 const mobileNavigation = '(max-width: 1179px)'
 
-export function InteriorHeader({ items }: { items: readonly { label: string; to: string }[] }) {
+export function InteriorHeader({ items, back }: { back: BackTarget; items: readonly { label: string; to: string }[] }) {
   const field = useSiteValue()
   const { content: publishedDirections } = useSiteSnapshot()
   const { editing, setEditing, t } = useContent()
   const { pathname } = useLocation()
-  const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
   const [directionsMode, setDirectionsMode] = useState<'hover' | 'toggle' | null>(null)
   const [scrollHidden, setScrollHidden] = useState(false)
@@ -52,8 +52,15 @@ export function InteriorHeader({ items }: { items: readonly { label: string; to:
       lastPosition = position
     }
 
-    window.addEventListener('scroll', handleScroll, { passive: true })
-    return () => window.removeEventListener('scroll', handleScroll)
+    // A restored page can start halfway down a list. Only hide on subsequent scrolling.
+    const frame = requestAnimationFrame(() => {
+      lastPosition = window.scrollY
+      window.addEventListener('scroll', handleScroll, { passive: true })
+    })
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('scroll', handleScroll)
+    }
   }, [])
 
   useEffect(() => {
@@ -114,11 +121,7 @@ export function InteriorHeader({ items }: { items: readonly { label: string; to:
         </button>
 
         <div className="interior-header__tools">
-          {window.history.length > 1 && (
-            <button type="button" title={field('site.shared.back')} aria-label={field('site.shared.backLabel')} onClick={() => { closeNavigation(); navigate(-1) }}>
-              <ArrowLeft aria-hidden="true" />
-            </button>
-          )}
+          <BackLink target={back} onFollow={closeNavigation} />
           <a className="interior-header__call" href={phoneHref} title={phone} aria-label={`Позвонить ${phone}`}>
             <Phone aria-hidden="true" />
           </a>

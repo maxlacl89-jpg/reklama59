@@ -1,0 +1,21 @@
+.sign-manager { width: min(890px,96vw); }
+.sign-manager .me-group > img { width: 62px; height: 52px; border-radius: 8px; object-fit: cover; }
+.sign-manager input[type=checkbox] { width: 18px; height: 18px; cursor: pointer; accent-color: var(--blue); }
+.sign-manager .me-controls > button[aria-label] { padding: 10px; }
+.sign-manager .me-photo img { object-fit: cover; width: 100%; height: 116px; mix-blend-mode: normal; border-radius: 8px; }
+.sign-manager .me-footer > .me-controls { justify-content: flex-end; }
+.sign-manager .me-footer > .me-controls span { margin-right: auto; font-size: 13px; color: #555968; }
+.sign-manager .sign-manager-remove { bottom: 76px; padding: 0; }
+.sign-manager .me-confirm { border: 1px solid #ffcfc6; }
+.sign-manager-tabs { margin-bottom: 20px; }
+.sign-manager-tabs button[aria-pressed=true] { color: var(--blue); background: #e7e7ff; }
+.sign-manager-pair { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+.sign-manager-groups { border-block: 1px solid var(--line); margin-top: 20px; }
+.sign-manager-groups legend { font-weight: 650; font-size: 14px; padding-right: 10px; }
+@media (max-width: 640px) {
+  .sign-manager-pair, .sign-manager .me-fields { grid-template-columns: 1fr; }
+  .sign-manager .me-group { gap: 8px; }
+  .sign-manager .me-group > img { width: 42px; height: 42px; }
+  .sign-manager .me-group > div:first-of-type { flex-basis: 130px; }
+  .sign-manager .sign-manager-remove { bottom: 106px; }
+}

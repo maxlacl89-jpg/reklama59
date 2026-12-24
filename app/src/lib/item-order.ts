@@ -1,4 +1,5 @@
-import { DIRECTIONS, PROJECTS } from '@/data/content'
+import { allProjects, projectState } from './project-catalog'
+import { DIRECTIONS } from '@/data/content'
 import type { CmsContent } from './site-cms'
 
 // Position is separate from identity. Keep new items and ignore stale or repeated IDs.
@@ -26,9 +27,10 @@ export function moveInOrder(ids: string[], from: number, to: number, all = ids) 
 
 export const projectGroupKey = (concepts: boolean) => concepts ? 'site.projects.conceptsOrder' : 'site.projects.order'
 
-export function projectCatalog(content: CmsContent) {
+export function projectCatalog(content: CmsContent, includeInactive = false) {
+  const projects = allProjects(content).filter(p => includeInactive || projectState(content, p.slug) === 'visible')
   return [false, true].flatMap(concepts => {
-    const group = PROJECTS.filter(project => !!project.concept === concepts)
+    const group = projects.filter(project => !!project.concept === concepts)
     return orderedSlugs(content, projectGroupKey(concepts), group)
   })
 }

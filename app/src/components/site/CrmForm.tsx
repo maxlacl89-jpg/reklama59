@@ -28,9 +28,31 @@ function formDocument(form: CrmCode, preview?: typeof import('./crm-preview'), t
         font-display: swap;
       }
       ${widgetStyles}
-    </style></head><body ${preview ? 'inert' : ''}>
+    </style></head><body>
     <script>
       ${preview?.script ?? ''}
+
+      // Report as soon as the controls render, even when a dependent script or
+      // image is holding up the iframe load event. Never post field values.
+      let lastHeight = 0
+      function measureForm() {
+        const failed = document.body.hasAttribute('data-failed')
+        if (failed && !lastHeight) {
+          parent.postMessage({ type: 'r59-crm-size', failed: true }, '*')
+          return
+        }
+        const controls = document.querySelectorAll('.b24-form-control, .b24-form-state, .b24-form-btn-container')
+        if (!lastHeight && !Array.from(controls).some(node => node.getBoundingClientRect().height > 0)) return
+        const height = Math.ceil(document.body.getBoundingClientRect().height)
+        if (height <= 0 || lastHeight === height) return
+        lastHeight = height
+        parent.postMessage({ type: 'r59-crm-size', height }, '*')
+      }
+      new ResizeObserver(measureForm).observe(document.body)
+      new MutationObserver(measureForm).observe(document.body, {
+        subtree: true, childList: true, attributes: true, attributeFilter: ['data-failed', 'class']
+      })
+      window.addEventListener('load', measureForm)
       window.addEventListener('error', function(event) {
         if (event.target instanceof HTMLScriptElement && event.target.src.includes('/crm/form/loader_')) {
           document.body.setAttribute('data-failed', '')
@@ -57,9 +79,7 @@ function Widget({ form, topic, booking, preview = false }: CrmProps & { preview?
   const { content } = useSiteSnapshot()
   const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'failed'>('idle')
   const [attempt, setAttempt] = useState(0)
-  const observer = useRef<ResizeObserver | null>(null)
   const retry = useCallback(() => {
-    observer.current?.disconnect()
     setStatus('idle')
     setAttempt(n => n + 1)
   }, [])
@@ -67,80 +87,81 @@ function Widget({ form, topic, booking, preview = false }: CrmProps & { preview?
   useEffect(() => {
     const target = frame.current!
     let active = true
-    function receive(event: MessageEvent) {
-      if (event.source !== target.contentWindow || event.origin !== 'null' || event.data?.type !== 'r59-crm-preview') return
-      const { failed, height } = event.data
-      if (failed) { setStatus('failed'); return }
-      if (!Number.isFinite(height) || height <= 0 || height > 30000) return
-      target.style.height = height + 'px'
-      setStatus('ready')
+    let ready = false
+    let started = false
+    let timeout: number | undefined
+    function fail() {
+      if (!active || ready) return
+      clearTimeout(timeout)
+      // Only remount a frame that has never been usable. Never retry submissions.
+      if (attempt === 0) {
+        active = false
+        retry()
+      } else setStatus('failed')
     }
-    if (preview) window.addEventListener('message', receive)
-    const near = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return
-      near.disconnect()
-      setStatus('loading')
-      const params: CrmCode = [id, code, signature]
-      if (!preview) {
-        target.srcdoc = formDocument(params)
-        return
+    function receive(event: MessageEvent) {
+      if (!active || !started || event.source !== target.contentWindow || event.data?.type !== 'r59-crm-size') return
+      if (event.origin !== (preview ? 'null' : window.location.origin)) return
+      const { failed, height } = event.data
+      if (failed) { fail(); return }
+      if (!Number.isFinite(height) || height <= 0 || height > 30000) return
+      clearTimeout(timeout)
+      target.style.height = height + 'px'
+      if (!ready) {
+        ready = true
+        setStatus('ready')
       }
-      void import('./crm-preview').then(config => {
-        if (active) target.srcdoc = formDocument(params, config, topic)
-      }).catch(() => { if (active) setStatus('failed') })
-    }, { rootMargin: '700px' })
-    near.observe(target)
+    }
+    async function start() {
+      if (!active || started) return
+      started = true
+      setStatus('loading')
+      timeout = window.setTimeout(fail, attempt === 0 ? 12000 : 25000)
+      try {
+        const config = preview ? await import('./crm-preview') : undefined
+        if (active) target.srcdoc = formDocument([id, code, signature], config, topic)
+      } catch { fail() }
+    }
+    window.addEventListener('message', receive)
+    // A hidden or zero-height frame is an unreliable intersection target.
+    const near = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) {
+        near.disconnect()
+        void start()
+      }
+    }, { rootMargin: '1200px' })
+    if (preview || attempt || window.location.hash === '#lead-form') void start()
+    else near.observe(target.parentElement!)
     return () => {
       active = false
+      clearTimeout(timeout)
       near.disconnect()
       window.removeEventListener('message', receive)
     }
-  }, [id, code, signature, topic, preview, attempt])
+  }, [id, code, signature, topic, preview, attempt, retry])
 
   useEffect(() => {
-    if (status !== 'loading') return
-    // Retry a stalled first request once, before the user can interact with the form.
-    const stalled = attempt === 0 ? window.setTimeout(() => {
-      if (!frame.current?.contentDocument?.querySelector('.b24-form-control, .b24-form-state')) retry()
-    }, 8000) : undefined
-    const timeout = window.setTimeout(() => setStatus('failed'), 25000)
-    return () => { clearTimeout(stalled); clearTimeout(timeout) }
-  }, [status, attempt, retry])
-
-  useEffect(() => () => observer.current?.disconnect(), [])
-  function measure() {
-    const iframe = frame.current
-    const doc = iframe?.contentDocument
-    if (!iframe || !doc?.body || doc.URL === 'about:blank') return
-    observer.current?.disconnect()
-    const resize = () => {
-      if (doc.body.hasAttribute('data-failed')) { setStatus('failed'); return }
-      if (!doc.querySelector('.b24-form-control, .b24-form-state')) return
-      const input = booking && Array.from(doc.querySelectorAll<HTMLInputElement>('.b24-form-field-string input.b24-form-control'))
-        .find(node => {
-          const label = node.closest('.b24-form-field-string')?.querySelector('.b24-form-control-label')
-          return topicLabel.test(label?.textContent?.trim() ?? '')
-        })
-      if (input && !input.list) {
-        const list = doc.querySelector<HTMLDataListElement>('#excursion-topics') ?? doc.createElement('datalist')
-        list.id = 'excursion-topics'
-        list.replaceChildren()
-        for (const tour of tourList(content)) {
-          if (!tour.visible) continue
-          const option = doc.createElement('option')
-          option.value = tour.title
-          list.append(option)
-        }
-        if (!list.isConnected) doc.body.append(list)
-        input.setAttribute('list', list.id)
-      }
-      iframe.style.height = Math.ceil(doc.body.getBoundingClientRect().height) + 'px'
-      setStatus('ready')
+    if (!booking || preview || status !== 'ready') return
+    const doc = frame.current?.contentDocument
+    if (!doc?.body) return
+    const input = Array.from(doc.querySelectorAll<HTMLInputElement>('.b24-form-field-string input.b24-form-control'))
+      .find(node => {
+        const label = node.closest('.b24-form-field-string')?.querySelector('.b24-form-control-label')
+        return topicLabel.test(label?.textContent?.trim() ?? '')
+      })
+    if (!input || input.list) return
+    const list = doc.createElement('datalist')
+    list.id = 'excursion-topics'
+    for (const tour of tourList(content)) {
+      if (!tour.visible) continue
+      const option = doc.createElement('option')
+      option.value = tour.title
+      list.append(option)
     }
-    observer.current = new ResizeObserver(resize)
-    observer.current.observe(doc.body)
-    resize()
-  }
+    doc.body.append(list)
+    input.setAttribute('list', list.id)
+    return () => { input.removeAttribute('list'); list.remove() }
+  }, [booking, preview, status, content])
 
   return <div className="crm-widget" data-status={status} data-preview={preview || undefined}>
     {status === 'failed' ? <div role="alert">
@@ -148,9 +169,9 @@ function Widget({ form, topic, booking, preview = false }: CrmProps & { preview?
         : 'Не удалось загрузить форму. Попробуйте ещё раз или позвоните нам.'}</p>
       <button type="button" onClick={retry}>Загрузить ещё раз</button>
     </div> : status !== 'ready' && <p role="status">Загружаем форму…</p>}
-    <iframe key={attempt} ref={frame} data-topic={topic} onLoad={preview ? undefined : measure}
-      sandbox={preview ? 'allow-scripts' : undefined} inert={preview || undefined}
-      tabIndex={preview ? -1 : undefined}
+    <iframe key={attempt} ref={frame} data-topic={topic} aria-hidden={status !== 'ready'}
+      sandbox={preview ? 'allow-scripts' : undefined}
+      tabIndex={status !== 'ready' ? -1 : undefined}
       title={preview ? 'Предпросмотр CRM-формы №' + id : booking ? 'Предварительная запись на экскурсию' : 'Заявка на проект'} />
   </div>
 }
@@ -163,6 +184,9 @@ export function CrmForm({ form, topic, booking }: CrmProps) {
   const inline = useInlineEditing()
   const { t, editing } = useContent()
   const preview = inline.preview || new URLSearchParams(location.search).get('cms-preview') === 'draft'
+  const publicForm = <a className="crm-public" href={location.pathname + '#lead-form'} target="_blank" rel="noopener noreferrer">
+    Открыть форму на сайте ↗
+  </a>
   return <section className="callback callback--split crm" id="lead-form" data-form={form[0]}>
     <div className="callback-panel">
       <div className="callback-intro">
@@ -185,9 +209,13 @@ export function CrmForm({ form, topic, booking }: CrmProps) {
       {editing || inline.active ? <div className="crm-widget">
         <p>CRM-форма Битрикс24 №{form[0]}</p>
         {topic && <p>{topic}</p>}
-        <p>Проверьте форму в режиме «Просмотр». Отправка заявок в нём отключена.</p>
+        <p>В режиме «Просмотр» можно проверить заполнение полей. Для отправки откройте опубликованную форму.</p>
+        {publicForm}
         {inline.active && <button type="button" disabled={inline.busy} onClick={inline.openCrm}>Изменить код формы</button>}
-      </div> : preview ? <CrmPreview form={form} topic={topic} />
+      </div> : preview ? <div className="crm-draft">
+        <div className="crm-draft-note">В черновике отправка отключена. {publicForm}</div>
+        <CrmPreview form={form} topic={topic} />
+      </div>
         : <Widget key={form.join('/') + ':' + (topic ?? '')} form={form} topic={topic} booking={booking} />}
     </div>
   </section>

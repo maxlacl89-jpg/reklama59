@@ -25,14 +25,20 @@ export const script = `
     event.stopImmediatePropagation()
   }, true)
 
-  // Only a size or a load failure crosses the sandbox boundary.
-  function reportPreview() {
-    const failed = document.body.hasAttribute('data-failed')
-    if (!failed && !document.querySelector('.b24-form-control, .b24-form-state')) return
-    const height = Math.ceil(document.body.getBoundingClientRect().height)
-    parent.postMessage({ type: 'r59-crm-preview', height, failed }, '*')
+  // Editors can test the fields. Keep the submit control explicitly disabled
+  // even when the provider rebuilds the form after validation.
+  function blockSubmission() {
+    for (const button of document.querySelectorAll('button[type=submit], input[type=submit]')) {
+      if (!button.disabled) button.disabled = true
+    }
   }
-  new ResizeObserver(reportPreview).observe(document.body)
-  new MutationObserver(reportPreview).observe(document.body, { attributes: true, attributeFilter: ['data-failed'] })
-  window.addEventListener('load', reportPreview)
+  new MutationObserver(blockSubmission).observe(document.body, {
+    subtree: true, childList: true, attributes: true, attributeFilter: ['disabled', 'type']
+  })
+  window.addEventListener('click', event => {
+    if (event.target.closest?.('[type=submit]')) {
+      event.preventDefault()
+      event.stopImmediatePropagation()
+    }
+  }, true)
 `

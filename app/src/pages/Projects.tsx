@@ -2,11 +2,13 @@ import { blockVisible } from '@/lib/page-blocks'
 import { Block, PageBlocks } from '@/components/site/PageBlocks'
 import { OrderedItems } from '@/components/site/OrderedItems'
 import { useRef, type FormEvent } from 'react'
+import * as Select from '@radix-ui/react-select'
 import { AnimatedField, AnimatedText } from '@/components/site/WordReveal'
 import { RollingFact } from '@/components/site/RollingFact'
 import { TextPlacement, typeKey } from '@/lib/typography'
 import { useReorderDrag } from '@/components/site/useReorderDrag'
 import './MayCase.css'
+import './Projects.css'
 import { textField, useInlineEditing } from '@/components/site/InlineField'
 import { SitePhoto } from '@/components/site/SitePhoto'
 import { StudioVideo } from '@/components/site/StudioVideo'
@@ -15,26 +17,31 @@ import { projectPreviewVideo } from '@/lib/studio-gallery'
 import { legacyEditor, photoAt, useSiteSnapshot } from '@/lib/site-cms'
 import { contentKey, mediaVideoKey, projectCase, projectFactList, projectGallery, useSiteValue } from '@/lib/site-fields'
 import { currentGalleryCover, galleryCover } from '@/lib/project-media'
-import { ArrowDown, ArrowLeft, ArrowUp, ArrowUpRight, Check, GripVertical, Trash2 } from 'lucide-react'
-import { Link } from 'react-router'
+import { ChevronDown, ChevronUp, SlidersHorizontal, X, ArrowDown, ArrowLeft, ArrowUp, ArrowUpRight, Check, GripVertical, Trash2 } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router'
 import { EditableBlock, EditableImage, PageHeader } from '@/components/site/ui'
-import { projectCatalog, projectGroupKey } from '@/lib/item-order'
-import { PROJECTS } from '@/data/content'
+import { directionOptions, projectDirections } from '@/lib/project-placements'
+import { orderedIds, projectCatalog, projectGroupKey } from '@/lib/item-order'
+import type { Project } from '@/data/content'
+import { customSlug, projectBySlug, projectPath, projectState } from '@/lib/project-catalog'
+import { ProjectManager } from '@/components/site/ProjectManager'
 import { useContent } from '@/lib/content'
 
-function ProjectGrid({ concepts }: { concepts: boolean }) {
+function ProjectGrid({ concepts, shown, search }: { concepts: boolean; shown: Set<string>; search: string }) {
   const { t, set, editing } = useContent()
   const { active } = useInlineEditing()
   const { content: catalog } = useSiteSnapshot()
+  const field = useSiteValue()
+  const group = projectCatalog(catalog, true).filter(project => !!project.concept === concepts)
   return (
     <div className="editorial-project-grid">
-      <OrderedItems items={PROJECTS.filter(project => !!project.concept === concepts)}
+      <OrderedItems items={group.filter(project => shown.has(project.slug))}
+        resolved allIds={group.map(p => p.slug)}
         orderKey={projectGroupKey(concepts)} label={concepts ? 'Концепт' : 'Проект'} id={project => project.slug}>
         {(project, _, row) => {
-          const index = PROJECTS.indexOf(project)
-          const path = `projects.items.${index}`
-          const cover = t(`${path}.cover`) || project.cover
+          const path = projectPath(project)
           const key = contentKey(`${path}.cover`)
+          const cover = t(`${path}.cover`) || field(key, project.cover)
           const video = !editing && projectPreviewVideo(catalog, project)
           const content = (
             <>
@@ -47,7 +54,7 @@ function ProjectGrid({ concepts }: { concepts: boolean }) {
                   <AnimatedText path={`${path}.category`} as="p" value={t(`${path}.category`) || project.category} onChange={(value) => set(`${path}.category`, value)} editing={editing} />
                   <AnimatedText path={`${path}.title`} as="h2" value={t(`${path}.title`) || project.title} onChange={(value) => set(`${path}.title`, value)} editing={editing} />
                 </div>
-                {active ? <Link className="editorial-arrow" aria-label={'Открыть проект «' + project.title + '»'} to={'/projects/' + project.slug}>
+                {active ? <Link className="editorial-arrow" aria-label={'Открыть проект «' + project.title + '»'} to={'/projects/' + project.slug + search}>
                   <ArrowUpRight aria-hidden="true" /></Link> : !editing && <span className="editorial-arrow"><ArrowUpRight aria-hidden="true" /></span>}
               </div>
             </>
@@ -55,7 +62,7 @@ function ProjectGrid({ concepts }: { concepts: boolean }) {
 
           return editing || active
             ? <article {...row.props} className="editorial-project-card">{row.tools}{content}</article>
-            : <Link key={project.slug} className="editorial-project-card" to={`/projects/${project.slug}`}>{content}</Link>
+            : <Link key={project.slug} className="editorial-project-card" to={`/projects/${project.slug}${search}`}>{content}</Link>
         }}
       </OrderedItems>
     </div>
@@ -63,10 +70,61 @@ function ProjectGrid({ concepts }: { concepts: boolean }) {
 }
 
 export default function Projects() {
-  const showConcepts = blockVisible(useSiteSnapshot().content, 'site.projects.blockOrder', 'concepts')
+  const { content } = useSiteSnapshot()
   const { active } = useInlineEditing()
+  const [params, setParams] = useSearchParams()
+  const orderKey = 'site.projects.blockOrder'
+  const blocks = orderedIds(content, orderKey, ['projects', 'concepts']).filter(id => blockVisible(content, orderKey, id))
+  const available = projectCatalog(content).filter(p => blocks.includes(p.concept ? 'concepts' : 'projects'))
+    .map(p => ({ p, ids: projectDirections(content, p) }))
+  const options = directionOptions(content).map(d => ({
+    ...d, count: available.filter(row => row.ids.includes(d.slug)).length,
+  })).filter(d => d.count)
+  const filter = options.find(d => d.slug === params.get('direction'))
+  const results = available.filter(row => !filter || row.ids.includes(filter.slug))
+  const shown = new Set(results.map(row => row.p.slug))
+  const showConcepts = results.some(row => row.p.concept)
+  const showCases = results.some(row => !row.p.concept)
+  const search = filter ? '?direction=' + filter.slug : ''
+  function choose(slug: string) {
+    const next = new URLSearchParams(params)
+    if (slug) next.set('direction', slug)
+    else next.delete('direction')
+    setParams(next, { replace: true, preventScrollReset: true })
+  }
+  const allDirections = { slug: 'all', name: 'Все направления', count: available.length }
+  const filters = options.length > 0 && <div className="projects-filter">
+    <div className="projects-filter__controls">
+      <Select.Root value={filter?.slug ?? allDirections.slug} onValueChange={slug => choose(slug === allDirections.slug ? '' : slug)}>
+        <Select.Trigger className="projects-filter__trigger" data-filtered={!!filter} aria-label="Направление проекта">
+          <SlidersHorizontal size={17} aria-hidden />
+          <Select.Value>{filter?.name ?? allDirections.name}</Select.Value>
+          <Select.Icon asChild><ChevronDown size={17} aria-hidden /></Select.Icon>
+        </Select.Trigger>
+        <Select.Portal>
+          <Select.Content className="projects-filter-menu" position="popper" align="start" sideOffset={8}
+            collisionPadding={{ top: 82, bottom: active ? 80 : 16, left: 16, right: 16 }}>
+            <Select.ScrollUpButton className="projects-filter-menu__scroll"><ChevronUp size={17} aria-hidden /></Select.ScrollUpButton>
+            <Select.Viewport data-lenis-prevent>
+              {[allDirections, ...options].map(({ slug, name, count }) => (
+                <Select.Item className="projects-filter-menu__item" value={slug} key={slug} textValue={name}>
+                  <Select.ItemText>{name}</Select.ItemText>
+                  <Select.ItemIndicator><Check size={17} strokeWidth={2.25} aria-hidden /></Select.ItemIndicator>
+                  <span className="projects-filter-menu__count">{count}</span>
+                </Select.Item>
+              ))}
+            </Select.Viewport>
+            <Select.ScrollDownButton className="projects-filter-menu__scroll"><ChevronDown size={17} aria-hidden /></Select.ScrollDownButton>
+          </Select.Content>
+        </Select.Portal>
+      </Select.Root>
+      {filter && <button className="projects-filter__clear" type="button" onClick={() => choose('')} aria-label="Сбросить направление"><X size={17} /></button>}
+    </div>
+    <p role="status">Проектов <span>{results.length}{filter && ' из ' + available.length}</span></p>
+  </div>
   return (
     <div>
+      {active && <ProjectManager />}
       <PageBlocks orderKey="site.projects.blockOrder" inset frames={{
         catalog: nodes => (
           <EditableBlock bid="pg-projects" noPad sizeControl={false} className="editorial-wrap pb-20 md:pb-32">
@@ -78,20 +136,22 @@ export default function Projects() {
           <PageHeader
             title={<AnimatedField fieldKey="site.projects.heading" heading delay={60} />}
             text={<AnimatedField fieldKey="site.projects.intro" delay={180} />}
-            action={showConcepts ? { to: '#studio-projects', label: textField('site.projects.conceptsLink') } : undefined}
+            action={showConcepts ? { to: search + '#studio-projects', label: textField('site.projects.conceptsLink') } : undefined}
           />
         </Block>
         <Block id="projects" label="Реализованные проекты" frame="catalog">
-          {active && <p className="cms-order-note scroll-mt-28" id="catalog-order">
+          {blocks[0] === 'projects' && filters}
+          {active && showCases && <p className="cms-order-note scroll-mt-28" id="catalog-order">
             Перетащите проект за обложку или номер на нужное место. Проекты и концепты студии упорядочиваются отдельно.
           </p>}
-          <ProjectGrid concepts={false} />
+          {showCases && <ProjectGrid concepts={false} shown={shown} search={search} />}
         </Block>
         <Block id="concepts" label="Концепты студии" frame="catalog">
-          <h2 className="editorial-title mt-24 mb-10 scroll-mt-24" id="studio-projects">
+          {blocks[0] === 'concepts' && filters}
+          {showConcepts && <h2 className={'editorial-title mb-10 scroll-mt-24' + (showCases && blocks[0] === 'projects' ? ' mt-24' : '')} id="studio-projects">
             <AnimatedField fieldKey="site.projects.concepts" heading />
-          </h2>
-          <ProjectGrid concepts />
+          </h2>}
+          {showConcepts && <ProjectGrid concepts shown={shown} search={search} />}
         </Block>
       </PageBlocks>
     </div>
@@ -173,7 +233,7 @@ function ProjectFacts({ data }: { data: CaseData }) {
   )
 }
 
-function ProjectGallery({ title, data, motion }: { title: string; data: CaseData; motion?: typeof PROJECTS[number]['motion'] }) {
+function ProjectGallery({ title, data, motion }: { title: string; data: CaseData; motion?: Project['motion'] }) {
   const { galleryPrefix } = data
   const editor = useInlineEditing()
   const { content } = useSiteSnapshot()
@@ -285,21 +345,26 @@ export function ProjectDetail({ slug }: { slug: string }) {
   const { active } = useInlineEditing()
   const { t, set, editing } = useContent()
   const { content } = useSiteSnapshot()
-  const index = PROJECTS.findIndex((project) => project.slug === slug)
-  const project = PROJECTS[index]
-  if (!project) {
+  const [params] = useSearchParams()
+  const direction = directionOptions(content).find(d => d.slug === params.get('direction'))?.slug
+  const search = direction ? '?direction=' + direction : ''
+  const project = projectBySlug(content, slug)
+  const state = projectState(content, slug)
+  if (!project || state === 'deleted' || (state === 'hidden' && !active)) {
     return <PageHeader title={<AnimatedField fieldKey="site.projects.missing" heading delay={60} />} action={{ to: '/projects', label: textField('site.projects.back') }} />
   }
 
-  const path = `projects.items.${index}`
-  const catalog = projectCatalog(content)
-  const next = catalog[(catalog.indexOf(project) + 1) % catalog.length]
-  const nextIndex = PROJECTS.indexOf(next)
+  const path = projectPath(project)
+  const catalog = projectCatalog(content).filter(p => !direction || (projectDirections(content, p).includes(direction)
+    && blockVisible(content, 'site.projects.blockOrder', p.concept ? 'concepts' : 'projects')))
+  const position = catalog.findIndex(item => item.slug === slug)
+  const next = catalog[(position + 1) % catalog.length] ?? project
+  const nextPath = projectPath(next)
   const title = t(`${path}.title`) || project.title
   const data = projectCase(project)
   const cover = (legacyEditor && t(`${path}.cover`)) || field(data.coverKey)
   const nextCoverKey = projectCase(next).coverKey
-  const nextCover = (legacyEditor && t(`projects.items.${nextIndex}.cover`)) || field(nextCoverKey)
+  const nextCover = (legacyEditor && t(`${nextPath}.cover`)) || field(nextCoverKey)
   const coverVideo = !editing && photoAt(content, mediaVideoKey(data.coverKey))
   const nextVideo = !editing && projectPreviewVideo(content, next)
 
@@ -314,7 +379,8 @@ export function ProjectDetail({ slug }: { slug: string }) {
       }}>
         <Block id="intro" label="Название проекта">
           <div className="may-title">
-            <Link to="/projects"><ArrowLeft size={18} />{textField('site.projects.back')}</Link>
+            <Link to={'/projects' + search}><ArrowLeft size={18} />{textField('site.projects.back')}</Link>
+            {state === 'hidden' && <p className="text-sm text-neutral-500">Проект скрыт от посетителей</p>}
             <h1>
               <AnimatedText heading delay={60} path={`${path}.title`} value={title} onChange={(value) => set(`${path}.title`, value)} editing={editing} />
             </h1>
@@ -337,26 +403,26 @@ export function ProjectDetail({ slug }: { slug: string }) {
               <AnimatedText path={`${path}.text`} as="p" value={t(`${path}.text`) || project.text} onChange={(value) => set(`${path}.text`, value)} editing={editing} multiline className="editorial-copy whitespace-pre-wrap" />
             </div>
             <dl className="grid gap-5 border-y border-[#d6d8d4] py-6">
-              <div>
+              {(active || !customSlug.test(slug) || project.client) && <div>
                 <dt className="text-sm text-[#50544f]"><AnimatedField fieldKey={project.concept ? 'site.projects.studioLabel' : 'site.projects.clientLabel'} /></dt>
                 <dd className="mt-1 text-xl font-semibold">
                   <AnimatedText path={`${path}.client`} value={t(`${path}.client`) || project.client} onChange={(value) => set(`${path}.client`, value)} editing={editing} />
                 </dd>
-              </div>
+              </div>}
               <div>
                 <dt className="text-sm text-[#50544f]"><AnimatedField fieldKey="site.projects.directionLabel" /></dt>
                 <dd className="mt-1 text-xl font-semibold">
                   <AnimatedText path={`${path}.category`} value={t(`${path}.category`) || project.category} onChange={(value) => set(`${path}.category`, value)} editing={editing} />
                 </dd>
               </div>
-              <div>
+              {project.tags.length > 0 && <div>
                 <dt className="sr-only">{textField('site.projects.workLabel')}</dt>
                 <dd className="flex flex-wrap gap-2">
                   <OrderedItems items={project.tags} orderKey={`site.project.${slug}.tagOrder`} label="Вид работ">
                     {(tag, i, row) => <span {...row.props} className="rounded-full bg-[#f1f2f6] px-3 py-1 text-sm">{row.grip} {textField(`site.project.${slug}.tags.${i}`, tag)}</span>}
                   </OrderedItems>
                 </dd>
-              </div>
+              </div>}
             </dl>
           </div>
         </Block>
@@ -367,17 +433,17 @@ export function ProjectDetail({ slug }: { slug: string }) {
           <ProjectGallery data={data} title={title} motion={project.motion} />
         </Block>
         <Block id="next" label="Следующий проект" frame="body">
-          <Link to={`/projects/${next.slug}`} className="editorial-next">
+          {next.slug !== slug && <Link to={`/projects/${next.slug}${search}`} className="editorial-next">
             <span>
               <small><AnimatedField fieldKey="site.projects.next" /></small>
-              <strong><TextPlacement.Provider value="next"><AnimatedField fieldKey={contentKey(`projects.items.${nextIndex}.title`)} fallback={next.title} heading /></TextPlacement.Provider></strong>
+              <strong><TextPlacement.Provider value="next"><AnimatedField fieldKey={contentKey(`${nextPath}.title`)} fallback={next.title} heading /></TextPlacement.Provider></strong>
             </span>
             {nextVideo ? <span className="may-next relative overflow-hidden">
               <SitePhoto className="h-full w-full object-cover" loading="lazy" src={nextCover} fieldKey={nextCoverKey} alt="" />
               <StudioVideo video={nextVideo} />
             </span> : <SitePhoto className="may-next" loading="lazy" src={nextCover} fieldKey={nextCoverKey} alt="" />}
             <span className="editorial-arrow"><ArrowUpRight aria-hidden="true" /></span>
-          </Link>
+          </Link>}
         </Block>
       </PageBlocks>
     </div>

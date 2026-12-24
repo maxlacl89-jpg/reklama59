@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { Route, Routes, useLocation, useParams } from 'react-router'
+import { Route, Routes, useLocation, useNavigationType, useParams } from 'react-router'
 import { AnimatePresence } from 'framer-motion'
 import Lenis from 'lenis'
 import { Toaster } from 'sonner'
@@ -8,11 +8,14 @@ import { ContentProvider, useContent } from '@/lib/content'
 import { EditorBar, Footer, Header, PageShell, TransitionCurtain } from '@/components/site/layout'
 import { PhotoCursor } from '@/components/site/PhotoCursor'
 import { useSiteValue } from '@/lib/site-fields'
+import { CookieNotice } from '@/components/site/CookieNotice'
+import Printing from '@/pages/Printing'
 import Home from '@/pages/Home'
 import Company from '@/pages/Company'
 import Directions, { DirectionDetail } from '@/pages/Directions'
 import DesignStudio from '@/pages/DesignStudio'
-import Production from '@/pages/Production'
+import Production, { MetalPage } from '@/pages/Production'
+import Advertising from '@/pages/Advertising'
 import Projects, { ProjectDetail } from '@/pages/Projects'
 import { Career, Contacts, NotFound } from '@/pages/Misc'
 import { Excursions, ExcursionPage } from '@/pages/Excursions'
@@ -58,23 +61,60 @@ function Shell() {
     }
   }, [])
 
+  const action = useNavigationType()
+  const positions = useRef(new Map<string, number>())
+  const currentPath = useRef<string | null>(null)
   useEffect(() => {
-    // при переходе на новую страницу — всегда наверх
-    lenisRef.current?.scrollTo(0, { immediate: true })
-    window.scrollTo(0, 0)
-    // якоря (#about и т.п.) при загрузке страницы
-    const hash = window.location.hash.slice(1)
-    if (hash) {
-      window.setTimeout(() => {
-        document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth' })
+    const previous = window.history.scrollRestoration
+    window.history.scrollRestoration = 'manual'
+    return () => { window.history.scrollRestoration = previous }
+  }, [])
+
+  useEffect(() => {
+    const { pathname, hash, key } = location
+    const saved = positions.current
+    const restore = action === 'POP' ? saved.get(key) : undefined
+    const changed = currentPath.current !== pathname
+    currentPath.current = pathname
+    let frame = 0
+    let timer = 0
+    if (changed) {
+      // Wait for the new galleries and pinned sections to establish their heights.
+      const move = (y: number) => {
+        const lenis = lenisRef.current
+        if (lenis) {
+          lenis.resize()
+          lenis.scrollTo(y, { immediate: true, force: true })
+        } else window.scrollTo({ top: y, behavior: 'instant' })
+      }
+      move(restore ?? 0)
+      if (restore) frame = requestAnimationFrame(() => move(restore))
+    }
+    if (hash && restore === undefined) {
+      timer = window.setTimeout(() => {
+        document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: lenisRef.current ? 'smooth' : 'instant' })
       }, 350)
     }
-  }, [location.pathname])
+    function remember() {
+      saved.set(key, window.scrollY)
+      if (saved.size > 100) saved.delete(saved.keys().next().value!)
+    }
+    remember()
+    window.addEventListener('scroll', remember, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', remember)
+      cancelAnimationFrame(frame)
+      clearTimeout(timer)
+    }
+  }, [location, action])
 
   return (
     <div className={editing ? 'editing' : ''}>
       {!editing && !inline.active && <PhotoCursor key={location.pathname} />}
-      <Header />
+      <Header onHome={() => {
+        if (lenisRef.current) lenisRef.current.scrollTo(0, { duration: 1.05, force: true })
+        else window.scrollTo({ top: 0, behavior: 'instant' })
+      }} />
       <TransitionCurtain />
       <AnimatePresence mode="wait">
         <PageShell pageKey={location.pathname}>
@@ -83,8 +123,11 @@ function Shell() {
             <Route path="/company" element={<Company />} />
             <Route path="/directions" element={<Directions />} />
             <Route path="/directions/design/:service?" element={<DesignStudio />} />
+            <Route path="/directions/print/:service" element={<Printing />} />
             <Route path="/directions/:slug" element={<DirectionRoute />} />
             <Route path="/production" element={<Production />} />
+            <Route path="/production/metal" element={<MetalPage />} />
+            <Route path="/production/advertising" element={<Advertising />} />
             <Route path="/projects" element={<Projects />} />
             <Route path="/projects/:slug" element={<ProjectRoute />} />
             <Route path="/excursions" element={<Excursions />} />
@@ -98,6 +141,7 @@ function Shell() {
         </PageShell>
       </AnimatePresence>
       <Footer />
+      {!editing && !inline.active && !inline.preview && new URLSearchParams(location.search).get('cms-preview') !== 'draft' && <CookieNotice />}
       <EditorBar />
       <Toaster theme="light" position="bottom-center" toastOptions={{ style: { background: '#101014', border: 'none', color: '#fff' } }} />
       <div className="noise" aria-hidden="true" />

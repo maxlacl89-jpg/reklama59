@@ -14,6 +14,7 @@ type BlockProps = {
   id: string
   label: string
   frame?: string
+  empty?: boolean
   children: ReactNode
 }
 
@@ -28,7 +29,7 @@ type Props = {
   inset?: boolean
 }
 
-type PageBlock = BlockProps & { prefix?: string; note?: string; empty?: boolean }
+type PageBlock = BlockProps & { prefix?: string; note?: string }
 
 type BlockListProps = {
   blocks: PageBlock[]

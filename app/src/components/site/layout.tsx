@@ -1,10 +1,11 @@
+import { privacyUrl } from './CookieNotice'
 import { textField, contentField, useInlineEditing } from '@/components/site/InlineField'
 import { TextPlacement } from '@/lib/typography'
 import { SitePhoto } from '@/components/site/SitePhoto'
 import { useSiteValue } from '@/lib/site-fields'
 import { useSiteSnapshot, legacyEditor, safeLink, textAt } from '@/lib/site-cms'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Link, useLocation } from 'react-router'
+import { Link, useLocation, useNavigationType } from 'react-router'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowUpRight, Download, PenLine, RotateCcw, Upload, X } from 'lucide-react'
 import { Root as DialogRoot, Trigger as DialogTrigger } from '@radix-ui/react-dialog'
@@ -12,6 +13,8 @@ import { navDirections, navIds } from '@/lib/item-order'
 import { useContent } from '@/lib/content'
 import { Brackets } from './ui'
 import { studioPath } from '@/data/studio'
+import { backTarget, visit } from '@/lib/back-navigation'
+import { BackLink } from './BackLink'
 import { InteriorHeader } from './InteriorHeader'
 import { HomeNavigation, MenuButtonLabel } from './HomeNavigation'
 
@@ -25,26 +28,47 @@ function useMenu() {
 
 /* ===================== ШАПКА ===================== */
 
-export function Header() {
+// Keep history above the two header variants so switching to the studio preserves it.
+function useBackTarget() {
+  const location = useLocation()
+  const action = useNavigationType()
+  const [trail, setTrail] = useState(() => visit([], location, action))
+  const next = visit(trail, location, action)
+  if (next !== trail) setTrail(next)
+  return backTarget(next)
+}
+
+export function Header({ onHome }: { onHome: () => void }) {
   const items = useMenu()
+  const back = useBackTarget()
   const { pathname } = useLocation()
   const studio = pathname === studioPath || pathname.startsWith(studioPath + '/')
   const { active } = useInlineEditing()
   const field = useSiteValue()
   const { editing, setEditing } = useContent()
 
-  if (pathname !== '/' && !studio) return <InteriorHeader key={pathname} items={items} />
+  if (pathname !== '/' && !studio) return <InteriorHeader key={pathname} items={items} back={back} />
 
   return (
     <DialogRoot key={pathname} modal={!active}>
       <header className="site-header--home" data-studio={studio || undefined}>
-        <Link to="/" className="site-logo" aria-label={field('site.shared.home')}>
-          <SitePhoto src={field('site.shared.logo')} alt={field('site.shared.logoAlt')} draggable={false} />
+        <Link to="/" className="site-logo" aria-label={field('site.shared.home')}
+          onClick={event => {
+            if (pathname !== '/' || event.defaultPrevented || event.button !== 0 ||
+              event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+            // Same-route navigation does not run the page scroll reset.
+            if (!window.location.hash) event.preventDefault()
+            onHome()
+          }}>
+          {pathname === '/' && active
+            ? <img src={field('site.shared.logo').split('#cms=')[0]} alt={field('site.shared.logoAlt')} draggable={false} />
+            : <SitePhoto src={field('site.shared.logo')} alt={field('site.shared.logoAlt')} draggable={false} />}
         </Link>
         <DialogTrigger className="home-menu-button" aria-label={field('site.shared.openMenu')}>
           <MenuButtonLabel />
         </DialogTrigger>
         <div className="home-header-actions">
+          {studio && <BackLink target={back} />}
           {legacyEditor && (
             <button type="button" onClick={() => setEditing(e => !e)} aria-label={editing ? 'Готово' : 'Править'}>
               {editing ? <X size={16} /> : <PenLine size={16} />}
@@ -114,7 +138,7 @@ export function Footer() {
 
         <div className="mt-14 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-6 text-xs text-white/40">
           <span>{textField('site.auto.copyright', '© ' + new Date().getFullYear())}{' '}<TextPlacement.Provider value="copyright">{contentField('brand.title')}</TextPlacement.Provider>{' '}{textField('site.shared.companyType')}</span>
-          <span>{textField('site.shared.privacy')}</span>
+          <a href={privacyUrl} target="_blank" rel="noopener noreferrer" className="hover:text-white">{textField('site.shared.privacy')}</a>
           <Link to={`/admin?return=${encodeURIComponent(window.location.pathname)}`} className="hover:text-white">{textField('site.shared.employeeLogin')}</Link>
         </div>
       </div>

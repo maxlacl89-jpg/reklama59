@@ -22,7 +22,7 @@ import EditableText from '@/components/EditableText'
 import { EditableImage, Marquee } from '@/components/site/ui'
 import { CallbackDialog } from '@/components/site/LeadForm'
 import { useContent } from '@/lib/content'
-import { PROJECTS } from '@/data/content'
+import { projectPath } from '@/lib/project-catalog'
 import type { StatItem } from '@/data/content'
 import './Home.css'
 
@@ -304,7 +304,7 @@ export default function Home() {
   const direction = directionRows[activeDirection] ?? directionRows[0]!
   const previewKey = homeDirectionPhoto(direction.slug)
   const mobile = useIsMobile()
-  const linkedProject = photoProject(photoAt(directions, previewKey)?.projectPhoto)
+  const linkedProject = photoProject(photoAt(directions, previewKey)?.projectPhoto, directions)
   const previewTitle = linkedProject ? field('site.content.projects.' + linkedProject.slug + '.title') : ''
   const preview = <DirectionMedia key={direction.slug} direction={direction} />
 
@@ -467,7 +467,7 @@ export default function Home() {
                 <OrderedItems items={directionRows} orderKey={homeDirectionOrder} id={item => item.slug} label="Направление" resolved>
                   {(item, index, row) => {
                     const key = homeDirectionPhoto(item.slug)
-                    const project = photoProject(photoAt(directions, key)?.projectPhoto)
+                    const project = photoProject(photoAt(directions, key)?.projectPhoto, directions)
                     const video = placementVideo(directions, key)
                     const clip = mobile && video && <div className="direction-clip" aria-hidden={inline.active ? undefined : true}>
                       <DirectionMedia direction={item} />
@@ -518,30 +518,30 @@ export default function Home() {
             <TextPlacement.Provider value="featured">
             <div ref={trackRef} className="projects-track">
               {featured.map(({ project, photoKey, videoKey }, index) => {
-                const projectIndex = PROJECTS.indexOf(project)
+                const path = projectPath(project)
                 const video = placementVideo(directions, photoKey, videoKey)
-                const title = t(`projects.items.${projectIndex}.title`) || project.title
+                const title = t(`${path}.title`) || project.title
                 return (
                   <article key={project.slug} id={'featured-' + project.slug} className="project-panel">
                     <div className="project-copy">
                       <span className="project-index">{textField('site.auto.featured.' + project.slug, String(index + 1).padStart(2, '0') + ' / ' + String(featured.length).padStart(2, '0'))}</span>
-                      <EditableText path={`projects.items.${projectIndex}.category`}
+                      <EditableText path={`${path}.category`}
                         as="p"
-                        value={t(`projects.items.${projectIndex}.category`) || project.category}
-                        onChange={(value) => set(`projects.items.${projectIndex}.category`, value)}
+                        value={t(`${path}.category`) || project.category}
+                        onChange={(value) => set(`${path}.category`, value)}
                         editing={editing}
                         className="project-category"
                       />
-                      <EditableText path={`projects.items.${projectIndex}.title`}
+                      <EditableText path={`${path}.title`}
                         as="h2"
-                        value={t(`projects.items.${projectIndex}.title`) || project.title}
-                        onChange={(value) => set(`projects.items.${projectIndex}.title`, value)}
+                        value={t(`${path}.title`) || project.title}
+                        onChange={(value) => set(`${path}.title`, value)}
                         editing={editing}
                       />
-                      <EditableText path={`projects.items.${projectIndex}.client`}
+                      <EditableText path={`${path}.client`}
                         as="p"
-                        value={t(`projects.items.${projectIndex}.client`) || project.client}
-                        onChange={(value) => set(`projects.items.${projectIndex}.client`, value)}
+                        value={t(`${path}.client`) || project.client}
+                        onChange={(value) => set(`${path}.client`, value)}
                         editing={editing}
                         className="project-client"
                       />
@@ -549,8 +549,8 @@ export default function Home() {
                     </div>
                     <Link to={`/projects/${project.slug}`} className="project-visual" tabIndex={editing || inline.active ? -1 : undefined}
                       onClick={event => { if (editing || inline.active) event.preventDefault() }}>
-                      {legacyEditor ? <EditableImage path={`projects.items.${projectIndex}.cover`}
-                        src={t(`projects.items.${projectIndex}.cover`) || project.cover} alt={title} className="h-full w-full" />
+                      {legacyEditor ? <EditableImage path={`${path}.cover`}
+                        src={t(`${path}.cover`) || project.cover} alt={title} className="h-full w-full" />
                         : <SitePhoto fieldKey={inline.active ? photoKey : undefined} src={field(photoKey)}
                           alt={title} data-photo-cursor className="h-full w-full object-cover" />}
                       {video && <StudioVideo video={video} />}

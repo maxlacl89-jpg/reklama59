@@ -76,8 +76,8 @@ export function careerVacancies(content: CmsContent, items: Vacancy[] = DEFAULT_
     const hhId = imported?.id ?? hhNumber(href)
     const job = hhId ? byId.get(hhId) : undefined
     const defaults = {
-      title: imported?.title ?? original?.title ?? '',
-      text: imported?.text ?? original?.text ?? '',
+      title: job?.title ?? original?.title ?? '',
+      text: job?.text ?? original?.text ?? '',
       applyUrl: defaultUrl,
     }
     const title = textAt(content, key + 'title', defaults.title)
@@ -102,12 +102,16 @@ export function vacancyKeysToRemove(content: CmsContent, id: string) {
 
 // Keep any individually edited company summaries on their original cards.
 export function companyVacancies(content: CmsContent, items?: Vacancy[], jobs?: HhJob[]) {
-  return careerVacancies(content, items, jobs).filter(card => card.visible).slice(0, 3).map(card => {
+  const seen = new Set<string>()
+  return careerVacancies(content, items, jobs).flatMap(card => {
+    const id = card.hhId
+    if (!card.visible || !card.synced || !id || seen.has(id) || content[excludedJobKey(id)] === '1') return []
+    seen.add(id)
     const path = 'company.vacancies.' + card.id
     const prefix = 'site.content.' + path + '.'
     const custom = (field: 'title' | 'text') => typeof content[prefix + field] === 'string'
     return {
-      ...card,
+      ...card, href: hhLink({ id }),
       titlePath: (custom('title') ? path : card.path) + '.title',
       textPath: (custom('text') ? path : card.path) + '.text',
       title: textAt(content, prefix + 'title', card.title),

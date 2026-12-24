@@ -12,9 +12,9 @@ import { insideControl } from '@/lib/text-links'
 import { vacancyLink } from '@/lib/vacancies'
 import { formattedText } from '@/components/site/FormattedText'
 import { useTextSelection } from '@/components/site/text-selection'
-import { cms, siteAdmin, signedPhotos, PublishedSite, useSiteSnapshot } from '@/lib/site-cms'
+import { cms, applyCmsPatch, siteAdmin, signedPhotos, PublishedSite, useSiteSnapshot } from '@/lib/site-cms'
 import { readStudioVideo, videoAccept, videoHint } from '@/lib/studio-video'
-import type { CmsPhoto, CmsContent, CmsDraft } from '@/lib/site-cms'
+import type { CmsPhoto, CmsContent, CmsDraft, CmsPatch } from '@/lib/site-cms'
 import { StudioMotionPreview } from '@/components/site/StudioMotion'
 import { ProjectMediaPicker } from '@/components/site/ProjectMediaPicker'
 import { editorField, editorSections, fieldValue, isSlidePhoto, orderedHero, heroPhotoKey, pageFields, photoProject, placementVideo, projectCase, projectLinkMode, resolveProjectPhoto } from '@/lib/site-fields'
@@ -24,6 +24,7 @@ import { Download, GitBranch, LogOut } from 'lucide-react'
 import { gitJob, runGit } from '@/lib/git-sync'
 import CallbackInbox from './CallbackInbox'
 import CrmSettings from './CrmSettings'
+import MaterialCatalog from './MaterialCatalog'
 import './Admin.css'
 
 function DialogText({ value, raw, disabled, canFormat, blockOnly, allowLinks, onChange, onFormat }: {
@@ -139,6 +140,7 @@ export default function EditorSession({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState(false)
   const [blockPanel, setBlockPanel] = useState<HTMLDivElement | null>(null)
   const [crmOpen, setCrmOpen] = useState(false)
+  const [materialsOpen, setMaterialsOpen] = useState(false)
   const [savedPreview, setSavedPreview] = useState(0)
   const returnTo = new URLSearchParams(location.search).get('return') || '/'
   const destination = /^\/(?![/\\])/.test(returnTo) && !returnTo.includes('\\') && !returnTo.startsWith('/admin') ? returnTo : '/'
@@ -220,7 +222,7 @@ export default function EditorSession({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (selected || settings || savedPreview) dialog.current?.showModal()
   }, [selected, settings, savedPreview])
-  useEffect(() => { setSelected(''); setSettings(false); setCrmOpen(false); setSavedPreview(0); setTarget(null) }, [location.pathname])
+  useEffect(() => { setSelected(''); setSettings(false); setCrmOpen(false); setMaterialsOpen(false); setSavedPreview(0); setTarget(null) }, [location.pathname])
   useEffect(() => {
     if (!active || selected || settings || !target) { setTarget(null); return }
     target.setAttribute('data-formatting', '')
@@ -322,6 +324,10 @@ export default function EditorSession({ children }: { children: ReactNode }) {
   function logout() {
     if (dirty && !window.confirm('Выйти и сбросить несохранённые правки?')) return
     void run(async () => { const result = await cms?.auth.signOut({ scope: 'local' }); if (result?.error) throw result.error; sessionStorage.removeItem('r59-edit'); setEnabled(false); setWriting(true); setSelected(''); setSettings(false) })
+  }
+  function changeBatch(patch: CmsPatch) {
+    setDraft(old => applyCmsPatch(old, patch, server?.draft))
+    setNotice('')
   }
   function change(key: string, value: string | CmsPhoto | undefined, previous?: string, caret?: number) {
     setDraft(old => {
@@ -429,25 +435,32 @@ export default function EditorSession({ children }: { children: ReactNode }) {
   const photo: CmsPhoto = current && typeof current === 'object' ? current : { alt: '', x: 50, y: 50 }
   const previewSrc = field?.photo ? fieldValue({ content: draft, urls }, selected, field.value).split('#cms=')[0] : ''
   const videoKey = field?.videoKey ?? ''
-  const ownProject = photoProject(selected)
+  const ownProject = photoProject(selected, draft, true)
   const isCard = ownProject && selected.endsWith('.cover') && section !== 'project-' + ownProject.slug
   const video = isCard ? projectPreviewVideo(draft, ownProject) : videoKey ? placementVideo(draft, selected, videoKey) : undefined
   const frame = video ?? photo
   const mode = projectLinkMode(selected)
-  const blockOrder = 'site.' + section.replace(/^(direction|studio)-/, '$1.') + '.blockOrder'
+  const blockOrder = 'site.' + section.replace(/^(direction|studio|print)-/, '$1.') + '.blockOrder'
   const hasSlider = section === 'home' || section === 'company' || section.startsWith('studio-') || directionSliders.has(section)
   const sliderBlock = section === 'home' ? 'featured' : section.startsWith('studio-') ? 'portfolio' : 'projects'
   const projectCover = section.startsWith('project-') && contextual.find(item => item.videoKey && item.key.endsWith('.cover'))
   const builtinMotion = ownProject?.motion && selected.endsWith('.images.0')
   const close = () => { setSelected(''); setSettings(false); setSavedPreview(0) }
+  function openMaterials() {
+    close()
+    setTarget(null)
+    setWriting(true)
+    setMaterialsOpen(true)
+  }
   const openCrm = () => { setTarget(null); setWriting(true); setCrmOpen(true) }
   const tooLong = Object.entries(draft).find(([, v]) => typeof v === 'string' && Array.from(v).length > 4000)
   const lengthError = tooLong?.[0].startsWith('site.type.') ? 'Превышен лимит блока. Сократите адреса ссылок или упростите оформление текста.'
     : tooLong ? 'Сократите текст «' + (editorField(tooLong[0])?.label || tooLong[0]) + '» до 4000 символов.' : ''
   const status = error || lengthError || notice || (dirty ? 'Черновик изменён' : writing ? 'Нажмите на текст, фото или видео' : 'Предпросмотр черновика')
   return <PublishedSite.Provider value={{ ...published, content: draft, urls, annotate: active }}>
-    <InlineEditing.Provider value={{ active, preview: !writing, blockPanel, busy, change, upload, uploadVideo, focusText, choose, openCrm }}>
+    <InlineEditing.Provider value={{ active, preview: !writing, blockPanel, busy, change, changeBatch, upload, uploadVideo, focusText, choose, openCrm, openMaterials }}>
       {children}
+      {materialsOpen && <MaterialCatalog onClose={() => setMaterialsOpen(false)} onBatch={changeBatch} />}
       {crmOpen && <CrmSettings onClose={() => setCrmOpen(false)} />}
       <div className="editor-shelf">
       {active && activeType && !settings && !selected && !savedPreview && (
@@ -563,7 +576,25 @@ export default function EditorSession({ children }: { children: ReactNode }) {
           <label>Перейти к разделу<select value={section} onChange={e=>{close();navigate(sections[e.target.value].path)}}>
             {Object.entries(sections).filter(([id])=>!['form','shared'].includes(id)).map(([id,s])=><option key={id} value={id}>{s.name}</option>)}
           </select></label>
+          {(section === 'direction-print' || section.startsWith('print-')) &&
+            <button type="button" disabled={busy} onClick={openMaterials}>Общий каталог материалов</button>}
           <div ref={setBlockPanel} />
+          {section.startsWith('print-') && blockVisible(draft, blockOrder, 'materials') && <button type="button" onClick={() => {
+            dialog.current?.close()
+            document.getElementById('materials')?.scrollIntoView({ block: 'start' })
+          }}>Управление материалами</button>}
+          {section === 'direction-print' && blockVisible(draft, blockOrder, 'offer') && <button type="button" onClick={() => {
+            dialog.current?.close()
+            document.getElementById('print-manager')?.scrollIntoView({ block: 'start' })
+          }}>Управление видами печати</button>}
+          {active && section === 'advertising' && blockVisible(draft, blockOrder, 'catalog') && <button type="button" onClick={() => {
+            dialog.current?.close()
+            document.getElementById('open-signage-manager')?.click()
+          }}>Управление конструкциями</button>}
+          {section === 'projects' && <button type="button" onClick={() => {
+            dialog.current?.close()
+            document.getElementById('open-project-catalog')?.click()
+          }}>Управление проектами</button>}
           {section === 'projects' && blockVisible(draft, blockOrder, 'projects') && <button type="button" onClick={() => {
             dialog.current?.close()
             document.getElementById('catalog-order')?.scrollIntoView({ block: 'start' })

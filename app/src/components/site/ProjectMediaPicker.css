@@ -91,3 +91,8 @@
   .media-grid button { hyphens: auto; }
   .media-grid small { margin-inline: 1px; }
 }
+.media-search-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .8fr); gap: 8px }
+.media-search-row select { width: 100%; min-width: 0; text-overflow: ellipsis; font-size: 15px; border-radius: 9px; padding: 8px; border: 1px solid #d6d7df }
+@media (max-width: 520px) and (min-height: 570px) {
+  .media-search-row { grid-template-columns: minmax(0, 1fr) }
+}

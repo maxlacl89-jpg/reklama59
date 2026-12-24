@@ -1,6 +1,6 @@
 import { createContext, useContext, useLayoutEffect, useRef, useState } from 'react'
 import { contentKey, editorField } from '@/lib/site-fields'
-import { textAt, useSiteSnapshot, type CmsPhoto } from '@/lib/site-cms'
+import { textAt, useSiteSnapshot, type CmsPatch, type CmsPhoto } from '@/lib/site-cms'
 import { useTextStyle } from '@/lib/typography'
 import { formattedText } from './FormattedText'
 import { selectedRange, syncEditable } from './text-selection'
@@ -10,11 +10,13 @@ export const InlineEditing = createContext<{
   preview?: boolean
   blockPanel?: HTMLDivElement | null
   busy: boolean
+  changeBatch?: (patch: CmsPatch) => void
   change: (key: string, value: string | CmsPhoto | undefined, previous?: string, caret?: number) => void
   upload?: (file: File) => Promise<string>
   uploadVideo?: (file: File, makePoster: boolean) => Promise<{ object: string; poster?: string }>
   choose: (key: string) => void
   openCrm?: () => void
+  openMaterials?: () => void
   focusText: (node: HTMLElement) => void
 }>({ active: false, busy: false, change: () => {}, choose: () => {}, focusText: () => {} })
 export const useInlineEditing = () => useContext(InlineEditing)

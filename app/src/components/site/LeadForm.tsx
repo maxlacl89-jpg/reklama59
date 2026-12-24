@@ -73,23 +73,25 @@ function ProjectTopics({ disabled }: { disabled: boolean }) {
   </fieldset>
 }
 
-export type CareerFormHandle = { apply: (title: string) => void }
+export type LeadFormHandle = { apply: (title: string) => void }
+export type CareerFormHandle = LeadFormHandle
 
-function vacancyTitle(title: string) {
+function choiceTitle(title: string) {
   return title.trim().replace(/\s+/g, ' ')
 }
 
-function VacancySelect({ titles, value, onChange, disabled }: {
+function LeadChoice({ titles, value, onChange, disabled, career }: {
+  career: boolean
   titles: string[]; value: string; onChange: (title: string) => void; disabled: boolean
 }) {
   const field = useSiteValue()
   const trigger = useRef<HTMLButtonElement>(null)
   return <div className="callback-field callback-vacancy">
-    <label id="lead-vacancy-label" htmlFor="lead-vacancy">{textField('site.career.vacancy')}</label>
+    <label id="lead-choice-label" htmlFor="lead-choice">{textField(career ? 'site.career.vacancy' : 'site.advertising.product')}</label>
     <div className="callback-vacancy-row">
-      <Select.Root name="vacancy" value={value} onValueChange={onChange} disabled={disabled}>
-        <Select.Trigger id="lead-vacancy" ref={trigger} aria-labelledby="lead-vacancy-label" className="callback-vacancy-trigger">
-          <Select.Value placeholder={field('site.career.chooseVacancy')} />
+      <Select.Root name={career ? 'vacancy' : 'construction'} value={value} onValueChange={onChange} disabled={disabled}>
+        <Select.Trigger id="lead-choice" ref={trigger} aria-labelledby="lead-choice-label" className="callback-vacancy-trigger">
+          <Select.Value placeholder={field(career ? 'site.career.chooseVacancy' : 'site.advertising.choose')} />
           <Select.Icon asChild><ChevronDown size={20} aria-hidden /></Select.Icon>
         </Select.Trigger>
         <Select.Portal>
@@ -105,7 +107,7 @@ function VacancySelect({ titles, value, onChange, disabled }: {
           </Select.Content>
         </Select.Portal>
       </Select.Root>
-      {value && <button type="button" className="callback-vacancy-clear" aria-label={field('site.career.clearVacancy')}
+      {value && <button type="button" className="callback-vacancy-clear" aria-label={field(career ? 'site.career.clearVacancy' : 'site.advertising.clear')}
         disabled={disabled} onClick={() => { onChange(''); trigger.current?.focus({ preventScroll: true }) }}>
         <X size={17} aria-hidden />
       </button>}
@@ -113,19 +115,24 @@ function VacancySelect({ titles, value, onChange, disabled }: {
   </div>
 }
 
-export function LeadForm({ modal = false, project = false, careerRef }: {
+export function LeadForm({ modal = false, project = false, careerRef, order, construction }: {
+  construction?: { ref: Ref<LeadFormHandle>; titles: string[] }
+  order?: { message: string; invalid: boolean; onSuccess: () => void; onPending: (busy: boolean) => void }
   modal?: boolean; project?: boolean; careerRef?: Ref<CareerFormHandle>
 }) {
-  const layout = modal ? 'callback callback--modal' : project ? 'callback' : 'callback callback--split'
+  const lead = order ? 'metal-lead' : 'lead'
+  const layout = order ? 'callback callback--order' : modal ? 'callback callback--modal' : project ? 'callback' : 'callback callback--split'
   const career = Boolean(careerRef)
-  const [selectedVacancy, setVacancy] = useState('')
+  const [selectedChoice, setChoice] = useState('')
   const inline = useInlineEditing()
   const field = useSiteValue()
   const { t, editing, content: site } = useContent()
   const { content, hhJobs } = useSiteSnapshot()
-  const vacancies = career ? [...new Set(careerVacancies(content, site.career.items, hhJobs)
-    .filter(item => item.visible).map(item => vacancyTitle(item.title)))] : []
-  const vacancy = vacancies.includes(selectedVacancy) ? selectedVacancy : ''
+  const titles = career ? careerVacancies(content, site.career.items, hhJobs)
+    .filter(item => item.visible).map(item => item.title) : construction?.titles ?? []
+  const choices = [...new Set(titles.map(choiceTitle).filter(Boolean))]
+  const choice = choices.includes(selectedChoice) ? selectedChoice : ''
+  const subject = choice && (career ? 'Вакансия: ' : 'Вид конструкции: ') + choice
   const [phone, setPhone] = useState('')
   const [slot, setSlot] = useState<CallSlot>('any')
   const [attempted, setAttempted] = useState(false)
@@ -146,14 +153,14 @@ export function LeadForm({ modal = false, project = false, careerRef }: {
 
   function resetRequest() {
     setPhone(''); setConsent(false); setAttempted(false); setSlot('any'); setStatus('idle')
-    setTooLong(false); setVacancy('')
+    setTooLong(false); setChoice('')
   }
 
-  useImperativeHandle(careerRef, () => ({
+  useImperativeHandle(careerRef ?? construction?.ref, () => ({
     apply(title) {
       if (editing || inline.active || pending) return
       if (status === 'success') resetRequest()
-      setVacancy(vacancyTitle(title))
+      setChoice(choiceTitle(title))
       setTooLong(false)
       requestAnimationFrame(() => {
         const phone = phoneRef.current
@@ -185,7 +192,7 @@ export function LeadForm({ modal = false, project = false, careerRef }: {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (editing || inline.active || preview || pending) return
+    if (editing || inline.active || preview || pending || order?.invalid) return
     setAttempted(true)
     if (!normalized || !consent) {
       const first = !normalized ? phoneRef : consentRef
@@ -195,7 +202,7 @@ export function LeadForm({ modal = false, project = false, careerRef }: {
     const form = new FormData(event.currentTarget)
     const services = form.getAll('topic').join(', ')
     const comment = String(form.get('message') ?? '').trim()
-    const message = [vacancy && 'Вакансия: ' + vacancy, services && 'Услуги: ' + services, comment].filter(Boolean).join('\n')
+    const message = [order?.message, subject, services && 'Услуги: ' + services, comment].filter(Boolean).join('\n')
     if (message.length > 600) {
       setTooLong(true)
       const extra = event.currentTarget.querySelector('details')
@@ -203,6 +210,7 @@ export function LeadForm({ modal = false, project = false, careerRef }: {
       focusInView(event.currentTarget.querySelector('textarea'))
       return
     }
+    order?.onPending(true)
     setStatus('pending')
     try {
       if (!cms) throw new Error()
@@ -215,12 +223,14 @@ export function LeadForm({ modal = false, project = false, careerRef }: {
         consent,
       }).abortSignal(AbortSignal.timeout(15000))
       setStatus(!error && data === true ? 'success' : 'error')
+      if (!error && data === true) order?.onSuccess()
     } catch { setStatus('error') }
+    finally { order?.onPending(false) }
   }
 
-  return <section id={project ? undefined : 'lead-form'} className={layout}>
+  return <section id={project || order ? undefined : 'lead-form'} className={layout}>
     <div className="callback-panel">
-      {!project && <div className="callback-intro">
+      {!project && !order && <div className="callback-intro">
         <div>
           {modal ? <Dialog.Title asChild>{title}</Dialog.Title> : title}
           {modal ? <Dialog.Description asChild>{note}</Dialog.Description> : note}
@@ -248,24 +258,24 @@ export function LeadForm({ modal = false, project = false, careerRef }: {
         </div>
       ) : (
         <form className="editorial-inquiry__form callback-form" onSubmit={submit} noValidate aria-busy={pending}
-          tabIndex={career ? -1 : undefined} aria-describedby={vacancy ? 'lead-vacancy' : undefined}
+          tabIndex={career || construction ? -1 : undefined} aria-describedby={choice ? 'lead-choice' : undefined}
           onChange={tooLong ? () => setTooLong(false) : undefined}>
           {project && <ProjectTopics disabled={pending} />}
-          {vacancies.length > 0 && <VacancySelect titles={vacancies} value={vacancy}
+          {choices.length > 0 && <LeadChoice career={career} titles={choices} value={choice}
             disabled={pending || inline.active || editing}
-            onChange={title => { setVacancy(title); setTooLong(false) }} />}
+            onChange={title => { setChoice(title); setTooLong(false) }} />}
           <div className="callback-field">
-            <label htmlFor="lead-phone">{textField('form.phone')} <span aria-hidden="true">*</span></label>
-            <input id="lead-phone" ref={phoneRef} type="tel" inputMode="tel" name="tel" autoComplete="tel"
+            <label htmlFor={lead + '-phone'}>{textField('form.phone')} <span aria-hidden="true">*</span></label>
+            <input id={lead + '-phone'} ref={phoneRef} type="tel" inputMode="tel" name="tel" autoComplete="tel"
               {...placeholderProps('form.phonePlaceholder')} required maxLength={30}
               value={phone} onChange={event => setPhone(event.target.value)}
               onBlur={() => { if (normalized) setPhone(displayPhone(normalized)) }}
-              aria-invalid={invalid} aria-describedby={invalid ? 'lead-phone-error' : vacancy ? 'lead-vacancy' : undefined} />
-            {invalid && <p className="callback-error" id="lead-phone-error" role="alert">{textField('form.phoneError')}</p>}
+              aria-invalid={invalid} aria-describedby={invalid ? lead + '-phone-error' : choice ? 'lead-choice' : undefined} />
+            {invalid && <p className="callback-error" id={lead + '-phone-error'} role="alert">{textField('form.phoneError')}</p>}
           </div>
           <div className="callback-field">
-            <label htmlFor="lead-name">{textField('form.name')} <small>{textField('site.form.optional')}</small></label>
-            <input id="lead-name" type="text" name="name" autoComplete="name" maxLength={80}
+            <label htmlFor={lead + '-name'}>{textField('form.name')} <small>{textField('site.form.optional')}</small></label>
+            <input id={lead + '-name'} type="text" name="name" autoComplete="name" maxLength={80}
               {...placeholderProps('form.namePlaceholder')} />
           </div>
           {project && <div className="callback-field contacts-message">
@@ -288,22 +298,23 @@ export function LeadForm({ modal = false, project = false, careerRef }: {
           </fieldset>
           {!project && <details className="callback-extra">
             <summary><ChevronDown size={16} aria-hidden />{textField('site.form.message')}</summary>
-            <textarea name="message" rows={2} maxLength={600} aria-label={field('site.form.message')}
-              aria-invalid={tooLong} aria-describedby={tooLong ? 'lead-message-error' : undefined}
-              {...placeholderProps(vacancy ? 'site.career.commentPlaceholder' : career ? 'site.career.messagePlaceholder' : 'site.form.messagePlaceholder')} />
-            {tooLong && <p className="callback-error" id="lead-message-error" role="alert">{textField('site.career.tooLong')}</p>}
+            <textarea name="message" rows={2} maxLength={order || subject ? Math.max(0, 599 - (order?.message ?? subject).length) : 600} aria-label={field('site.form.message')}
+              aria-invalid={tooLong} aria-describedby={tooLong ? lead + '-message-error' : undefined}
+              {...placeholderProps(choice && career ? 'site.career.commentPlaceholder' : career ? 'site.career.messagePlaceholder' : 'site.form.messagePlaceholder')} />
+            {order && <p className="callback-hint">Для комментария доступно символов — {Math.max(0, 599 - order.message.length)}</p>}
+            {tooLong && <p className="callback-error" id={lead + '-message-error'} role="alert">{order || construction ? 'Сократите комментарий или разделите заявку на две.' : textField('site.career.tooLong')}</p>}
           </details>}
           <div>
             <label className="callback-consent">
               <input ref={consentRef} type="checkbox" checked={consent} required disabled={pending}
                 onChange={event => setConsent(event.target.checked)} aria-invalid={needsConsent}
-                aria-describedby={needsConsent ? 'lead-consent-error' : undefined} />
+                aria-describedby={needsConsent ? lead + '-consent-error' : undefined} />
               <span>{textField('site.form.consent')}</span>
             </label>
-            {needsConsent && <p className="callback-error" id="lead-consent-error" role="alert">{textField('site.form.consentError')}</p>}
+            {needsConsent && <p className="callback-error" id={lead + '-consent-error'} role="alert">{textField('site.form.consentError')}</p>}
           </div>
-          <button className="callback-send" type="submit" disabled={pending || editing || preview}>
-            {pending ? textField('site.form.sending') : textField('form.submit')} <ArrowUpRight size={21} aria-hidden />
+          <button className="callback-send" type="submit" disabled={pending || editing || preview || order?.invalid}>
+            {pending ? textField('site.form.sending') : order ? 'Отправить заявку' : textField('form.submit')} <ArrowUpRight size={21} aria-hidden />
           </button>
           {preview && <p className="callback-hint">В предпросмотре заявки не отправляются.</p>}
           {status === 'error' && <p role="alert" className="callback-error" tabIndex={-1} ref={focusInView}>

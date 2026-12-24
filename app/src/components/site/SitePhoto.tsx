@@ -12,8 +12,8 @@ export function SitePhoto({ fieldKey, src, alt = '', style, ...props }: ImgHTMLA
   const photo = photoAt(content, key)
   const editable = editor.active && Boolean(key)
   const field = useSiteValue()
-  const project = photoProject(photo?.projectPhoto)
-  const editLabel = projectLinkMode(key) === 'linked' || photoProject(key) ? 'Изменить фото или видео: ' : 'Изменить фото: '
+  const project = photoProject(photo?.projectPhoto, content)
+  const editLabel = projectLinkMode(key) === 'linked' || photoProject(key, content, true) ? 'Изменить фото или видео: ' : 'Изменить фото: '
   const title = project && field('site.content.projects.' + project.slug + '.title', project.title)
   const image = <img {...props} data-edit-photo={editable ? key : undefined} role={editable ? 'button' : props.role}
     aria-hidden={editable ? undefined : props['aria-hidden']} tabIndex={editable ? 0 : props.tabIndex} aria-label={editable ? editLabel + (photo?.alt || title || alt || 'изображение') : props['aria-label']}

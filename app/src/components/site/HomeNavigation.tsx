@@ -3,7 +3,7 @@ import { Close, Content, Overlay, Portal, Title } from '@radix-ui/react-dialog'
 import { ArrowRight, ArrowUpRight, ChevronDown } from 'lucide-react'
 import { Link } from 'react-router'
 import { navDirections } from '@/lib/item-order'
-import { PROJECTS } from '@/data/content'
+import { visibleProjects } from '@/lib/project-catalog'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { useContent } from '@/lib/content'
 import { useSiteValue } from '@/lib/site-fields'
@@ -114,7 +114,7 @@ export function HomeNavigation({ items }: { items: readonly { label: string; to:
                 <span className="home-navigation__label">
                   <MenuLabel name={'site.shared.' + to.slice(1)} label={label} />
                 </span>
-                {to === '/projects' && <sup>{textField('site.auto.projectCount', '(' + PROJECTS.length + ')')}</sup>}
+                {to === '/projects' && <sup>{textField('site.auto.projectCount', '(' + visibleProjects(content).length + ')')}</sup>}
                 {directions && mobile ? <ChevronDown aria-hidden="true" /> : <ArrowRight aria-hidden="true" />}
               </>
               const props = {

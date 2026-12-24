@@ -1,0 +1,39 @@
+.site-header--home[data-studio] .site-back, .interior-header__tools > a.site-back {
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+  width: auto; height: 44px; gap: 7px; padding-inline: 5px;
+  font: inherit; letter-spacing: inherit; text-transform: uppercase; white-space: nowrap;
+  color: inherit; background: transparent; border-radius: 0;
+  transition: color .22s;
+}
+.site-header--home[data-studio] .site-back { margin-right: clamp(6px, 1.4vw, 26px); }
+.site-header--home .site-back svg, .interior-header__tools .site-back svg {
+  width: 22px; height: 22px; flex: none;
+}
+.site-back:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.interior-header__tools > a.site-back:is(:hover, :focus-visible) { color: var(--nav-blue); background: transparent; }
+.site-header--home[data-studio] .site-back:is(:hover, :focus-visible) { color: #1813f1; }
+.site-header--home[data-studio].is-dark .site-back:is(:hover, :focus-visible) { color: #c3ccff; }
+@media (prefers-reduced-motion: no-preference) {
+  .site-back svg { transition: transform .36s var(--bar-ease); }
+  .site-back:is(:hover, :focus-visible) svg { transform: translateX(-4px); }
+}
+@media (min-width: 1180px) and (max-width: 1320px) {
+  .interior-header .interior-header__nav { gap: 1.15vw; }
+  .interior-header .interior-header__panel-content { gap: 1.25vw; }
+}
+@media (max-width: 740px) {
+  .site-header--home[data-studio] .home-header-contact svg { display: none; }
+  .site-header--home[data-studio] .home-header-contact { max-width: 5.2em; text-align: right; line-height: 1.12; }
+  .site-header--home[data-studio] .home-header-actions { gap: clamp(8px, 3.4vw, 22px); }
+  .site-header--home[data-studio] .site-back { margin-right: 0; }
+}
+@media (max-width: 420px) {
+  .site-header--home[data-studio] .site-back, .interior-header__tools > a.site-back {
+    padding: 0 2px; gap: 4px; font-size: 11px;
+  }
+}
+@media (max-width: 364px) { .site-header--home[data-studio] .site-back span { display: none; } }
+@media (max-width: 345px) {
+  .site-back span { display: none; }
+  .site-header--home[data-studio] .site-back, .interior-header__tools > a.site-back { width: 40px; }
+}

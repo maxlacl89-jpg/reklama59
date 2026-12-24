@@ -25,6 +25,21 @@ export interface CmsPhoto {
 }
 
 export type CmsContent = Record<string, string | CmsPhoto>
+export type CmsPatch = Record<string, string | undefined>
+
+export function applyCmsPatch(content: CmsContent, patch: CmsPatch, saved?: CmsContent) {
+  const next = { ...content }
+  for (const [key, value] of Object.entries(patch)) {
+    if (value === undefined) delete next[key]
+    else next[key] = value
+  }
+  // Admin tracks unsaved work by reference. Text patches leave photo objects
+  // intact, so a shallow comparison can safely recognize a full undo.
+  if (saved && Object.keys(saved).length === Object.keys(next).length &&
+      Object.keys(next).every(key => saved[key] === next[key])) return saved
+  return next
+}
+
 export interface CmsDraft {
   revision: number
   draft: CmsContent

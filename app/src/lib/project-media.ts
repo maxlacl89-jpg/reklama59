@@ -1,6 +1,7 @@
-import { PROJECTS, type Project } from '@/data/content'
+import type { Project } from '@/data/content'
+import { allProjects, projectState } from './project-catalog'
 import { studioServices } from '@/data/studio'
-import { directionSliders, sliderCatalog, type SliderSource } from './project-slider'
+import { directionSliders, projectSlides, type SliderSource } from './project-slider'
 import { photoAt, type CmsContent, type CmsPhoto } from './site-cms'
 import {
   fields, heroCards, heroPlacement, homeDirectionPhoto, homeDirections, mediaVideoKey,
@@ -11,7 +12,7 @@ import { studioGallery } from './studio-gallery'
 // Copy IDs and framing only. A later edit or removal of the gallery block must
 // never break the cover or persist temporary URLs or a nested navigation link.
 export function galleryCover(content: CmsContent, key: string): CmsPhoto | undefined {
-  const project = photoProject(key)
+  const project = photoProject(key, content, true)
   if (!project || content[key] === '') return
   const video = photoAt(content, mediaVideoKey(key))
   if (video) return { ...video, gallerySource: key }
@@ -54,7 +55,6 @@ export type ProjectClip = {
 }
 
 const sliders: SliderSource[] = ['home', 'company', ...directionSliders.values(), ...studioServices]
-const sliderClips = sliders.flatMap(slider => sliderCatalog(slider))
 
 // Read the current draft. Each placement stores a file ID, never a signed URL.
 // The same file can belong to several projects, but only needs one tile per project.
@@ -73,7 +73,10 @@ export function projectClips(content: CmsContent) {
     seen.add(id)
     clips.push({ key, label, project, video })
   }
-  for (const project of PROJECTS) {
+  const catalog = allProjects(content)
+  const projects = catalog.filter(project => projectState(content, project.slug) === 'visible')
+  const visible = new Set(projects.map(project => project.slug))
+  for (const project of projects) {
     const data = projectCase(project)
     add(mediaVideoKey(data.coverKey), 'Обложка', project)
     projectGallery(data, content).indices.forEach((index, i) => {
@@ -84,21 +87,28 @@ export function projectClips(content: CmsContent) {
         { motion: project.motion, alt: project.title, x: 50, y: 50 })
     }
   }
-  for (const { project, videoKey } of sliderClips) add(videoKey, 'Слайдер', project)
+  for (const slider of sliders) {
+    for (const { project, videoKey } of projectSlides(slider, catalog)) {
+      if (visible.has(project.slug)) add(videoKey, 'Слайдер', project)
+      else visited.add(videoKey) // Don't relist a hidden slide under “other videos”.
+    }
+  }
   for (const work of studioGallery(content)) {
-    add(work.key + 'video', 'Студия дизайна', PROJECTS.find(p => work.path === '/projects/' + p.slug))
+    add(work.key + 'video', 'Студия дизайна', projects.find(p => work.path === '/projects/' + p.slug))
   }
   for (const card of heroCards) {
     const { photoKey, project } = heroPlacement(card, content)
-    add(mediaVideoKey(photoKey), 'Первый экран', project)
+    if (visible.has(project.slug)) add(mediaVideoKey(photoKey), 'Первый экран', project)
+    else visited.add(mediaVideoKey(photoKey))
   }
   for (const direction of homeDirections) {
     const key = homeDirectionPhoto(direction.slug)
-    add(mediaVideoKey(key), direction.menu, photoProject(photoAt(content, key)?.projectPhoto))
+    add(mediaVideoKey(key), direction.menu, photoProject(photoAt(content, key)?.projectPhoto, content))
   }
   for (const key of Object.keys(content)) {
     // Inactive studio overrides are retained for undo, not offered as live work.
-    if (key.endsWith('.video') && !key.startsWith('site.project.') && !key.startsWith('site.studio.gallery.')) {
+    if (key.endsWith('.video') && !key.startsWith('site.project.') && !key.startsWith('site.content.projects.')
+      && !key.startsWith('site.studio.gallery.')) {
       add(key, 'Другие блоки сайта')
     }
   }

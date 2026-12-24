@@ -12,6 +12,8 @@ import { EditableImage } from '@/components/site/ui'
 import EditableText from '@/components/EditableText'
 import { useContent } from '@/lib/content'
 import { useSiteSnapshot } from '@/lib/site-cms'
+import { projectPrefix, projectState, visibleProjects } from '@/lib/project-catalog'
+import { projectPreviewVideo } from '@/lib/studio-gallery'
 import { contentKey, fields, heroCards, heroOrder, orderedHero, heroPlacement, placementVideo, useSiteValue } from '@/lib/site-fields'
 import { useTextStyle } from '@/lib/typography'
 import { formattedText } from '@/components/site/FormattedText'
@@ -111,9 +113,21 @@ export default function HomeHero() {
   const quiet = editable || reduce || long
   const { content } = useSiteSnapshot()
   const cards = orderedHero(content)
-  const images = cards.map(card => {
+  const replacements = visibleProjects(content)
+  const images = cards.map((card, index) => {
     const { project, photoKey, hoverKey } = heroPlacement(card, content)
-    const source = 'site.content.projects.' + project.slug + '.'
+    if (projectState(content, project.slug) !== 'visible') {
+      // Preserve the eight positions required by the collage animation.
+      const other = replacements.find(p => p.slug === card.slug) ?? replacements[index % replacements.length]
+      const prefix = other && projectPrefix(other.slug)
+      return {
+        ...card, hoverKey: 'site.home.hover.fallback.' + (other?.slug ?? card.slug), photoKey,
+        slug: other?.slug ?? '', video: projectPreviewVideo(content, other),
+        src: other ? field(prefix + 'cover') : '/brand/company-workshop.png',
+        client: other ? field(prefix + 'client') : '', name: other ? field(prefix + 'title') : 'Все проекты',
+      }
+    }
+    const source = projectPrefix(project.slug)
     return {
       ...card, hoverKey, photoKey, slug: project.slug,
       video: placementVideo(content, photoKey),
@@ -230,7 +244,7 @@ export default function HomeHero() {
               style: tileStyle(i),
             }
             return editable ? <div {...props} {...row.props} key={key}>{photo}{row.grip}</div> : (
-              <Link {...props} key={key} aria-label={name} to={'/projects/' + slug}
+              <Link {...props} key={key} aria-label={name} to={slug ? '/projects/' + slug : '/projects'}
                 tabIndex={gathering && i !== 0 ? -1 : undefined}
                 onMouseEnter={() => setHovered(i)} onMouseLeave={() => setHovered(null)}
                 onFocus={() => setHovered(i)} onBlur={() => setHovered(null)}>
