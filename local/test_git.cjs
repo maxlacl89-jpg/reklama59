@@ -6,6 +6,16 @@ const os = require('node:os')
 const path = require('node:path')
 const child = require('node:child_process')
 
+test('only the named local SQL scripts are transferable, never database exports', () => {
+  const { safePath, hasSecret } = require('./git-send.cjs')
+  const fixture = 'local/test_revision_conflict.sql'
+  assert.ok(safePath(fixture))
+  assert.equal(hasSecret(fs.readFileSync(path.resolve(__dirname, '..', fixture), 'utf8')), false)
+  for (const file of ['local/notes.sql', 'local/test_revision_conflict_copy.sql', 'postgres.sql', 'local/exports/test_revision_conflict.sql']) {
+    assert.equal(safePath(file), false)
+  }
+})
+
 test('public gallery media names, types and transfer size', async t => {
   const { images, photoType, mediaLimit, photo } = require('./materials.cjs')
   const id = '11111111-2222-3333-4444-555555555555'

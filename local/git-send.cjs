@@ -35,7 +35,8 @@ function verifyRepo() {
 
 function safePath(file) {
   const name = path.posix.basename(file)
-  if (/\.sql$/i.test(file) && !file.startsWith('supabase/migrations/') && file !== 'local/git-sync.sql') return false
+  if (/\.sql$/i.test(file) && !file.startsWith('supabase/migrations/')
+      && file !== 'local/git-sync.sql' && file !== 'local/test_revision_conflict.sql') return false
   const privatePath = /(^|\/)(\.r59-local|\.env[^/]*|\.ssh|\.aws|node_modules|hh-feed|backups?|\.npmrc|\.git-credentials|\.netrc|\.gitmodules)(\/|$)/i
   const allowed = /(^|\/)(Dockerfile|\.gitignore|\.gitattributes|\.dockerignore)$|\.(css|scss|less|html?|[cm]?[jt]sx?|json|md|sh|cmd|ps1|py|sql|ya?ml|conf|toml|xml|svg|jpe?g|png|gif|webp|avif|ico|woff2?|otf|ttf|mp4|webm|mov|pdf|txt)$/i
   const data = /\.(json|ya?ml|sql|txt|md|conf|pdf)$/i.test(name)
