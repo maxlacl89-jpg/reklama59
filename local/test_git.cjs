@@ -60,6 +60,17 @@ test('site-admin, export, repeat, pending commits, divergent remote and privacy'
     if (args[0] === 'remote' && args[1] === 'get-url') return 'https://github.com/maxlacl89-jpg/reklama59.git\n'
     return proc(cmd,args,opts)
   })
+  // git-send captures execFileSync at import time. Earlier tests may have already
+  // imported it, so load the pair with the local transport and restore the cache.
+  for (const id of ['./git-send.cjs', './git-pull.cjs']) {
+    const key = require.resolve(id)
+    const original = require.cache[key]
+    delete require.cache[key]
+    t.after(() => {
+      if (original) require.cache[key] = original
+      else delete require.cache[key]
+    })
+  }
   const {send,hasSecret,safePath} = require('./git-send.cjs')
   assert.equal(safePath('.env.production'),false)
   assert.equal(safePath('user.key'),false)
