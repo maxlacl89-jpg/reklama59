@@ -5,7 +5,7 @@ import { useSiteValue } from '@/lib/site-fields'
 import { useSiteSnapshot, legacyEditor, safeLink, textAt } from '@/lib/site-cms'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { BackLink, type BackTarget } from './BackLink'
-import { ArrowUpRight, ChevronDown, PenLine, Phone, X } from 'lucide-react'
+import { ArrowUpRight, ChevronDown, PenLine, X } from 'lucide-react'
 import { Link, NavLink, useLocation } from 'react-router'
 import { navDirections } from '@/lib/item-order'
 import { useContent } from '@/lib/content'
@@ -47,6 +47,11 @@ export function InteriorHeader({ items, back }: { back: BackTarget; items: reado
 
     function handleScroll() {
       const position = window.scrollY
+      // Restoring a saved scroll position during a page swap isn't a scroll gesture.
+      if (document.documentElement.hasAttribute('data-optics')) {
+        lastPosition = position
+        return
+      }
       if (position > 72 && Math.abs(position - lastPosition) < 6) return
       setScrollHidden(position > 72 && position > lastPosition)
       lastPosition = position
@@ -122,9 +127,6 @@ export function InteriorHeader({ items, back }: { back: BackTarget; items: reado
 
         <div className="interior-header__tools">
           <BackLink target={back} onFollow={closeNavigation} />
-          <a className="interior-header__call" href={phoneHref} title={phone} aria-label={`Позвонить ${phone}`}>
-            <Phone aria-hidden="true" />
-          </a>
           {legacyEditor && (<button
             type="button"
             title={editing ? 'Готово' : 'Править'}

@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { DEFAULT_CONTENT, DIRECTIONS, PROJECTS, type Direction } from '@/data/content'
 import { portfolioKey, studioServices, type StudioService } from '@/data/studio'
 import { allProjects, retainSuppressed, visibleProjects } from './project-catalog'
@@ -25,6 +26,26 @@ function sliderPrefix(slider: SliderSource) {
 }
 
 export const sliderOrderKey = (slider: SliderSource) => slider === 'home' ? 'site.home.featured' : sliderPrefix(slider) + 'order'
+
+// Size belongs to the carousel, independent of slide membership and media.
+export function sliderHeights(slider: SliderSource, content: CmsContent) {
+  const prefix = sliderPrefix(slider)
+  function height(name: string, min: number, max: number) {
+    const key = prefix + name
+    const raw = content[key]
+    const value = typeof raw === 'string' && /^\d+$/.test(raw)
+      ? Math.min(max, Math.max(min, Number(raw))) : undefined
+    return { key, min, max, value }
+  }
+  return { desktop: height('height', 300, 1200), mobile: height('mobileHeight', 240, 840) }
+}
+
+export function sliderHeightStyle({ desktop, mobile }: ReturnType<typeof sliderHeights>) {
+  return {
+    '--carousel-height': desktop.value && desktop.value + 'px',
+    '--carousel-mobile-height': mobile.value && mobile.value + 'px',
+  } as CSSProperties
+}
 
 export const originalCompanyPhotos = new Map([
   ['sibur', '/projects/sibur/2.jpg'],

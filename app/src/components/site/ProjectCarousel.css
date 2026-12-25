@@ -21,8 +21,9 @@
   transition: background .3s, color .3s;
 }
 .company-gallery {
+  --carousel-auto-height: clamp(420px, 56vw, 960px);
   position: relative;
-  height: clamp(420px, 56vw, 960px);
+  height: var(--carousel-height, var(--carousel-auto-height));
   width: 100%;
   overflow: hidden;
   background: #182038;
@@ -66,12 +67,15 @@
 .carousel-hit { position: absolute; inset: 0; }
 .company-controls .carousel-title svg { flex: none; }
 .company-controls :is(button, a):focus-visible { outline: 2px solid white; outline-offset: 3px; }
+@media (max-width: 760px) {
+  .company-gallery { height: var(--carousel-mobile-height, var(--carousel-auto-height)); }
+}
 @media (max-width: 740px) {
   .company-controls { gap: 6px; }
   .company-controls .carousel-title svg { display: none; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .company-photo:not(.company-hero-photo) {
+  .company-photo {
     opacity: 0;
     transition: opacity 1s cubic-bezier(.22,.62,.18,1);
   }

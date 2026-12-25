@@ -1,0 +1,68 @@
+::highlight(r59-spelling) {
+  text-decoration: underline wavy #ef3347;
+  text-decoration-thickness: 1.5px;
+}
+
+.spell-slot:empty { display: none; }
+.spell-slot { min-width: 0; grid-column: 1 / -1; }
+.spell-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 0 0 10px;
+  padding: 8px;
+  color: #474858;
+  background: #f4f4fb;
+  border-radius: 12px;
+  font: 500 13px/1.45 Manrope, sans-serif;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.spell-bar strong {
+  padding: 3px 6px;
+  color: #18191c;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
+.spell-bar strong, .spell-mirror > span {
+  text-decoration: underline wavy #e32942;
+  text-decoration-thickness: 1px;
+}
+.spell-bar.spell-bar button[type=button] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 5px 9px;
+  width: auto;
+  min-height: 30px;
+  height: auto;
+  font: inherit;
+  font-weight: 650;
+  color: #201ad0;
+  background: white;
+  border: 1px solid #dedeee;
+  border-radius: 16px;
+  cursor: pointer;
+}
+.spell-bar.spell-bar button.spell-remember { color: #525463; background: transparent; }
+.spell-bar.spell-bar button[type=button]:is(:focus-visible,:hover) { background: #211bd4; color: #fff; }
+.spell-mirror {
+  display: block !important;
+  position: absolute !important;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  box-sizing: border-box;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent;
+  z-index: 1;
+}
+.spell-mirror > span {
+  display: inline !important;
+  position: static !important;
+  font: inherit !important;
+  letter-spacing: inherit !important;
+  color: transparent !important;
+}

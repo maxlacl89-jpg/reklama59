@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react'
 import { Link } from 'react-router'
 import { placementVideo, useSiteValue } from '@/lib/site-fields'
 import { useSiteSnapshot } from '@/lib/site-cms'
-import { isDirectionSlider, type ProjectSlide, type SliderSource } from '@/lib/project-slider'
+import { isDirectionSlider, sliderHeights, sliderHeightStyle, type ProjectSlide, type SliderSource } from '@/lib/project-slider'
 import { ProjectSliderEditor } from './ProjectSliderEditor'
 import { useInlineEditing } from './InlineField'
 import { SitePhoto } from './SitePhoto'
@@ -44,13 +44,14 @@ type Slide = ProjectSlide & {
 const number = (n: number) => String(n).padStart(2, '0')
 
 type CarouselProps = {
-  slider: SliderSource
+  slider: Exclude<SliderSource, 'home'>
   slides: Slide[]
   label: string
 }
 
 export function ProjectCarousel({ slider, slides, label }: CarouselProps) {
   const { active } = useInlineEditing()
+  const { content } = useSiteSnapshot()
   const [picked, select] = useState('')
   const index = Math.max(0, slides.findIndex(item => item.project.slug === picked))
   const slide = slides[index]
@@ -61,7 +62,8 @@ export function ProjectCarousel({ slider, slides, label }: CarouselProps) {
   }
 
   const id = slider === 'company' ? 'company-portfolio' : isDirectionSlider(slider) ? 'direction-portfolio' : 'studio-portfolio'
-  return <div id={id} data-project-slider>
+  const style = sliderHeightStyle(sliderHeights(slider, content))
+  return <div id={id} data-project-slider style={style}>
     {active && <ProjectSliderEditor slider={slider} items={slides} current={slide?.project.slug ?? ''} select={select} />}
     {slide && <CarouselView slide={slide} index={index} total={slides.length} label={label} move={move} />}
   </div>

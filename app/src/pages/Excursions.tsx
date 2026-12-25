@@ -1,19 +1,19 @@
 import { blockVisible } from '@/lib/page-blocks'
+import { jumpToSection } from '@/lib/jump-to-section'
 import { Block, PageBlocks } from '@/components/site/PageBlocks'
 import { OrderedItems, type OrderRow } from '@/components/site/OrderedItems'
-import { useState } from 'react'
 import { Link, useParams } from 'react-router'
-import * as Dialog from '@radix-ui/react-dialog'
-import { ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, Maximize2, Pencil, X } from 'lucide-react'
+import { ArrowDownRight, ArrowLeft, ArrowUpRight, Pencil } from 'lucide-react'
 import { AnimatedField } from '@/components/site/WordReveal'
 import { textField, useInlineEditing } from '@/components/site/InlineField'
 import { SitePhoto } from '@/components/site/SitePhoto'
 import { CrmForm } from '@/components/site/CrmForm'
 import { excursionForm } from '@/data/crm-forms'
-import { tourGallery, tourKey, type Speaker, type Tour } from '@/data/excursions'
-import { AddTour, TourControls, TourSpeakers } from '@/components/site/TourEditor'
-import { orderedIds } from '@/lib/item-order'
-import { speakerIds, tourList, tourOrderKey, type TourCardData } from '@/lib/tours'
+import { speakers } from '@/data/excursions'
+import { AddTour, TourControls } from '@/components/site/TourEditor'
+import { SpeakerEditor } from '@/components/site/SpeakerEditor'
+import { TourGallery } from '@/components/site/TourGallery'
+import { speakerInitials, speakerOrder, speakerOverview, speakerPrefix, tourList, tourOrderKey, visibleSpeakers, type TourCardData } from '@/lib/tours'
 import { useSiteSnapshot } from '@/lib/site-cms'
 import { useSiteValue } from '@/lib/site-fields'
 import { NotFound } from './Misc'
@@ -21,13 +21,11 @@ import './Excursions.css'
 
 const number = (n: number) => String(n).padStart(2, '0')
 
-function RegisterLink() {
+function RegisterLink({ className = 'tour-register' }: { className?: string }) {
   const { active } = useInlineEditing()
-  return <a className="tour-register" href="#lead-form" onClick={event => {
-    event.preventDefault()
-    if (!active) document.getElementById('lead-form')?.scrollIntoView({
-      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-    })
+  return <a className={className} href="#lead-form" onClick={event => {
+    if (active) event.preventDefault()
+    else jumpToSection(event)
   }}>{textField('site.excursions.signUp')} <ArrowDownRight aria-hidden size={20} /></a>
 }
 
@@ -56,73 +54,48 @@ function TourCard({ cards, index, row }: { cards: TourCardData[]; index: number;
   </article>
 }
 
-function Speakers({ ids, tour }: { ids: Speaker[]; tour?: TourCardData }) {
+function Speakers({ cards, tour }: { cards: TourCardData[]; tour?: TourCardData }) {
   const field = useSiteValue()
-  const { active } = useInlineEditing()
+  const { active, choose } = useInlineEditing()
+  const { content } = useSiteSnapshot()
+  const assigned = tour?.speakers ?? speakerOverview(content, cards).ids
+  const ids = visibleSpeakers(content, assigned)
   if (!ids.length && !active) return null
-  return <section className="tour-section">
-    <h2><AnimatedField fieldKey="site.excursions.speakers" heading /></h2>
-    {active && tour && <TourSpeakers tour={tour} />}
+  const note = field('site.excursions.example')
+  const hasExample = ids.some(id => Object.entries(speakers).some(([key, profile]) =>
+    id === key && profile.name === field(speakerPrefix(id) + 'name')))
+  const showNote = note && (hasExample || note !== 'Спикеры и фотографии приведены для примера.')
+  return <section className="tour-section" id="tour-speakers">
+    <h2><AnimatedField fieldKey={tour ? 'site.excursions.leaders' : 'site.excursions.speakers'} heading /></h2>
+    {active && <SpeakerEditor ids={assigned} cards={cards} tour={tour} />}
+    {!ids.length && <p className="tour-example">
+      {assigned.length ? 'Все выбранные спикеры скрыты.' : 'Никто не выбран.'} Блок не виден посетителям.
+    </p>}
     <div className="tour-speakers">
-      <OrderedItems items={ids} id={id => id} label="Спикер"
-        orderKey={tour ? tourKey(tour.slug) + 'speakers' : 'site.excursions.speakerOrder'}>
+      <OrderedItems items={ids} allIds={assigned} id={id => id} label="Спикер" resolved
+        orderKey={tour ? tour.key + 'speakers' : speakerOrder}>
         {(id, _, row) => {
-          const key = 'site.speaker.' + id + '.'
+          const key = speakerPrefix(id)
+          const name = field(key + 'name')
+          const photo = field(key + 'photo')
           return <article {...row.props}>
-            <SitePhoto fieldKey={key + 'photo'} src={field(key + 'photo')} alt={field(key + 'name')} loading="lazy" />
-            <div>
-              {row.grip}
-              <h3><AnimatedField fieldKey={key + 'name'} /></h3>
-              <p>{textField(key + 'role')}</p>
-              <span>{textField(key + 'company')}</span>
+            <div className="speaker-person">
+              {photo ? <SitePhoto fieldKey={key + 'photo'} src={photo} alt={name} loading="lazy" />
+                : active ? <button type="button" className="speaker-initials" onClick={() => choose(key + 'photo')}
+                  aria-label={'Добавить портрет · ' + name}>+ Фото</button>
+                : <span className="speaker-initials" aria-hidden>{speakerInitials(name)}</span>}
+              <div>
+                {row.tools}
+                <h3><AnimatedField fieldKey={key + 'name'} /></h3>
+                {(active || field(key + 'role')) && <p>{textField(key + 'role')}</p>}
+                {(active || field(key + 'company')) && <div className="speaker-company">{textField(key + 'company')}</div>}
+              </div>
             </div>
           </article>
         }}
       </OrderedItems>
     </div>
-    {(active || field('site.excursions.example')) && <p className="tour-example">{textField('site.excursions.example')}</p>}
-  </section>
-}
-
-function Gallery({ tour }: { tour?: Tour }) {
-  const field = useSiteValue()
-  const { active } = useInlineEditing()
-  const [index, setIndex] = useState(0)
-  const { content } = useSiteSnapshot()
-  const prefix = tour ? tourKey(tour.slug) : 'site.excursions.'
-  const orderKey = prefix + 'galleryOrder'
-  const keys = orderedIds(content, orderKey, (tour?.gallery ?? tourGallery).map((_, i) => prefix + 'gallery.' + i))
-  const step = (direction: number) => setIndex(value => (value + direction + keys.length) % keys.length)
-  const label = (i: number) => field('site.excursions.gallery') + ' · ' + (i + 1) + ' из ' + keys.length
-  return <section className="tour-section tour-gallery">
-    <h2><AnimatedField fieldKey="site.excursions.gallery" heading /></h2>
-    <Dialog.Root>
-      <div className="tour-photos">
-        <OrderedItems items={keys} orderKey={orderKey} label="Фото" id={key => key} resolved>
-          {(key, i, row) => {
-            const image = <SitePhoto fieldKey={key} src={field(key)} alt={label(i)} loading="lazy" />
-            return active ? <div {...row.props} className="tour-image">{image}{row.grip}</div> :
-              <Dialog.Trigger key={key} className="tour-image" onClick={() => setIndex(i)} aria-label={'Открыть фото ' + (i + 1)}>
-                {image}<Maximize2 size={20} aria-hidden />
-              </Dialog.Trigger>
-          }}
-        </OrderedItems>
-      </div>
-      <Dialog.Portal>
-        <Dialog.Overlay className="tour-overlay" data-lenis-prevent>
-          <Dialog.Content className="tour-viewer" aria-describedby={undefined} onKeyDown={event => {
-            if (event.key === 'ArrowLeft') step(-1)
-            if (event.key === 'ArrowRight') step(1)
-          }}>
-            <Dialog.Title aria-live="polite">{label(index)}</Dialog.Title>
-            <Dialog.Close aria-label="Закрыть"><X /></Dialog.Close>
-            <SitePhoto src={field(keys[index])} fieldKey={keys[index]} alt={label(index)} />
-            <button type="button" onClick={() => step(-1)} aria-label="Предыдущее фото"><ArrowLeft /></button>
-            <button type="button" onClick={() => step(1)} aria-label="Следующее фото"><ArrowRight /></button>
-          </Dialog.Content>
-        </Dialog.Overlay>
-      </Dialog.Portal>
-    </Dialog.Root>
+    {!!ids.length && (showNote || (active && !note)) && <p className="tour-example">{textField('site.excursions.example')}</p>}
   </section>
 }
 
@@ -131,15 +104,14 @@ export function Excursions() {
   const { content } = useSiteSnapshot()
   const all = tourList(content)
   const cards = active ? all : all.filter(tour => tour.visible)
-  const ids = active ? speakerIds : speakerIds.filter(id => cards.some(tour => tour.speakers.includes(id)))
   return <div className="tours">
-    <PageBlocks orderKey="site.excursions.blockOrder" frames={{ inner: nodes => <div className="editorial-wrap">{nodes}</div> }}>
+    <PageBlocks orderKey="site.excursions.blockOrder" inset frames={{ inner: nodes => <div className="editorial-wrap">{nodes}</div> }}>
       <Block id="intro" label="Заголовок и описание" frame="inner">
-        <header className="tours-intro">
-          <h1><AnimatedField fieldKey="site.content.excursions.heading" heading delay={60} /><sup aria-hidden>({number(cards.length)})</sup></h1>
-          <div>
-            <p><AnimatedField fieldKey="site.content.excursions.intro" delay={130} /></p>
-            {(active || cards.length > 0) && blockVisible(content, 'site.excursions.blockOrder', 'registration') && <RegisterLink />}
+        <header className="editorial-hero tours-intro">
+          <div className="editorial-hero__content">
+            <h1><AnimatedField fieldKey="site.content.excursions.heading" heading delay={60} /></h1>
+            <p className="editorial-hero__summary"><AnimatedField fieldKey="site.content.excursions.intro" delay={130} /></p>
+            {(active || cards.length > 0) && blockVisible(content, 'site.excursions.blockOrder', 'registration') && <RegisterLink className="editorial-button" />}
           </div>
         </header>
       </Block>
@@ -153,10 +125,10 @@ export function Excursions() {
         </div>
       </Block>
       <Block id="speakers" label="Спикеры" frame="inner">
-        {(active || cards.length > 0) && <Speakers ids={ids} />}
+        <Speakers cards={all} />
       </Block>
       <Block id="gallery" label="Как это было" frame="inner">
-        {(active || cards.length > 0) && <Gallery />}
+        <TourGallery />
       </Block>
       <Block id="registration" label="Предварительная запись">
         {(active || cards.length > 0) && <CrmForm form={excursionForm(content)} booking />}
@@ -170,12 +142,13 @@ export function ExcursionPage() {
   const field = useSiteValue()
   const { active, busy, choose } = useInlineEditing()
   const { content } = useSiteSnapshot()
-  const tour = tourList(content).find(item => item.slug === slug)
+  const cards = tourList(content)
+  const tour = cards.find(item => item.slug === slug)
   if (!tour || (!active && !tour.visible)) return <NotFound />
   const key = tour.key
   const steps = tour.steps.map((_, i) => key + 'step.' + i).filter(id => active || field(id).trim())
   const description = active || !!field(key + 'description').trim()
-  return <div className="tours">
+  return <div className="tours tours-detail">
     <PageBlocks orderKey={key + 'blockOrder'} frames={{ inner: nodes => <div className="editorial-wrap">{nodes}</div> }}>
       <Block id="intro" label="Название и обложка" frame="inner">
         <Link to="/excursions" className="tour-back"><ArrowLeft size={18} aria-hidden />
@@ -210,10 +183,10 @@ export function ExcursionPage() {
         </section>}
       </Block>
       <Block id="speakers" label="Спикеры" frame="inner">
-        <Speakers ids={tour.speakers} tour={tour} />
+        <Speakers cards={cards} tour={tour} />
       </Block>
       <Block id="gallery" label="Как это было" frame="inner">
-        <Gallery tour={tour} />
+        <TourGallery key={tour.slug} tour={tour} />
       </Block>
       <Block id="registration" label="Предварительная запись">
         <CrmForm form={excursionForm(content, tour.slug)} booking topic={tour.title} />

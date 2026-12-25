@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react'
-import { ArrowDown, ArrowUp, Check, GripVertical, ImagePlus, Plus, Video, X } from 'lucide-react'
-import { sliderCatalog, sliderOrderKey, updatedSliderOrder, type ProjectSlide, type SliderSource } from '@/lib/project-slider'
+import { useEffect, useRef, useState } from 'react'
+import { ArrowDown, ArrowUp, Check, GripVertical, ImagePlus, Monitor, Plus, RotateCcw, Smartphone, Video, X } from 'lucide-react'
+import { sliderCatalog, sliderHeights, sliderOrderKey, updatedSliderOrder, type ProjectSlide, type SliderSource } from '@/lib/project-slider'
 import { projectClips } from '@/lib/project-media'
 import { placementVideo, useSiteValue } from '@/lib/site-fields'
 import { useSiteSnapshot } from '@/lib/site-cms'
@@ -17,6 +17,80 @@ type Props = {
   items: ProjectSlide[]
   current?: string
   select?: (slug: string) => void
+}
+
+type HeightSettings = ReturnType<typeof sliderHeights>
+
+function HeightInput({ setting, mobile, measured }: {
+  setting: HeightSettings['desktop']; mobile?: boolean; measured?: number
+}) {
+  const { busy, changeBatch } = useInlineEditing()
+  const [typing, setTyping] = useState<string>()
+  const { key, min, max, value } = setting
+  const label = mobile ? 'Телефон' : 'Компьютер'
+  const Icon = mobile ? Smartphone : Monitor
+  const current = value ?? measured
+
+  function apply(pixels?: number) {
+    const height = pixels === undefined ? undefined : String(Math.max(min, Math.min(max, Math.round(pixels))))
+    if (height !== value?.toString()) changeBatch?.({ [key]: height })
+  }
+
+  return <div className="slider-height-field">
+    <label htmlFor={key}>
+      <Icon size={17} aria-hidden />{label}
+      <span aria-hidden>{min}–{max} px</span>
+    </label>
+    <button type="button" disabled={busy} aria-pressed={value === undefined}
+      aria-label={'Автоматическая высота · ' + label} onClick={() => apply()}>
+      {value !== undefined && <RotateCcw size={14} aria-hidden />}Авто
+    </button>
+    <input type="range" id={key} min={min} max={max} disabled={busy}
+      value={current ?? (mobile ? 420 : 800)} aria-valuetext={current ? current + ' пикс.' : 'Авто'}
+      onChange={event => apply(event.currentTarget.valueAsNumber)} />
+    <label className="slider-height-number">
+      <input type="number" inputMode="numeric" min={min} max={max} disabled={busy}
+        aria-label={'Высота в пикселях · ' + label} placeholder="Авто" value={typing ?? current ?? ''}
+        onFocus={event => event.currentTarget.select()}
+        onChange={event => {
+          const { value: raw, valueAsNumber } = event.currentTarget
+          setTyping(raw)
+          if (!raw) apply()
+          else if (valueAsNumber >= min && valueAsNumber <= max) apply(valueAsNumber)
+        }}
+        onBlur={() => {
+          if (typing) apply(Number(typing))
+          setTyping(undefined)
+        }}
+        onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur() }} />
+      <span>px</span>
+    </label>
+  </div>
+}
+
+function SliderHeightEditor({ settings, first, home }: { settings: HeightSettings; first?: string; home: boolean }) {
+  const empty = !first
+  const ref = useRef<HTMLDivElement>(null)
+  const [size, setSize] = useState<{ mobile: boolean; height: number }>()
+  // Read the actual automatic height. Different sections have different crop rules.
+  useEffect(() => {
+    const gallery = ref.current?.closest('[data-project-slider]')?.querySelector('.company-gallery, .project-visual')
+    if (!gallery) return
+    const observer = new ResizeObserver(([entry]) => {
+      setSize({ mobile: matchMedia('(max-width: 760px)').matches, height: Math.round(entry.contentRect.height) })
+    })
+    observer.observe(gallery)
+    return () => observer.disconnect()
+  }, [first])
+  return <div className="slider-height" id="project-slider-height" ref={ref}>
+    <h4>Высота слайдера</h4>
+    <p>Высота общая для всех слайдов на странице. На экранах до 760 px действует настройка «Телефон».</p>
+    {home && <p>Настройка меняет высоту фото и видео. Если слайд не помещается на экране, проекты идут друг под другом.</p>}
+    <div className="slider-height-fields">
+      <HeightInput setting={settings.desktop} measured={!empty && size && !size.mobile ? size.height : undefined} />
+      <HeightInput setting={settings.mobile} mobile measured={!empty && size?.mobile ? size.height : undefined} />
+    </div>
+  </div>
 }
 
 function SlideThumbnail({ item }: { item: ProjectSlide }) {
@@ -158,6 +232,7 @@ export function ProjectSliderEditor({ slider, items, current, select }: Props) {
         </li>
       })}
     </ol>}
+    <SliderHeightEditor settings={sliderHeights(slider, content)} first={items[0]?.project.slug} home={slider === 'home'} />
     <dialog className="sg-dialog slider-chooser" ref={dialog} data-lenis-prevent aria-labelledby="slider-chooser-title"
       onClose={() => { setOpen(false); setReplacing(''); setSelected([]); setQuery('') }}>
       <header>

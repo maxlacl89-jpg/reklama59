@@ -33,19 +33,15 @@ export default function Directions() {
     <div className="directions-page">
       <PageBlocks orderKey="site.directions.blockOrder" inset>
         <Block id="intro" label="Заголовок и обложка">
-          <header className="editorial-wrap dir-index">
-            <div className="dir-index-top">
-              <h1><AnimatedField fieldKey="hero.title" heading delay={60} /><sup aria-hidden>{DIRECTIONS.length}</sup></h1>
-              <div>
-                <p><AnimatedField fieldKey="hero.summary" delay={160} /></p>
-                <Link className="dir-jump" to={safeLink(field('hero.link'), '/contacts')}>
-                  {textField('hero.action')} <ArrowUpRight aria-hidden />
-                </Link>
-              </div>
-            </div>
+          <div className="editorial-wrap dir-index">
+            <PageHeader
+              title={<AnimatedField fieldKey="hero.title" heading delay={60} />}
+              text={<AnimatedField fieldKey="hero.summary" delay={160} />}
+              action={{ to: safeLink(field('hero.link'), '/contacts'), label: textField('hero.action') }}
+            />
             <CompanyPhoto className="dir-banner" fieldKey="hero.photo" src={field('hero.photo')}
               alt="Сборка объёмных букв на производстве" fetchPriority="high" />
-          </header>
+          </div>
         </Block>
         <Block id="catalog" label="Карточки направлений">
           <EditableBlock bid="pg-directions" noPad sizeControl={false} defaultAnim="none" className="editorial-wrap dir-section">
@@ -152,7 +148,7 @@ function Services({ slug, guide }: { slug: string; guide: DirectionGuide }) {
 
   return <EditableBlock bid={'pg-dir-' + slug} defaultAnim="none" noPad sizeControl={false} className="editorial-wrap dir-section dir-offer">
     <div className="dir-section-head">
-      <h2 className="dir-heading"><AnimatedField fieldKey="site.directions.offer" heading /></h2>
+      <h2 className="dir-heading"><AnimatedField fieldKey={prefix + 'offer'} heading /></h2>
       <p><AnimatedField fieldKey={prefix + 'text'} /></p>
     </div>
     <ul className="dir-services">

@@ -28,6 +28,8 @@ grant select, insert, update, delete on storage.objects to anon, authenticated, 
 \i /kit/migrations/20261221010000_hh_sync_counts.sql
 \i /kit/migrations/20261221020000_hh_sync_details.sql
 \i /kit/migrations/20261222000000_studio_videos.sql
+\i /kit/migrations/20261223000000_catalog_orders.sql
+\i /kit/migrations/20261224000000_hh_last_change.sql
 \if :with_git
 \i /kit/git-sync.sql
 \endif

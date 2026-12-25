@@ -8,7 +8,7 @@ import { formattedText, styledText } from '@/components/site/FormattedText'
 import { RollingFact } from '@/components/site/RollingFact'
 import { ProjectSliderEditor } from '@/components/site/ProjectSliderEditor'
 import { StudioVideo } from '@/components/site/StudioVideo'
-import { sliderItems } from '@/lib/project-slider'
+import { sliderHeights, sliderHeightStyle, sliderItems } from '@/lib/project-slider'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { contentKey, homeDirectionPhoto, homeDirections, homeDirectionOrder, orderedDirections, placementVideo, photoProject, useSiteValue } from '@/lib/site-fields'
 import { legacyEditor, useSiteSnapshot, safeLink, textAt, photoAt } from '@/lib/site-cms'
@@ -300,6 +300,8 @@ export default function Home() {
   const partners = get('home.partners') as string[]
   const { content: directions } = useSiteSnapshot()
   const featured = sliderItems('home', directions)
+  const heights = sliderHeights('home', directions)
+  const desktopHeight = heights.desktop.value ?? 0
   const directionRows = orderedDirections(directions)
   const direction = directionRows[activeDirection] ?? directionRows[0]!
   const previewKey = homeDirectionPhoto(direction.slug)
@@ -340,14 +342,17 @@ export default function Home() {
   useLayoutEffect(() => {
     const captions = projectsRef.current?.querySelectorAll<HTMLElement>('.project-copy')
     if (!captions) return
-    const measure = () => setProjectFlow(window.innerWidth >= 768 &&
-      [...captions].some(el => el.scrollHeight > window.innerHeight - 235))
+    const measure = () => {
+      const available = window.innerHeight - 235 // panel padding above and below the slide
+      setProjectFlow(window.innerWidth >= 768 &&
+        (desktopHeight > available || [...captions].some(el => el.scrollHeight > available)))
+    }
     const observer = new ResizeObserver(measure)
     captions.forEach(el => observer.observe(el))
     window.addEventListener('resize', measure)
     measure()
     return () => { observer.disconnect(); window.removeEventListener('resize', measure) }
-  }, [featured.length, directions, inline.active])
+  }, [featured.length, directions, inline.active, desktopHeight])
 
   useLayoutEffect(() => {
     if (inline.active || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
@@ -509,7 +514,8 @@ export default function Home() {
           </section>
         </Block>
         <Block id="featured" label="Выбранные проекты">
-          {(inline.active || featured.length > 0) && <section ref={projectsRef} className={projectFlow ? 'projects-scene projects-scene--flow' : 'projects-scene'}>
+          {(inline.active || featured.length > 0) && <section ref={projectsRef} data-project-slider
+            style={sliderHeightStyle(heights)} className={projectFlow ? 'projects-scene projects-scene--flow' : 'projects-scene'}>
             <div className="projects-head">
               <span>{textField('site.home.projectsKicker')}</span>
               <Link to="/projects">{textField('site.home.allProjects')}{' '}<ArrowUpRight /></Link>

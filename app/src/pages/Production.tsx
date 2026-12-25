@@ -4,10 +4,10 @@ import { Block, PageBlocks } from '@/components/site/PageBlocks'
 import { SitePhoto } from '@/components/site/SitePhoto'
 import { AnimatedField } from '@/components/site/WordReveal'
 import { textField, useInlineEditing } from '@/components/site/InlineField'
-import { LeadForm } from '@/components/site/ui'
+import { LeadForm, PageHeader } from '@/components/site/ui'
 import { blockIds, blockVisible } from '@/lib/page-blocks'
 import { useSiteSnapshot } from '@/lib/site-cms'
-import { contentKey, useSiteValue } from '@/lib/site-fields'
+import { contentKey, fields, useSiteValue } from '@/lib/site-fields'
 import MetalCatalog from './MetalCatalog'
 import './Production.css'
 
@@ -18,11 +18,13 @@ function ProductLink({ metal = false }: { metal?: boolean }) {
   const { active } = useInlineEditing()
   const title = metal ? contentKey('production.metalTitle') : 'site.production.adLink'
   const photo = metal ? contentKey('production.metalImage') : 'site.production.cover'
+  const src = field(photo)
+  const lightCover = src.split('#cms=')[0] === fields[photo].value
   const arrow = <ArrowUpRight aria-hidden strokeWidth={1.6} />
   const linkProps = { className: 'production-link__arrow', 'aria-label': field(title) }
 
-  return <div className="production-link" data-editing={active || undefined}>
-    <SitePhoto fieldKey={photo} src={field(photo)} alt={active ? field(title) : ''} fetchPriority="high" />
+  return <div className="production-link" data-light={lightCover || undefined} data-editing={active || undefined}>
+    <SitePhoto fieldKey={photo} src={src} alt={active ? field(title) : ''} fetchPriority="high" />
     <div className="production-link__index">
       <span aria-hidden>{metal ? '01' : '02'}</span>
       {textField(metal ? 'site.production.catalogLabel' : 'site.production.customLabel')}
@@ -34,7 +36,7 @@ function ProductLink({ metal = false }: { metal?: boolean }) {
   </div>
 }
 
-export function ProductNav() {
+function ProductNav() {
   const field = useSiteValue()
   return <nav className="product-nav" aria-label="Каталоги продукции">
     <Link to="/production"><MoveLeft size={17} />{field('site.shared.production')}</Link>
@@ -43,6 +45,13 @@ export function ProductNav() {
       <NavLink to="/production/advertising">{field('site.production.adLink')}</NavLink>
     </div>
   </nav>
+}
+
+export function CatalogPage({ children }: { children: React.ReactNode }) {
+  return <div className="production-page production-catalog">
+    <div className="editorial-wrap"><ProductNav /></div>
+    {children}
+  </div>
 }
 
 export function MetalPage() {
@@ -60,9 +69,8 @@ export function MetalPage() {
     }
     changeBatch?.(patch)
   }
-  return <div className="production-page production-metal">
-    <div className="editorial-wrap"><ProductNav /></div>
-    <PageBlocks orderKey="site.metal.blockOrder" inset>
+  return <CatalogPage>
+    <PageBlocks orderKey="site.metal.blockOrder">
       <Block id="metal" label="Каталог металлопроката" empty={legacyHidden}>
         {legacyHidden ? active && <div className="editorial-wrap metal-admin">
           <button onClick={restore}>Вернуть ранее скрытый каталог металлопроката</button>
@@ -70,7 +78,7 @@ export function MetalPage() {
       </Block>
       <Block id="callback" label="Заказать звонок"><LeadForm /></Block>
     </PageBlocks>
-  </div>
+  </CatalogPage>
 }
 
 export default function Production() {
@@ -86,15 +94,17 @@ export default function Production() {
         choices: children => <nav className="production-choices editorial-wrap" aria-label="Разделы продукции">{children}</nav>,
       }}>
         <Block id="intro" label="Заголовок и описание">
-          <header className="production-head editorial-wrap">
-            <h1><AnimatedField fieldKey={contentKey('production.heading')} heading delay={60} /></h1>
-            <p><AnimatedField fieldKey={contentKey('production.intro')} delay={160} /></p>
-          </header>
+          <div className="production-head">
+            <PageHeader
+              title={<AnimatedField fieldKey={contentKey('production.heading')} heading delay={60} />}
+              text={<AnimatedField fieldKey={contentKey('production.intro')} delay={160} />}
+            />
+          </div>
         </Block>
         <Block id="metalLink" label="Обложка металлопроката" frame="choices" empty={!metal}>
           {metal && <ProductLink metal />}
         </Block>
-        <Block id="advertising" label="Переход к рекламным конструкциям" frame="choices">
+        <Block id="advertising" label="Обложка рекламных конструкций" frame="choices">
           <ProductLink />
         </Block>
         <Block id="callback" label="Заказать звонок">

@@ -1,22 +1,31 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { formPreviewFrame, useFormDesign } from '@/lib/form-preview'
 import { Phone } from 'lucide-react'
 import { tourList } from '@/lib/tours'
 import { crmEmbed, type CrmCode } from '@/data/crm-forms'
+import { crmTransport } from './crm-transport'
+import { installCrmValidation } from './crm-validation'
 import { useContent } from '@/lib/content'
 import { useSiteSnapshot } from '@/lib/site-cms'
+import { useSiteValue } from '@/lib/site-fields'
 import { contentField, textField, useInlineEditing } from './InlineField'
 import { AnimatedField } from './WordReveal'
+import { FormDisclosure } from './FormDisclosure'
+import { PrivacyReader, privacyUrl } from './Privacy'
 import manrope from '@/fonts/Manrope.ttf'
 import widgetStyles from './CrmWidget.css?inline'
 import './LeadForm.css'
 import './CrmForm.css'
 
+const FormConcept = lazy(() => import('./FormConcept'))
+
 const topicLabel = /^(?:какая экскурсия|экскурсия|название экскурсии|тема экскурсии|выберите экскурсию)[\s?*]*$/i
 
 // The iframe has its own document. Vite resolves the same local font as the
 // parent page, while the field values and submission stay with Bitrix.
-function formDocument(form: CrmCode, preview?: typeof import('./crm-preview'), topic?: string) {
+function formDocument(form: CrmCode, privacyTitle: string, preview?: typeof import('./crm-preview'), topic?: string) {
   const topicSource = preview ? JSON.stringify(topic ?? '').replaceAll('<', '\\u003c') : 'window.frameElement.dataset.topic'
+  const relay = !preview && 'R59_CRM_RELAY' in window && window.R59_CRM_RELAY === true
   return `<!doctype html><html lang="ru"><head>
     <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
     ${preview?.policy ?? ''}
@@ -28,9 +37,72 @@ function formDocument(form: CrmCode, preview?: typeof import('./crm-preview'), t
         font-display: swap;
       }
       ${widgetStyles}
+      ${preview && formPreviewFrame ? preview.demoStyles : ''}
     </style></head><body>
     <script>
       ${preview?.script ?? ''}
+      ${relay ? crmTransport(form[0]) : ''}
+      ${preview && formPreviewFrame ? preview.demoTheme : ''}
+
+      // Bitrix can rebuild its agreement fields. Keep its confirmation UI intact
+      // and add a separate action only for personal data, not mailing lists.
+      const personal = /персональн|обработк[а-яё]* (?:моих |ваших |своих )?данн|ПДн|конфиденциальност|personal data|privacy policy/i
+      function syncPrivacyLinks() {
+        for (const field of document.querySelectorAll('.b24-form-field-agreement')) {
+          const label = field.querySelector('label')
+          const previous = field.querySelector('.r59-consent-policy')
+          if (!label?.querySelector('input[type=checkbox]') || !personal.test(label.textContent.replace(/\\s+/g, ' '))) {
+            previous?.remove()
+            continue
+          }
+          if (previous) continue
+          const link = document.createElement('a')
+          link.href = '${privacyUrl}'
+          link.className = 'r59-consent-policy'
+          link.textContent = ${JSON.stringify(privacyTitle).replaceAll('<', '\\u003c')}
+          link.setAttribute('aria-haspopup', 'dialog')
+          link.addEventListener('click', event => {
+            event.preventDefault()
+            event.stopPropagation()
+            parent.postMessage({ type: 'r59-crm-privacy' }, '*')
+          })
+          label.after(link)
+        }
+      }
+
+      // Bitrix centres overlays within the full iframe, which can be much
+      // taller than the visible area below the site's fixed header.
+      let activeOverlay
+      function syncOverlays() {
+        const dialog = document.querySelector('[data-testid="crm-agreement-popup"]')?.closest('.b24-window-popup-wrapper')
+        const loader = document.querySelector('.b24-form-loader')
+        const overlay = dialog?.offsetHeight ? dialog : loader?.offsetHeight ? loader : null
+        if (overlay === activeOverlay) return
+        activeOverlay = overlay
+        if (!overlay) return
+        // The CRM title can be truncated mid-word. Keep the document itself intact.
+        const title = overlay.querySelector('.b24-window-popup-title')
+        if (title && /^согласие на получение рекламно-информационной расс/i.test(title.textContent.trim())) {
+          title.textContent = 'Согласие на рассылку'
+        }
+        const frame = window.frameElement
+        if (!frame) return
+        const header = 84
+        const box = frame.getBoundingClientRect()
+        if (overlay === loader) {
+          const top = Math.max(header, box.top)
+          const bottom = Math.min(parent.innerHeight, box.bottom)
+          if (bottom > top) loader.style.setProperty('--crm-loader-top', (top + bottom) / 2 - box.top + 'px')
+          return
+        }
+        const available = parent.innerHeight - header
+        dialog.style.setProperty('--crm-dialog-height', Math.max(180, available - 24) + 'px')
+        const shift = box.top + box.height / 2 - (header + available / 2)
+        if (Math.abs(shift) + dialog.offsetHeight / 2 > available / 2) {
+          const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          parent.scrollBy({ top: shift, behavior: reduced ? 'instant' : 'smooth' })
+        }
+      }
 
       // Report as soon as the controls render, even when a dependent script or
       // image is holding up the iframe load event. Never post field values.
@@ -49,10 +121,22 @@ function formDocument(form: CrmCode, preview?: typeof import('./crm-preview'), t
         parent.postMessage({ type: 'r59-crm-size', height }, '*')
       }
       new ResizeObserver(measureForm).observe(document.body)
-      new MutationObserver(measureForm).observe(document.body, {
-        subtree: true, childList: true, attributes: true, attributeFilter: ['data-failed', 'class']
+      new MutationObserver(() => {
+        syncPrivacyLinks()
+        syncOverlays()
+        measureForm()
+      }).observe(document.body, {
+        subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['data-failed', 'class']
       })
       window.addEventListener('load', measureForm)
+      window.addEventListener('b24:form:send:success', () => {
+        // Bitrix renders the confirmation after dispatching the event.
+        requestAnimationFrame(() => {
+          if (!document.querySelector('.b24-form-state-success')) return
+          measureForm()
+          parent.postMessage({ type: 'r59-crm-confirmed' }, '*')
+        })
+      })
       window.addEventListener('error', function(event) {
         if (event.target instanceof HTMLScriptElement && event.target.src.includes('/crm/form/loader_')) {
           document.body.setAttribute('data-failed', '')
@@ -68,6 +152,7 @@ function formDocument(form: CrmCode, preview?: typeof import('./crm-preview'), t
         if (field?.name) form.setValues({ [field.name]: topic })
       })
     </script>
+    ${preview?.validationScript ?? ''}
     ${crmEmbed(form)}</body></html>`
 }
 
@@ -76,9 +161,19 @@ type CrmProps = { form: CrmCode; topic?: string; booking?: boolean }
 function Widget({ form, topic, booking, preview = false }: CrmProps & { preview?: boolean }) {
   const [id, code, signature] = form
   const frame = useRef<HTMLIFrameElement>(null)
+  const design = useFormDesign()
+  const field = useSiteValue()
+  // A background CMS refresh must not replace the iframe while a visitor is typing.
+  const [privacyTitle] = useState(() => field('site.shared.privacy') || 'Политика конфиденциальности')
+  const [reading, setReading] = useState(false)
   const { content } = useSiteSnapshot()
   const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'failed'>('idle')
   const [attempt, setAttempt] = useState(0)
+  useEffect(() => {
+    if (formPreviewFrame && preview && status === 'ready') {
+      frame.current?.contentWindow?.postMessage({ type: 'r59-design', dark: design === 'talk' }, '*')
+    }
+  }, [design, preview, status])
   const retry = useCallback(() => {
     setStatus('idle')
     setAttempt(n => n + 1)
@@ -100,8 +195,22 @@ function Widget({ form, topic, booking, preview = false }: CrmProps & { preview?
       } else setStatus('failed')
     }
     function receive(event: MessageEvent) {
-      if (!active || !started || event.source !== target.contentWindow || event.data?.type !== 'r59-crm-size') return
+      if (!active || !started || event.source !== target.contentWindow) return
       if (event.origin !== (preview ? 'null' : window.location.origin)) return
+      if (event.data?.type === 'r59-crm-privacy' && ready) {
+        setReading(true)
+        return
+      }
+      if (event.data?.type === 'r59-crm-confirmed' && ready && !preview) {
+        // After a long form collapses, the receipt can be behind the fixed header.
+        const box = target.getBoundingClientRect()
+        if (box.height && (box.top < 84 || box.bottom > window.innerHeight)) {
+          const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          target.scrollIntoView({ block: 'center', behavior: reduced ? 'instant' : 'smooth' })
+        }
+        return
+      }
+      if (event.data?.type !== 'r59-crm-size') return
       const { failed, height } = event.data
       if (failed) { fail(); return }
       if (!Number.isFinite(height) || height <= 0 || height > 30000) return
@@ -119,7 +228,21 @@ function Widget({ form, topic, booking, preview = false }: CrmProps & { preview?
       timeout = window.setTimeout(fail, attempt === 0 ? 12000 : 25000)
       try {
         const config = preview ? await import('./crm-preview') : undefined
-        if (active) target.srcdoc = formDocument([id, code, signature], config, topic)
+        if (!active) return
+        const html = formDocument([id, code, signature], privacyTitle, config, topic)
+        if (preview) {
+          target.srcdoc = html
+        } else {
+          // A live reCAPTCHA widget needs the page URL. In about:srcdoc it sees
+          // only "about:" instead of the site's domain. Initialize the fresh
+          // same-origin frame from this page, keeping previews sandboxed above.
+          const doc = target.contentDocument
+          if (!doc) return fail()
+          doc.open()
+          installCrmValidation(doc)
+          doc.write(html)
+          doc.close()
+        }
       } catch { fail() }
     }
     window.addEventListener('message', receive)
@@ -130,7 +253,9 @@ function Widget({ form, topic, booking, preview = false }: CrmProps & { preview?
         void start()
       }
     }, { rootMargin: '1200px' })
-    if (preview || attempt || window.location.hash === '#lead-form') void start()
+    // The closed disclosure has no layout box. Wait for the first reveal, then retain
+    // the same frame and any entered data across subsequent collapses.
+    if ((preview || attempt || window.location.hash === '#lead-form') && !target.closest('details:not([open])')) void start()
     else near.observe(target.parentElement!)
     return () => {
       active = false
@@ -138,7 +263,7 @@ function Widget({ form, topic, booking, preview = false }: CrmProps & { preview?
       near.disconnect()
       window.removeEventListener('message', receive)
     }
-  }, [id, code, signature, topic, preview, attempt, retry])
+  }, [id, code, signature, topic, preview, attempt, retry, privacyTitle])
 
   useEffect(() => {
     if (!booking || preview || status !== 'ready') return
@@ -173,6 +298,7 @@ function Widget({ form, topic, booking, preview = false }: CrmProps & { preview?
       sandbox={preview ? 'allow-scripts' : undefined}
       tabIndex={status !== 'ready' ? -1 : undefined}
       title={preview ? 'Предпросмотр CRM-формы №' + id : booking ? 'Предварительная запись на экскурсию' : 'Заявка на проект'} />
+    {reading && <PrivacyReader onClose={() => setReading(false)} />}
   </div>
 }
 
@@ -183,11 +309,14 @@ export function CrmPreview({ form, topic }: CrmProps) {
 export function CrmForm({ form, topic, booking }: CrmProps) {
   const inline = useInlineEditing()
   const { t, editing } = useContent()
+  if (formPreviewFrame) return <Suspense fallback={null}>
+    <FormConcept booking={booking} crm={<CrmPreview form={form} topic={topic} />} />
+  </Suspense>
   const preview = inline.preview || new URLSearchParams(location.search).get('cms-preview') === 'draft'
   const publicForm = <a className="crm-public" href={location.pathname + '#lead-form'} target="_blank" rel="noopener noreferrer">
     Открыть форму на сайте ↗
   </a>
-  return <section className="callback callback--split crm" id="lead-form" data-form={form[0]}>
+  const body = <section className="callback callback--split crm" data-form={form[0]}>
     <div className="callback-panel">
       <div className="callback-intro">
         <div>
@@ -219,5 +348,6 @@ export function CrmForm({ form, topic, booking }: CrmProps) {
         : <Widget key={form.join('/') + ':' + (topic ?? '')} form={form} topic={topic} booking={booking} />}
     </div>
   </section>
+  return <FormDisclosure kind={booking ? 'tour' : 'project'}>{body}</FormDisclosure>
 }
 

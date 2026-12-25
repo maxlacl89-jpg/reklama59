@@ -1,9 +1,8 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, Eye, EyeOff, Plus, Trash2, X } from 'lucide-react'
-import { tourKey } from '@/data/excursions'
+import { tourGallery, tourKey } from '@/data/excursions'
 import { useSiteSnapshot } from '@/lib/site-cms'
-import { useSiteValue } from '@/lib/site-fields'
-import { speakerIds, tourKeysToRemove, tourOrderKey, type TourCardData } from '@/lib/tours'
+import { tourKeysToRemove, tourOrderKey, type TourCardData } from '@/lib/tours'
 import { useInlineEditing } from './InlineField'
 import './VacancyEditor.css'
 import './TourEditor.css'
@@ -43,6 +42,9 @@ export function AddTour({ cards }: { cards: TourCardData[] }) {
         change(key + 'title', title)
         change(key + 'summary', String(data.get('summary') ?? '').trim())
         change(key + 'description', String(data.get('description') ?? '').trim())
+        change(key + 'speakers', '')
+        // Existing tours retain the original examples. New programmes start empty.
+        tourGallery.forEach((_, i) => change(key + 'gallery.' + i, ''))
         if (data.has('hidden')) change(key + 'hidden', '1')
         change(tourOrderKey, [slug, ...cards.map(card => card.slug)].join(','))
         dialog.current?.close()
@@ -112,20 +114,4 @@ export function TourControls({ cards, position, grip }: { grip: ReactNode; cards
       {!tour.visible && <strong role="status">{tour.hidden ? 'Скрыта от посетителей' : 'Укажите название для показа'}</strong>}
     </>}
   </div>
-}
-
-export function TourSpeakers({ tour }: { tour: TourCardData }) {
-  const { busy, change } = useInlineEditing()
-  const field = useSiteValue()
-  return <fieldset className="tour-presenters" disabled={busy}>
-    <legend>Кто ведёт эту экскурсию</legend>
-    {speakerIds.map(id => <label key={id}>
-      <input type="checkbox" checked={tour.speakers.includes(id)} onChange={event => {
-        const ids = event.target.checked ? [...tour.speakers, id] : tour.speakers.filter(item => item !== id)
-        change(tour.key + 'speakers', ids.join(','))
-      }} />
-      {field('site.speaker.' + id + '.name') || 'Без имени'}
-    </label>)}
-    <p>Имена, должности и портреты общие для всех экскурсий.</p>
-  </fieldset>
 }

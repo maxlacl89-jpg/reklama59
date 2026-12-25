@@ -1,0 +1,43 @@
+/* Scoped to the isolated, submission-disabled form comparison. */
+body {
+  --field-size: clamp(16px,1.8vw,22px);
+  --paper: #fff;
+  --action: #211bf3;
+  --action-text: #fff;
+}
+body.dark {
+  --paper: #131415;
+  --ink: #fff;
+  --line: #565766;
+  --muted: #c5c6cf;
+  --blue: #a7adff;
+  --action: #fff;
+  --action-text: #131415;
+  --field-size: clamp(19px,2.1vw,30px);
+}
+body,body .b24-form,body .b24-form .b24-form-wrapper,
+body .b24-form .b24-form-wrapper.b24-form-border-bottom { background:var(--paper); color:var(--ink); }
+.b24-form .b24-form-header { margin-bottom: 12px; }
+.b24-form .b24-form-content .b24-form-control-container :is(input,textarea).b24-form-control {
+  min-height: 65px; height: auto; padding: 27px 0 9px;
+}
+.b24-form .b24-form-field .b24-form-control-container :is(.b24-form-control-desc,.b24-form-field-agreement-link) { font-size: 13px; }
+.b24-form .b24-form-content .b24-form-btn-container button[type=submit]:disabled {
+  opacity: 1; background: var(--action); color: var(--action-text);
+  font-size: clamp(16px,1.5vw,20px); min-height: 54px;
+}
+.dark .b24-form .b24-form-content button[type=submit]::after { filter: invert(1); }
+@media (min-width: 760px) {
+  .b24-form form > div:has(> .b24-form-field:not(.b24-form-field-agreement)) {
+    grid-template-columns: repeat(6,minmax(0,1fr)); gap: 12px 32px;
+  }
+  .b24-form .b24-form-content .b24-form-field:is(.b24-form-control-string,.b24-form-control-text,.b24-form-field-phone,.b24-form-field-email) {
+    grid-column: span 2;
+  }
+  .b24-form .b24-form-content .b24-form-field:nth-child(3n+1):last-child { grid-column: 1 / -1; }
+  .b24-form .b24-form-content .b24-form-field:nth-child(3n+1):nth-last-child(2),
+  .b24-form .b24-form-content .b24-form-field:nth-child(3n+2):last-child { grid-column: span 3; }
+  .b24-form .b24-form-content .b24-form-field .b24-form-control + .b24-form-control-label { font-size:clamp(16px,1.65vw,20px); }
+  .b24-form .b24-form-content .b24-form-control-container textarea.b24-form-control { max-height: 165px; }
+  .b24-form .b24-form-content .b24-form-btn-container { max-width: 300px; margin-left:auto; }
+}

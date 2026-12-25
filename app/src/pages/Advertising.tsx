@@ -1,9 +1,8 @@
 import { useRef, useState } from 'react'
-import { ArrowDownRight, ArrowUpRight, ArrowDownUp, ChevronDown, FolderOpen, ImagePlus, Package, Plus, Search, Settings2, X } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, ArrowDownUp, ChevronDown, FolderOpen, Plus, Search, Settings2, X } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
 import * as Dialog from '@radix-ui/react-dialog'
 import { Block, PageBlocks } from '@/components/site/PageBlocks'
-import { SitePhoto } from '@/components/site/SitePhoto'
 import { OrderedItems } from '@/components/site/OrderedItems'
 import { AnimatedField } from '@/components/site/WordReveal'
 import { textField, useInlineEditing } from '@/components/site/InlineField'
@@ -11,21 +10,45 @@ import { LeadForm, type LeadFormHandle } from '@/components/site/LeadForm'
 import { blockVisible } from '@/lib/page-blocks'
 import { useSiteSnapshot } from '@/lib/site-cms'
 import { contentKey, useSiteValue } from '@/lib/site-fields'
-import { constructionKey } from '@/data/advertising'
 import { catalogOrder, priceLabel, signage, type SignItem } from '@/lib/signage'
+import { CartButton, CatalogDialog, ProductPhoto, Quantity } from '@/components/site/CatalogOrder'
+import { useCatalogCart } from '@/lib/use-catalog-cart'
+import { validQuantity } from '@/lib/metal'
 import SignageManager, { type ManagerView } from './SignageManager'
-import { ProductNav } from './Production'
+import { CatalogPage } from './Production'
 import './Advertising.css'
 
 const orderKey = 'site.advertising.blockOrder'
 
-function ProductPhoto({ item }: { item: SignItem }) {
-  const { active, choose } = useInlineEditing()
-  const key = constructionKey(item, 'photo')
-  const src = useSiteValue()(key, item.photo)
-  if (src.split('#cms=')[0]) return <SitePhoto fieldKey={key} src={src} loading="lazy" alt={item.title} />
-  return active ? <button className="metal-photo-empty" onClick={() => choose(key)}><ImagePlus /> Добавить фото</button>
-    : <Package className="metal-placeholder" aria-hidden strokeWidth={1.2} />
+function Construction({ item, categories, inCart, add }: {
+  item: SignItem; categories: string; inCart: number; add: (quantity: number) => void
+}) {
+  const [quantity, setQuantity] = useState(1)
+  const unit = item.unit || 'шт.'
+  const valid = validQuantity(quantity, unit) && quantity + inCart <= 99999
+  return <div className="metal-product sign-detail">
+    <div className="metal-picture"><ProductPhoto item={item} /></div>
+    <div className="metal-info">
+      <div className="metal-meta">{categories}</div>
+      <Dialog.Title>{item.title}</Dialog.Title>
+      <Dialog.Description>{item.text || 'Изготовление по индивидуальному заказу.'}</Dialog.Description>
+      <dl>
+        {item.materials && <div><dt>Материалы</dt><dd>{item.materials}</dd></div>}
+        <div><dt>Срок изготовления</dt><dd>{item.timing || 'По согласованию'}</dd></div>
+      </dl>
+      <div className="metal-buy">
+        <strong>{priceLabel(item)}</strong>
+        <Quantity item={{ title: item.title, unit }} value={quantity} set={setQuantity} />
+      </div>
+      {inCart > 0 && <p>В корзине уже есть {inCart.toLocaleString('ru-RU')} {unit}</p>}
+      {!valid && <p role="alert">Укажите количество больше нуля. Максимум в корзине — 99 999.</p>}
+      <button className="production-action" disabled={!valid} onClick={() => add(quantity)}>
+        {textField('site.advertising.order')}
+        {valid && item.price > 0 && <span>{priceLabel({ ...item, price: item.price * quantity, unit: '' })}</span>}
+      </button>
+      <small>Менеджер уточнит размеры и согласует стоимость.</small>
+    </div>
+  </div>
 }
 
 export default function Advertising() {
@@ -38,7 +61,6 @@ export default function Advertising() {
   const [view, setView] = useState<ManagerView | null>(null)
   const [params, setParams] = useSearchParams()
   const form = useRef<LeadFormHandle>(null)
-  const trigger = useRef<HTMLButtonElement>(null)
   const hasForm = blockVisible(content, orderKey, 'callback')
   const catalog = blockVisible(content, orderKey, 'catalog')
   const data = signage(content)
@@ -63,38 +85,35 @@ export default function Advertising() {
     else next.delete('product')
     setParams(next, { replace: true, preventScrollReset: true })
   }
+  const cart = useCatalogCart('advertising', !!selected, select)
+
   function reset() { setFilter(''); setQuery(''); setSort('') }
   function manage(next: ManagerView | null) {
     if (!next) reset()
     setView(next)
   }
 
-  return <div className="production-page">
-    <PageBlocks orderKey={orderKey} inset>
-      <Block id="intro" label="Обложка и описание">
-        <header className="signage-hero">
-          <SitePhoto className="signage-hero__media" fieldKey="site.advertising.hero" src={field('site.advertising.hero')}
-            alt={active ? field('site.production.offerHeading') : ''} fetchPriority="high" />
-          <div className="signage-hero__inner editorial-wrap">
-            <ProductNav />
-            <h1><AnimatedField fieldKey="site.production.offerHeading" heading delay={60} /></h1>
-            <p><AnimatedField fieldKey={contentKey('production.riText')} delay={175} /></p>
-            {hasForm ? <button className="signage-action" onClick={() => form.current?.apply('')}>
-              {textField('site.production.action')}<ArrowDownRight size={19} aria-hidden />
-            </button> : <Link to="/contacts" className="signage-action">
-              {textField('site.production.action')}<ArrowUpRight size={19} aria-hidden />
+  return <CatalogPage>
+    <PageBlocks orderKey={orderKey}>
+      <Block id="intro" label="Заголовок и описание">
+        <header className="signage-intro editorial-wrap">
+          <div className="metal-heading">
+            <h1><AnimatedField fieldKey="site.production.offerHeading" heading /></h1>
+          </div>
+          <p className="metal-intro">{textField(contentKey('production.riText'))}</p>
+          <div className="signage-actions">
+            {hasForm ? <button className="signage-consult" onClick={() => form.current?.apply('')}>
+              {textField('site.production.action')}<ArrowDownRight size={17} aria-hidden />
+            </button> : <Link to="/contacts" className="signage-consult">
+              {textField('site.production.action')}<ArrowUpRight size={17} aria-hidden />
             </Link>}
+            {!active && catalog && <CartButton cart={cart} />}
           </div>
         </header>
       </Block>
       <Block id="catalog" label="Каталог конструкций" empty={!items.length && !active}>
-        <section className="signage-catalog">
+        <section className="metal-section signage-catalog" aria-label={field(contentKey('production.riTitle'))}>
           <div className="editorial-wrap">
-            <div className="signage-heading">
-              <h2><AnimatedField fieldKey={contentKey('production.riTitle')} heading />
-                <sup aria-live="polite" aria-atomic="true">{String(shown.length).padStart(2, '0')}</sup>
-              </h2>
-            </div>
             {active && <div className="metal-admin">
               <button disabled={busy || !groups.length} onClick={() => manage('new')}><Plus size={18} />Добавить товар</button>
               <button disabled={busy} id="open-signage-manager" onClick={() => manage('items')}><Settings2 size={18} />Управление конструкциями</button>
@@ -118,7 +137,7 @@ export default function Advertising() {
                 </select><ChevronDown size={16} /></label>}
             </div>
             {(current || query || (!active && sort)) && <div className="metal-reset">
-              <span>Найдено — {shown.length}</span><button onClick={reset}><X size={15} />Сбросить</button>
+              <span role="status">Найдено — {shown.length}</span><button onClick={reset}>Сбросить фильтры <X size={15} /></button>
             </div>}
             {!shown.length && <p className="metal-empty">{items.length ? 'По вашим условиям ничего не найдено.' : 'Добавьте первый товар в каталог.'}</p>}
             <div className="metal-grid">
@@ -137,7 +156,7 @@ export default function Advertising() {
                     {active && <p>{textField(item.key + 'text')}</p>}
                     <strong>{priceLabel(item)}</strong>
                     {!active && <button aria-label={'Открыть · ' + item.title} onClick={event => {
-                      trigger.current = event.currentTarget
+                      cart.trigger.current = event.currentTarget
                       select(item.slug)
                     }}><ArrowUpRight aria-hidden /></button>}
                   </div>
@@ -147,6 +166,7 @@ export default function Advertising() {
                 </article>}
               </OrderedItems>
             </div>
+            {!!cart.lines.length && !active && !cart.open && <CartButton cart={cart} compact />}
           </div>
         </section>
       </Block>
@@ -154,33 +174,9 @@ export default function Advertising() {
         <LeadForm construction={{ ref: form, titles: catalog ? visible.map(i => i.title) : [] }} />
       </Block>
     </PageBlocks>
-    <Dialog.Root open={!!selected} onOpenChange={state => { if (!state) select() }}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="metal-overlay" data-lenis-prevent>
-          <Dialog.Content className="metal-dialog" onCloseAutoFocus={e => { e.preventDefault(); trigger.current?.focus({ preventScroll: true }) }}>
-            <Dialog.Close className="metal-close" aria-label="Закрыть"><X size={20} /></Dialog.Close>
-            {selected && <div className="metal-product sign-detail">
-              <div className="metal-picture"><ProductPhoto item={selected} /></div>
-              <div className="metal-info">
-                <div className="metal-meta">{categories(selected)}</div>
-                <Dialog.Title>{selected.title}</Dialog.Title>
-                <Dialog.Description>{selected.text || 'Изготовление по индивидуальному заказу.'}</Dialog.Description>
-                <dl>
-                  {selected.materials && <div><dt>Материалы</dt><dd>{selected.materials}</dd></div>}
-                  <div><dt>Срок изготовления</dt><dd>{selected.timing || 'По согласованию'}</dd></div>
-                </dl>
-                <div className="metal-buy"><strong>{priceLabel(selected)}</strong></div>
-                {hasForm ? <button className="production-action" onClick={() => {
-                  select()
-                  form.current?.apply(selected.title)
-                }}>{textField('site.advertising.order')}<ArrowDownRight size={18} /></button>
-                  : <Link to="/contacts" className="production-action">{textField('site.advertising.order')}<ArrowUpRight size={18} /></Link>}
-                <small>Менеджер уточнит размеры и согласует стоимость.</small>
-              </div>
-            </div>}
-          </Dialog.Content>
-        </Dialog.Overlay>
-      </Dialog.Portal>
-    </Dialog.Root>
-  </div>
+    {catalog && <CatalogDialog cart={cart}>
+      {selected && <Construction key={selected.slug} item={selected} categories={categories(selected)}
+        inCart={cart.amount(selected.slug)} add={n => cart.add(selected.slug, n, selected.unit)} />}
+    </CatalogDialog>}
+  </CatalogPage>
 }

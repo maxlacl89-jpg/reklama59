@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
+import { PrivacyLink } from './Privacy'
 import './CookieNotice.css'
 
-export const privacyUrl = 'https://rpkreklama59.ru/soglashenie-na-obrabotku-personalnykh-dannykh/'
 const consentKey = 'r59.cookie-consent.v1'
 
 function accepted() {
@@ -23,7 +23,7 @@ export function CookieNotice() {
   return <aside className="cookie-notice" aria-label="Файлы cookie и персональные данные">
     <p>Продолжая использовать этот сайт и нажимая кнопку «Принимаю», вы даете согласие на обработку файлов cookie и соглашаетесь на обработку персональных данных.</p>
     <div>
-      <a href={privacyUrl} target="_blank" rel="noopener noreferrer">Ознакомиться с политикой конфиденциальности</a>
+      <PrivacyLink>Ознакомиться с политикой конфиденциальности</PrivacyLink>
       <button type="button" onClick={() => {
         try { window.localStorage.setItem(consentKey, 'yes') }
         catch { /* Storage may be disabled. Keep the notice closed for this visit. */ }

@@ -1,14 +1,18 @@
-import { useEffect, useRef } from 'react'
-import { Route, Routes, useLocation, useNavigationType, useParams } from 'react-router'
-import { AnimatePresence } from 'framer-motion'
+import { lazy, Suspense, useEffect, useRef } from 'react'
+import { Route, Routes, useLocation, useParams } from 'react-router'
 import Lenis from 'lenis'
 import { Toaster } from 'sonner'
 import { SitePublished } from '@/lib/SitePublished'
 import { ContentProvider, useContent } from '@/lib/content'
-import { EditorBar, Footer, Header, PageShell, TransitionCurtain } from '@/components/site/layout'
+import { EditorBar, Footer, Header, PageShell } from '@/components/site/layout'
+import { OpticalCurtain } from '@/components/site/OpticalCurtain'
+import { useOpticalPage } from '@/hooks/use-optical-page'
+import { readCurtain } from '@/lib/page-transition'
+import { useSiteSnapshot } from '@/lib/site-cms'
 import { PhotoCursor } from '@/components/site/PhotoCursor'
 import { useSiteValue } from '@/lib/site-fields'
 import { CookieNotice } from '@/components/site/CookieNotice'
+import { PrivacyPage, privacyUrl } from '@/components/site/Privacy'
 import Printing from '@/pages/Printing'
 import Home from '@/pages/Home'
 import Company from '@/pages/Company'
@@ -22,7 +26,11 @@ import { Excursions, ExcursionPage } from '@/pages/Excursions'
 import { Articles, ArticlePage } from '@/pages/Press'
 
 import EditorSession from '@/pages/Admin'
-import { useInlineEditing } from '@/components/site/InlineField'
+import { InlineEditing, useInlineEditing } from '@/components/site/InlineField'
+import { formPreviewFrame } from '@/lib/form-preview'
+import { scrollToSection } from '@/lib/jump-to-section'
+
+const FormPreview = lazy(() => import('@/pages/FormPreview'))
 
 function DirectionRoute() {
   const { slug } = useParams()
@@ -36,11 +44,13 @@ function ProjectRoute() {
 
 function Shell() {
   const field = useSiteValue()
-  const location = useLocation()
-  const browserTitle = field('site.shared.browserTitle')
-  useEffect(() => { document.title = browserTitle }, [browserTitle])
   const { editing } = useContent()
   const inline = useInlineEditing()
+  const curtain = readCurtain(useSiteSnapshot().content)
+  const { location, action } = useOpticalPage(editing || inline.active, curtain)
+  const isPrivacy = location.pathname.replace(/\/+$/, '') === privacyUrl
+  const browserTitle = (isPrivacy ? field('site.shared.privacy') + ' — ' : '') + field('site.shared.browserTitle')
+  useEffect(() => { document.title = browserTitle }, [browserTitle])
   const lenisRef = useRef<Lenis | null>(null)
 
   // плавный скролл
@@ -61,7 +71,6 @@ function Shell() {
     }
   }, [])
 
-  const action = useNavigationType()
   const positions = useRef(new Map<string, number>())
   const currentPath = useRef<string | null>(null)
   useEffect(() => {
@@ -92,7 +101,8 @@ function Shell() {
     }
     if (hash && restore === undefined) {
       timer = window.setTimeout(() => {
-        document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: lenisRef.current ? 'smooth' : 'instant' })
+        const section = document.getElementById(hash.slice(1))
+        if (section) scrollToSection(section, lenisRef.current ? 'smooth' : 'instant')
       }, 350)
     }
     function remember() {
@@ -108,40 +118,41 @@ function Shell() {
     }
   }, [location, action])
 
+  function scrollToTop() {
+    if (lenisRef.current) lenisRef.current.scrollTo(0, { duration: 1.05, force: true })
+    else window.scrollTo({ top: 0, behavior: 'instant' })
+  }
+
   return (
     <div className={editing ? 'editing' : ''}>
       {!editing && !inline.active && <PhotoCursor key={location.pathname} />}
-      <Header onHome={() => {
-        if (lenisRef.current) lenisRef.current.scrollTo(0, { duration: 1.05, force: true })
-        else window.scrollTo({ top: 0, behavior: 'instant' })
-      }} />
-      <TransitionCurtain />
-      <AnimatePresence mode="wait">
-        <PageShell pageKey={location.pathname}>
-          <Routes location={location}>
-            <Route path="/" element={<Home />} />
-            <Route path="/company" element={<Company />} />
-            <Route path="/directions" element={<Directions />} />
-            <Route path="/directions/design/:service?" element={<DesignStudio />} />
-            <Route path="/directions/print/:service" element={<Printing />} />
-            <Route path="/directions/:slug" element={<DirectionRoute />} />
-            <Route path="/production" element={<Production />} />
-            <Route path="/production/metal" element={<MetalPage />} />
-            <Route path="/production/advertising" element={<Advertising />} />
-            <Route path="/projects" element={<Projects />} />
-            <Route path="/projects/:slug" element={<ProjectRoute />} />
-            <Route path="/excursions" element={<Excursions />} />
-            <Route path="/excursions/:slug" element={<ExcursionPage />} />
-            <Route path="/career" element={<Career />} />
-            <Route path="/articles" element={<Articles />} />
-            <Route path="/articles/:slug" element={<ArticlePage />} />
-            <Route path="/contacts" element={<Contacts />} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </PageShell>
-      </AnimatePresence>
-      <Footer />
-      {!editing && !inline.active && !inline.preview && new URLSearchParams(location.search).get('cms-preview') !== 'draft' && <CookieNotice />}
+      <Header onHome={scrollToTop} />
+      {curtain.enabled && <OpticalCurtain settings={curtain} />}
+      <PageShell pageKey={location.pathname}>
+        <Routes location={location}>
+          <Route path="/" element={<Home />} />
+          <Route path="/company" element={<Company />} />
+          <Route path={privacyUrl} element={<PrivacyPage />} />
+          <Route path="/directions" element={<Directions />} />
+          <Route path="/directions/design/:service?" element={<DesignStudio />} />
+          <Route path="/directions/print/:service" element={<Printing />} />
+          <Route path="/directions/:slug" element={<DirectionRoute />} />
+          <Route path="/production" element={<Production />} />
+          <Route path="/production/metal" element={<MetalPage />} />
+          <Route path="/production/advertising" element={<Advertising />} />
+          <Route path="/projects" element={<Projects />} />
+          <Route path="/projects/:slug" element={<ProjectRoute />} />
+          <Route path="/excursions" element={<Excursions />} />
+          <Route path="/excursions/:slug" element={<ExcursionPage />} />
+          <Route path="/career" element={<Career />} />
+          <Route path="/articles" element={<Articles />} />
+          <Route path="/articles/:slug" element={<ArticlePage />} />
+          <Route path="/contacts" element={<Contacts />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </PageShell>
+      <Footer key={location.pathname} onTop={scrollToTop} />
+      {!isPrivacy && !editing && !inline.active && !inline.preview && new URLSearchParams(location.search).get('cms-preview') !== 'draft' && <CookieNotice />}
       <EditorBar />
       <Toaster theme="light" position="bottom-center" toastOptions={{ style: { background: '#101014', border: 'none', color: '#fff' } }} />
       <div className="noise" aria-hidden="true" />
@@ -150,7 +161,16 @@ function Shell() {
 }
 
 export default function App() {
+  const { pathname, search } = useLocation()
+  const inline = useInlineEditing()
+  if (!formPreviewFrame && pathname.replace(/\/$/, '') === '/forms-preview') {
+    return <SitePublished><Suspense fallback={<p role="status">Загружаем варианты…</p>}><FormPreview /></Suspense></SitePublished>
+  }
   const site = <ContentProvider><Shell /></ContentProvider>
-  const preview = new URLSearchParams(useLocation().search).get('cms-preview') === 'draft'
+  if (formPreviewFrame) {
+    // Always use the public snapshot and the in-memory cart, even for signed-in editors.
+    return <SitePublished><InlineEditing.Provider value={{ ...inline, preview: true }}>{site}</InlineEditing.Provider></SitePublished>
+  }
+  const preview = new URLSearchParams(search).get('cms-preview') === 'draft'
   return <SitePublished>{preview ? site : <EditorSession>{site}</EditorSession>}</SitePublished>
 }

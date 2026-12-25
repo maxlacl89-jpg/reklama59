@@ -3,6 +3,7 @@
   "site.home.scroll": "Старт",
   "card.prom.summary": "Создаём навигацию, безопасность и имидж промышленного объекта — от входной группы до производственных зон — без остановки вашего производства.",
   "site.home.featured": "sdvig,pulse,sibur,may9,ohara",
+  "card.retail.summary": "Помогаем торговым сетям сделать покупки удобнее и интереснее — оформляем вывески, стелы, навигацию по товарам и брендируем оборудование. ",
   "card.suveniry.photo": {
     "x": 50,
     "y": 50,
@@ -20,7 +21,9 @@
     "projectPhoto": "site.content.projects.sdvig.cover"
   },
   "site.home.heroOrder": "may9,permperiod,sibur,blogers,ohara,domschastya,goodlife,krasnaya",
+  "site.print.uv.about": "Разновидность струйной печати с УФ-чернилами. Чернила мгновенно застывают под ультрафиолетом, образуя на материале прочную плёнку. Изображение готово сразу после печати \nи не требует дополнительной сушки.",
   "site.print.uv.order": "acrylic,metal,wood,ceramic,magnet,vinyl,banner,paper",
+  "site.projects.order": "p-4a78fdf7af7f,p-1e5ceccaf00e,p-bd516a40eb02,p-6cbbb0429d28,p-4ba2738d079b,p-44fd9b1caef1,may9,sibur,ohara,permperiod,krasnaya,monetka,blogers,maxidom,orteka,aviateh,goodlife,harats,domschastya,uralhim",
   "site.home.finalLine3": "вместе     проект",
   "site.home.teamPhoto2": {
     "x": 50,
@@ -28,8 +31,10 @@
     "alt": "",
     "projectPhoto": "site.content.projects.bereg.cover"
   },
+  "card.suveniry.summary": "Выпускаем медали, сувениры и корпоративные подарки. Наносим фирменный знак, имена участников и названия номинаций.",
   "site.directions.offer": "Решаем задачи торговых точек",
   "site.home.locationTag": "",
+  "site.print.wide.about": "Красочная печать на рулонных материалах шириной до 3 метров. Готовим крупноформатные рекламные носители и графическое оформление выставочных стендов — для размещения на улице и в интерьере.",
   "site.tour.print.title": "Cильный бренд",
   "site.tour.signs.title": "Детская экскурсия",
   "site.home.housingPhoto": {
@@ -43,17 +48,41 @@
   "site.tour.print.step.0": "Разберём, из чего состоит брендбук. Изучим визуальную айдентику, правила вёрстки и размещения, голос бренда, позиционирование, миссию и ценности компании.",
   "site.tour.print.step.1": "Обсудим практическую ценность единых правил. Увидим, как целостный стиль формирует эмоциональную идентичность, упрощает работу с подрядчиками и защищает от «визуального хаоса».",
   "site.tour.print.step.2": "Поймём разницу форматов и увидим их в деле. Выясним, чем отличаются гайдлайн, брендгайд и полноценный брендбук, а также разберём нюансы работы.",
+  "site.tour.signs.step.0": "Расскажем, что такое реклама, чем мы занимаемся и как специалист \nпо рекламе придумывает идеи \nи превращает их в захватывающие истории.",
+  "site.tour.signs.step.1": "Объясним, как оттенки вызывают ассоциации с любимыми вкусами и запахами, и отправимся в путешествие \nв прошлое — к самой первой рекламе.",
+  "site.tour.signs.step.2": "В творческой мастерской каждый участник проявит креативность \nи сделает уникальный магнит, \nкоторый заберёт с собой на память.",
+  "site.direction.gos.text": "Делаем городскую среду удобнее: улицы ориентируют жителей и туристов, здания — жителей города. Понятные маршруты на улице, а внутри — чёткий путь от входа до нужного кабинета.",
   "site.excursions.example": "Спикеры и фотографии приведены для примера.",
-  "site.tour.cutting.title": "Битрикс24",
+  "site.tour.cutting.title": "Прозрачная воронка: сайт, трафик, CRM",
+  "site.tour.design.step.0": " Разберём стандартные правила размещения, а также то, что запрещено размещать на фасадах зданий.",
+  "site.tour.design.step.1": "Выясним, что такое «Гостевой маршрут» и «Колерный паспорт».",
+  "site.tour.design.step.2": "Узнаем, что именно нужно дублировать, как проверять англицизмы и применять правила дублирования, а также получим пошаговый план подготовки \nк изменениям.",
   "site.tour.print.summary": "Увидим, как дизайн и брендбук помогают бизнесу выстроить единые и правильные коммуникации с клиентами.",
   "site.tour.signs.summary": "Просто, наглядно и увлекательно расскажем самым маленьким о рекламе и о том, как она создается.",
+  "site.direction.gos.brief": "Отправьте поэтажный план, список подразделений и тексты для навигации. Для наружной вывески добавьте фото входа.",
+  "site.direction.gos.offer": "Решаем задачи учреждений",
+  "site.direction.smb.offer": "Решаем задачи бизнеса",
+  "site.print.windows.state": "hidden",
+  "site.tour.cutting.step.0": "Разберём, какие типы сайтов работают \nв вашей нише, принципы эффективных сайтов и типичные ошибки.",
+  "site.tour.cutting.step.1": "Рассмотрим каналы трафика, базовую аналитику эффективности и связь CRM \nс продажами.",
+  "site.tour.cutting.step.2": "Посмотрим, как работает инструмент \nна практике: настройка, возможности, отчёты и ответы на частые вопросы.",
   "site.tour.design.summary": "Погрузимся в актуальные темы рекламного производства.",
   "site.tour.print.speakers": "technician",
   "site.tour.signs.speakers": "technician",
   "site.company.slider.order": "architecture,ohara,krasnaya,may9",
   "site.content.career.intro": "Мы растём и постоянно ищем людей: коммерческий отдел, студия дизайна, инженеры-технологи, производство, монтажные бригады. Напишите нам — расскажем об открытых вакансиях и пригласим на экскурсию по производству.",
-  "site.tour.cutting.summary": "Проведем экскурсию вместе с нашими партнерами и поможем внедрить систему в ваш бизнес.",
+  "site.direction.prom.brief": "Для расчёта пригодятся план площадки, фотографии въездов и перечень зданий. Если есть стандарт оформления, отправьте его менеджеру.",
+  "site.print.interior.about": "Высокоточная печать на рулонных материалах для внутреннего размещения. Используем как интерьерное оформление и элементный декор: плакаты и постеры, выставочные конструкции, фотообои, оформление витрин.\n",
+  "site.speaker.manager.name": "Письменная Ксения ",
+  "site.speaker.manager.role": "«7 Сайтов»",
+  "site.tour.cutting.summary": "Проведём экскурсию вместе с нашими партнерами и покажем, как выстроить сайт, трафик и CRM в единую прозрачную систему продаж.",
   "site.tour.design.speakers": "technician",
+  "site.tour.print.gallery.3": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "5e588e59-8270-41fe-900e-5cffd144cda0.webp"
+  },
   "site.company.area.promNote": "Световые буквы, стелы, арт-объекты, указатели, схемы территории",
   "site.content.home.heroImg1": {
     "x": 50,
@@ -71,20 +100,77 @@
   },
   "site.project.monetka.fact1": "300+",
   "site.project.monetka.fact2": "6",
+  "site.project.uralhim.fact1": "100 м²",
+  "site.project.uralhim.fact2": "2 дня ",
   "site.speaker.designer.name": "Белева Дарья",
   "site.speaker.designer.role": "Маркетолог",
+  "site.speaker.manager.photo": {
+    "x": 43,
+    "y": 39,
+    "alt": "",
+    "object": "8c5f6205-c8ba-421f-910d-8d8e352cbaba.webp"
+  },
   "site.tour.cutting.speakers": "technician",
   "site.tour.production.title": "B2B",
   "site.company.area.printNote": "УФ-печать на листовых и рулонных материалах, интерьерная и широкоформатная печать",
-  "site.content.articles.intro": "",
+  "site.content.articles.intro": "Описание",
   "site.content.home.marquee.0": "",
   "site.content.home.marquee.1": "",
   "site.content.home.marquee.2": "",
   "site.content.home.marquee.3": "",
-  "site.direction.gos.points.0": "Чёткая навигация и эффективность пространства",
-  "site.direction.gos.points.1": "Долговечность, надёжность и соответствие стандартам",
-  "site.direction.gos.points.2": "Максимальная доступность и инклюзивность",
-  "site.direction.gos.points.3": "Соблюдение корпоративных стандартов",
+  "site.direction.gos.points.0": "Арт-объекты и архитектурная среда",
+  "site.direction.gos.points.1": "Уличная навигация ",
+  "site.direction.gos.points.2": "Внутренняя навигация ",
+  "site.direction.gos.points.3": "Корпоративный транспорт",
+  "site.direction.razmesh.text": "Для открытия бизнеса важны ближайшие кварталы, а для городского события — маршруты из разных районов. Подбираем площадки под географию и сроки кампании.",
+  "site.direction.retail.brief": "Для начала хватит плана торгового зала, списка навигационных элементов и фото фасада. Для сети добавьте список адресов и даты открытия магазинов.",
+  "site.direction.smb.points.0": "Колерный паспорт",
+  "site.direction.smb.points.1": "Фасады и вывески",
+  "site.direction.smb.points.2": "Брендирование пространства",
+  "site.direction.smb.points.3": "Корпоративный транспорт и оборудование",
+  "site.project.aviateh.tags.1": "УБРАТЬ",
+  "site.project.blogers.tags.0": "Мероприятия",
+  "site.project.blogers.tags.2": "Сцены",
+  "site.project.ohara.images.3": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "cb4ee6de-d4f1-4c04-b885-1691016738f2.webp"
+  },
+  "site.project.ohara.images.4": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "a468b5e7-de86-4900-83af-5d3fc377b67e.webp"
+  },
+  "site.project.sibur.images.0": "",
+  "site.project.sibur.images.3": {
+    "x": 49,
+    "y": 47,
+    "alt": "",
+    "object": "4d9058dc-3edf-4ebf-8e30-d4b824a09235.webp"
+  },
+  "site.project.sibur.images.4": "",
+  "site.project.sibur.images.5": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "e21e4426-bfb8-4fef-b685-e16062167711.webp"
+  },
+  "site.project.sibur.images.6": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "9181a134-6d7a-4ca8-b4f8-7868367e35fb.webp"
+  },
+  "site.project.sibur.images.7": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "127771ef-0a23-4dc6-ab09-caa2fdca4574.webp"
+  },
+  "site.project.uralhim.tags.0": "Выставочные стенды",
+  "site.speaker.manager.hidden": "1",
   "site.studio.graphics.image0": {
     "x": 100,
     "y": 50,
@@ -100,16 +186,205 @@
     "projectPhoto": "site.project.listtea.images.0"
   },
   "site.tour.print.description": "Погрузимся в тему сильного бренда и разберём, как брендбук превращает разрозненный дизайн в систему, которая формирует доверие клиентов. На примере реальных носителей покажем, как единые правила помогают бизнесу экономить время и деньги.",
-  "site.direction.prom.points.0": "Узнаваемость бренда",
-  "site.direction.prom.points.1": "Навигация и безопасность",
-  "site.direction.prom.points.2": "Функциональное пространство",
-  "site.direction.prom.points.3": "Единый корпоративный стандарт",
+  "site.tour.production.step.0": "Расскажем историю создания, этапы развития и текущий статус на рынке, \nа также объясним, как внедрённые технологии повышают потребительские характеристики рекламной продукции.",
+  "site.tour.production.step.1": "Покажем, какие решения обеспечивают сохранность цветопередачи до 5 лет без выцветания, и проследим путь заказа от макета до упаковки.",
+  "site.tour.production.step.2": "Покажем реализованные кейсы \nи обсудим актуальные тренды \nв рекламно-производственной отрасли.",
+  "site.tour.signs.description": "Покажем, как рождаются рекламные продукты — от идеи до готовой конструкции, и дадим каждому попробовать себя в творческой мастерской.",
+  "site.direction.prom.points.0": "Уличная навигация",
+  "site.direction.prom.points.1": "Фасады и вывески ",
+  "site.direction.prom.points.2": "Внутренняя навигация",
+  "site.direction.prom.points.3": "Корпоративный транспорт ",
+  "site.direction.zastroy.offer": "Решаем задачи застройщиков",
+  "site.project.harats.images.0": {
+    "x": 50,
+    "y": 100,
+    "alt": "",
+    "object": "1c03e067-67b1-4108-b6ec-43e92ac6dbe9.webp"
+  },
+  "site.project.harats.images.3": {
+    "x": 50,
+    "y": 34,
+    "alt": "",
+    "object": "433f16d5-aa76-4037-8298-d139e5c885af.webp"
+  },
+  "site.project.harats.images.4": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "972bad44-eebc-4cf3-8c6b-431e427434f8.webp"
+  },
+  "site.project.harats.images.5": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "6859bfea-4072-4015-9c7a-d845de001394.webp"
+  },
+  "site.project.orteka.images.1": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "a61797bb-99f4-43b5-9a81-be41cd5459ac.webp"
+  },
+  "site.project.orteka.images.2": "",
+  "site.project.orteka.images.3": {
+    "x": 50,
+    "y": 100,
+    "alt": "",
+    "object": "9e9153f7-9fbb-4b65-9435-aa26e0e5d29f.webp"
+  },
+  "site.project.orteka.images.4": {
+    "x": 23,
+    "y": 51,
+    "alt": "",
+    "object": "e55a58b6-6b4c-4a60-bde0-e74e0404b4f5.webp"
+  },
+  "site.project.orteka.images.5": {
+    "x": 88,
+    "y": 21,
+    "alt": "",
+    "object": "a0f15459-8165-4e55-9800-e56b502dc268.webp"
+  },
+  "site.speaker.designer.hidden": "1",
+  "site.speaker.manager.company": "«7 Сайтов»",
   "site.speaker.technician.name": "Черткова Татьяна",
   "site.speaker.technician.role": "Директор по развитию",
+  "site.tour.design.description": "Разберём новые требования к внешнему облику фасадов и вывесок. Объясним, как закон №168-ФЗ меняет правила дублирования информации, использования иностранных слов и цветовых решений, и поможем подготовиться к изменениям без штрафов.",
   "site.tour.production.summary": "Познакомим с нашей компанией и покажем изнутри, как устроено современное рекламное производство.",
   "site.content.articles.heading": "Пресс-центр",
   "site.content.excursions.intro": "Приглашаем в цеха «Реклама59». Посмотрите, как мы печатаем баннеры, режем акрил и собираем сложные конструкции.",
+  "site.direction.suveniry.offer": "Награды \nи сувениры",
+  "site.direction.transport.text": "Забрендировали более 16 000 единиц транспорта. Знаем, как расположить логотип на дверях и бортах, чтобы его не разрезали ручки, стыки и колёсные арки.",
+  "site.project.aviateh.images.0": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "81c6e441-9f25-4c28-9129-4fd022127ce5.webp"
+  },
+  "site.project.aviateh.images.1": "",
+  "site.project.aviateh.images.2": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "51c4599f-74ec-4c92-9671-f4c595f96fad.webp"
+  },
+  "site.project.aviateh.images.3": {
+    "x": 50,
+    "y": 56,
+    "alt": "",
+    "object": "2328f78e-c2e8-4537-bc51-b16f9525b53b.webp"
+  },
+  "site.project.aviateh.images.4": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "5908b646-ee02-4305-ab9f-e6ca6390efca.webp"
+  },
+  "site.project.aviateh.images.5": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "e591eb0a-1a74-48ea-8991-3d221bee7c80.webp"
+  },
+  "site.project.aviateh.images.6": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "ff78616f-8064-4173-b68a-3dd98d198323.webp"
+  },
+  "site.project.aviateh.images.7": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "ef58006f-b0e6-46b9-ae7b-0afb11efeec3.webp"
+  },
+  "site.project.blogers.images.0": "",
+  "site.project.blogers.images.2": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "d5eadc27-b14c-411a-b6c1-99e021f7b919.webp"
+  },
+  "site.project.blogers.images.3": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "cb11dd0f-919f-4f1b-a3ad-9706df7a9881.webp"
+  },
+  "site.project.blogers.images.4": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "8d58403d-4825-4cc2-a7f2-1ebcab96db64.webp"
+  },
+  "site.project.maxidom.images.3": "",
+  "site.project.maxidom.images.4": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "c38645d8-ffe2-4f26-a325-06ef0911694a.webp"
+  },
+  "site.project.maxidom.images.5": {
+    "x": 50,
+    "y": 46,
+    "alt": "",
+    "object": "41f2b7c4-e552-4891-b42c-9ba9eb245c8f.webp"
+  },
+  "site.project.maxidom.images.6": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "a61e4034-c5ea-476c-be56-ac3afaa9f613.webp"
+  },
+  "site.project.monetka.images.2": {
+    "x": 50,
+    "y": 18,
+    "alt": ""
+  },
+  "site.project.monetka.images.3": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "15fc1eb0-b2f9-4a6f-ae4a-61540c57132b.webp"
+  },
+  "site.project.monetka.images.4": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "01ea5365-ab36-4c4f-9e0a-f7455046d1d0.webp"
+  },
+  "site.project.monetka.images.5": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "dc2bfb2b-d1f6-4922-a766-23b26902fb2e.webp"
+  },
   "site.project.permperiod.fact1": "825+",
+  "site.project.uralhim.images.0": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "95d57983-25b7-461e-942c-d9a5e414281a.webp"
+  },
+  "site.project.uralhim.images.1": {
+    "x": 50,
+    "y": 83,
+    "alt": "",
+    "object": "f65f1c40-710e-473a-bc8d-405d17b67314.webp"
+  },
+  "site.project.uralhim.images.2": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "67b1f3a4-669d-4406-9775-2e725b32488d.webp"
+  },
+  "site.project.uralhim.images.3": {
+    "x": 50,
+    "y": 35,
+    "alt": "",
+    "object": "60c23a39-a678-409f-9df9-2565c81317fe.webp"
+  },
+  "site.speaker.coordinator.name": "Булгаков Никита",
+  "site.speaker.coordinator.role": "«7 Сайтов»",
   "site.speaker.designer.company": "«Реклама59»",
   "site.speaker.technician.photo": {
     "x": 50,
@@ -117,10 +392,22 @@
     "alt": "",
     "object": "662892e1-e61f-49fa-bdef-e9293ad53dcf.webp"
   },
+  "site.tour.cutting.description": "Погрузимся в построение эффективной системы маркетинга и продаж. Объединили усилия двух экспертных команд — «Реклама59» и «7 Сайтов», чтобы показать, как превратить разрозненные каналы в прозрачную и управляемую воронку.",
   "site.tour.production.speakers": "technician",
   "site.direction.gos.step.0.text": "Изучаем цели проекта и ключевые события, подбираем решения под сроки и бюджет.",
   "site.direction.gos.step.1.text": "Создаём концепцию в рамках корпоративных стандартов с пакетом инженерно-технической документации.",
   "site.direction.gos.step.2.text": "Изготавливаем конструкции из погодоустойчивых материалов.",
+  "site.direction.gos.step.3.text": "Доставляем конструкции на объект собственным автопарком.",
+  "site.direction.gos.step.4.text": "Устанавливаем без остановки работы учреждений, \nс соблюдением техники безопасности и допусков.",
+  "site.direction.retail.points.0": "Наружные конструкции и пилоны ",
+  "site.direction.retail.points.1": "Фасады и вывески",
+  "site.direction.retail.points.2": "Внутренняя навигация ",
+  "site.direction.retail.points.3": "Промо и акции",
+  "site.direction.smb.step.0.text": "Изучаем цели проекта и ключевые события, подбираем решения под сроки и бюджет.",
+  "site.direction.smb.step.1.text": "Создаём концепцию в рамках корпоративных стандартов с пакетом инженерно-технической документации.",
+  "site.direction.smb.step.2.text": "Изготавливаем конструкции из погодоустойчивых материалов.",
+  "site.direction.smb.step.3.text": "Доставляем конструкции на объект собственным автопарком.",
+  "site.direction.smb.step.4.text": "Устанавливаем без остановки работы предприятий, \nс соблюдением техники безопасности и допусков.",
   "site.home.direction.prom.photo": {
     "x": 50,
     "y": 50,
@@ -135,14 +422,77 @@
     "openProject": false,
     "projectPhoto": "site.content.projects.pulse.cover"
   },
+  "site.project.goodlife.images.0": "",
+  "site.project.goodlife.images.1": "",
+  "site.project.goodlife.images.2": {
+    "x": 49,
+    "y": 41,
+    "alt": "",
+    "object": "c50369b4-36d2-41aa-840b-27424c6f6028.webp"
+  },
+  "site.project.goodlife.images.3": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "5eccd799-0179-4c9e-be8f-d8898513bd83.webp"
+  },
+  "site.project.goodlife.images.4": {
+    "x": 50,
+    "y": 48,
+    "alt": "",
+    "object": "64277139-25d3-4839-a74b-2dc7e1e4cde3.webp"
+  },
+  "site.project.goodlife.images.5": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "eb304a07-ad1d-43f3-a562-4676e01bf358.webp"
+  },
+  "site.project.goodlife.images.6": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "83ee2f50-4c49-4dba-9151-f181b5fbebde.webp"
+  },
+  "site.project.krasnaya.images.2": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "289a7ac1-b719-460b-9366-d4cb29b097e3.webp"
+  },
+  "site.project.krasnaya.images.3": "",
+  "site.project.krasnaya.images.4": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "1ee50528-0014-4a05-8375-9410def4703e.webp"
+  },
   "site.project.monetka.fact1Note": "Оформленных магазинов ",
   "site.project.monetka.fact2Note": "Регионов Российской Федерации ",
+  "site.project.orteka.directions": "retail",
+  "site.project.uralhim.fact1Note": "Размер стенда",
+  "site.project.uralhim.fact2Note": "монтажа под ключ на площадке в Краснодаре ",
+  "site.direction.gos.slider.order": "aviateh,may9,p-6cbbb0429d28",
   "site.direction.gos.step.0.title": "Аналитика",
   "site.direction.gos.step.1.title": "Дизайн и проектирование\n",
   "site.direction.gos.step.2.title": "Производство",
+  "site.direction.gos.step.3.title": "Логистика",
+  "site.direction.gos.step.4.title": "Монтаж",
   "site.direction.prom.step.0.text": "Изучаем цели проекта и ключевые события, подбираем решения под сроки и бюджет.",
   "site.direction.prom.step.1.text": "Создаём концепцию в рамках корпоративных стандартов с пакетом инженерно-технической документации.",
   "site.direction.prom.step.2.text": "Изготавливаем конструкции из погодоустойчивых материалов.",
+  "site.direction.smb.slider.order": "harats,domschastya,p-bd516a40eb02,p-4a78fdf7af7f",
+  "site.direction.smb.step.0.title": "Аналитика",
+  "site.direction.smb.step.1.title": "Дизайн и проектирование",
+  "site.direction.smb.step.2.title": "Производство",
+  "site.direction.smb.step.3.title": "Логистика",
+  "site.direction.smb.step.4.title": "Монтаж",
+  "site.direction.zastroy.points.0": "Временные ограждения стройплощадки",
+  "site.direction.zastroy.points.1": "Навигация в жилых домах",
+  "site.direction.zastroy.points.2": "Башенные краны",
+  "site.project.ohara.images.order": "1,3,2,4,0",
+  "site.project.sibur.images.order": "1,2,3,7,5,6",
+  "site.speaker.coordinator.hidden": "1",
   "site.speaker.technician.company": "«Реклама59»",
   "site.content.home.heroImg1.video": {
     "x": 50,
@@ -156,9 +506,15 @@
     "alt": "Орбита",
     "motion": "orbit"
   },
+  "site.direction.prom.slider.order": "sibur,uralhim,p-44fd9b1caef1,p-1e5ceccaf00e",
   "site.direction.prom.step.0.title": "Аналитика",
   "site.direction.prom.step.1.title": "Дизайн и проектирование",
   "site.direction.prom.step.2.title": "Производство",
+  "site.direction.suveniry.points.0": "Награды и кубки",
+  "site.direction.suveniry.points.1": "Настольные календари",
+  "site.direction.suveniry.points.2": "Подставки для телефона",
+  "site.direction.suveniry.points.3": "Брелоки и значки",
+  "site.excursions.speakerSelection": "technician,manager,designer,coordinator",
   "site.home.direction.design.photo": {
     "x": 50,
     "y": 50,
@@ -166,28 +522,357 @@
     "openProject": false,
     "projectPhoto": "site.content.projects.orbita.cover"
   },
+  "site.project.harats.images.order": "4,0,3,1,2",
+  "site.project.p-1e5ceccaf00e.kind": "case",
+  "site.project.p-44fd9b1caef1.kind": "case",
+  "site.project.p-4a78fdf7af7f.kind": "case",
+  "site.project.p-4ba2738d079b.kind": "case",
+  "site.project.p-6cbbb0429d28.kind": "case",
+  "site.project.p-bd516a40eb02.kind": "case",
+  "site.project.permperiod.images.3": {
+    "x": 50,
+    "y": 88,
+    "alt": "",
+    "object": "c1676846-d7e3-46ec-9333-6baf76c1539b.webp"
+  },
+  "site.project.permperiod.images.4": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "93c00dae-bee9-457a-9355-cdf89b8a5938.webp"
+  },
+  "site.project.permperiod.images.5": {
+    "x": 50,
+    "y": 68,
+    "alt": "",
+    "object": "020e48d0-c1a9-4a8f-a60e-05e6c0b71e13.webp"
+  },
+  "site.speaker.coordinator.company": "«7 Сайтов»",
+  "site.tour.production.description": "Покажем полный цикл производства — от загрузки макета до финальной упаковки готовой продукции. \nВы своими глазами увидите, как устроен контроль качества на каждом этапе и какие технологии помогают сохранять яркость печати.",
   "site.content.articles.items.0.tag": "useful",
   "site.content.articles.items.2.tag": "news",
-  "site.direction.gos.service.0.text": "Минимизируем время на получение услуг через интуитивно понятные визуальные решения.",
-  "site.direction.gos.service.1.text": "Материалы и решения, рассчитанные на многолетнюю эксплуатацию в условиях высокой проходимости.",
-  "site.direction.gos.service.2.text": "Беспрепятственный доступ к информации для всех категорий граждан.",
-  "site.direction.gos.service.3.text": "Единое оформление от входной группы до помещений внутри здания.",
+  "site.content.projects.harats.text": "Комплексное оформление бара: входная группа, световые короба, меню-экраны, навигация и декоративные элементы.",
+  "site.content.projects.sibur.cover": {
+    "x": 46,
+    "y": 55,
+    "alt": "",
+    "object": "5fca1ce1-6516-4f93-9e20-8c8fee220fa4.webp"
+  },
+  "site.direction.gos.service.0.text": "Стелы, арт-объекты и оформление общественных пространств. Решения вписываются в окружающую среду и проходят согласования с нормативами.",
+  "site.direction.gos.service.1.text": "Системы навигации в городской среде: пилоны, указатели и стелы. Маршруты и объекты читаются сразу — навигация помогает гостям и жителям города уверенно ориентироваться в пространстве.",
+  "site.direction.gos.service.2.text": "Схемы, таблички и указатели внутри здания. Посетитель самостоятельно находит нужный кабинет или зал — без очередей и лишних вопросов.",
+  "site.direction.gos.service.3.text": "Брендирование служебных машин и спецтехники. Транспорт на линии работает на узнаваемость учреждения и единый образ в городе.",
+  "site.direction.retail.step.0.text": "Изучаем цели проекта и ключевые события, подбираем решения под сроки и бюджет.",
+  "site.direction.retail.step.1.text": "Создаём концепцию в рамках корпоративных стандартов с пакетом инженерно-технической документации.",
+  "site.direction.retail.step.2.text": "Изготавливаем конструкции из погодоустойчивых материалов.",
+  "site.direction.retail.step.3.text": "Доставляем конструкции на объект собственным автопарком.",
+  "site.direction.retail.step.4.text": "Устанавливаем без остановки работы предприятий, \nс соблюдением техники безопасности и допусков.",
+  "site.direction.smb.service.1.text": "Оформление фасадов и вывески в вашем фирменном стиле. Точка видна с улицы и сразу считывается: клиент понимает, что это ваш бренд, и заходит, а не проходит мимо.",
+  "site.direction.smb.service.2.text": "Внутреннее оформление, навигация и атмосфера внутри точки. Посетитель легко ориентируется в зале и глубже погружается в бренд, а пространство работает на продажи и запоминание.",
+  "site.direction.smb.service.3.text": "Брендирование авто и оборудования в фирменном стиле компании. Единый стиль на всех носителях — клиент встречает ваш бренд в любой точке города и в работе.",
+  "site.direction.zastroy.pointOrder": "0,2,3,1",
+  "site.project.blogers.images.order": "1,3,2",
+  "site.project.domschastya.images.3": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "cc9fa97c-0005-463d-9d87-a258f9c8ffec.webp"
+  },
+  "site.project.domschastya.images.4": {
+    "x": 50,
+    "y": 41,
+    "alt": "",
+    "object": "e35c4dc6-b075-4b1c-b3bd-f4b57e902218.webp"
+  },
+  "site.project.domschastya.images.5": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "656b3e8a-0b5e-480d-954c-f98da554338c.webp"
+  },
+  "site.project.domschastya.images.6": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "0d874294-cb70-4c0a-9fab-b3f0aac4d11f.webp"
+  },
+  "site.project.maxidom.images.order": "1,2,0,4,6,5",
+  "site.project.monetka.images.order": "3,5,2,1,0,4",
   "site.project.permperiod.fact1Note": "Единиц оклееного транспорта ",
   "site.content.career.items.0.hidden": "1",
   "site.content.career.items.1.hidden": "1",
   "site.content.career.items.2.hidden": "1",
   "site.content.career.items.3.hidden": "1",
-  "site.direction.prom.service.0.text": "Логотип, фирменный стиль и брендбук повышают авторитет компании в глазах клиентов, сотрудников и партнёров.",
-  "site.direction.prom.service.1.text": "Системы навигации помогают ориентироваться на объекте, сокращают ошибки персонала и повышают безопасность.",
-  "site.direction.prom.service.2.text": "Продуманное визуальное оформление делает офис, склад и производство удобными и организованными.",
-  "site.direction.prom.service.3.text": "Оформление от входной группы до производственных зон в едином стиле — профессионально и последовательно.",
+  "site.content.projects.harats.cover": {
+    "x": 50,
+    "y": 100,
+    "alt": "",
+    "object": "1c03e067-67b1-4108-b6ec-43e92ac6dbe9.webp",
+    "gallerySource": "site.project.harats.images.0"
+  },
+  "site.content.projects.harats.title": "Комплексное оформление паба «Харатс»",
+  "site.content.projects.orteka.cover": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "a61797bb-99f4-43b5-9a81-be41cd5459ac.webp",
+    "gallerySource": "site.project.orteka.images.1"
+  },
+  "site.content.projects.uralhim.text": "Разработка концепции, изготовление и монтаж выставочного стенда. Транспортировка конструкций в Краснодар, сборка и установка \nна площадке. Полный цикл работ — от идеи \nдо готового стенда.",
+  "site.direction.prom.service.0.text": "Стела, въездная группа, указатели и столбы у дороги. Навигация на территории предприятия: направления к цехам, складам и проходной. ",
+  "site.direction.prom.service.1.text": "Оформление зданий в едином корпоративном стиле. Объект выглядит цельно и работает на доверие партнёров и сотрудников.",
+  "site.direction.prom.service.2.text": "Указатели цехов, складов и офисов, схемы помещений. Сотрудник и подрядчик находят нужную точку без стресса и потери времени.",
+  "site.direction.prom.service.3.text": "Брендирование машин и спецтехники предприятия. Каждая единица на линии несёт узнаваемость компании туда, где бывает транспорт.",
+  "site.direction.retail.step.0.title": "Аналитика",
+  "site.direction.retail.step.1.title": "Дизайн и проектирование",
+  "site.direction.retail.step.2.title": "Производство",
+  "site.direction.retail.step.3.title": "Логистика",
+  "site.direction.retail.step.4.title": "Монтаж",
+  "site.direction.zastroy.step.0.text": "Изучаем цели проекта и ключевые события, подбираем решения под сроки и бюджет.",
+  "site.direction.zastroy.step.1.text": "Создаём концепцию в рамках корпоративных стандартов с пакетом инженерно-технической документации.",
+  "site.direction.zastroy.step.2.text": "Изготавливаем конструкции из погодоустойчивых материалов.",
+  "site.direction.zastroy.step.3.text": "Доставляем конструкции на объект собственным автопарком.",
+  "site.direction.zastroy.step.4.text": "Устанавливаем без остановки работы предприятий, \nс соблюдением техники безопасности и допусков.",
+  "site.project.domschastya.fact2Note": "Комплексно оформленный центр",
+  "site.project.goodlife.images.order": "6,2,3,4,5",
+  "site.project.krasnaya.images.order": "2,0,1,4",
+  "site.project.p-1e5ceccaf00e.tags.0": "Выставочный стенд",
+  "site.project.p-1e5ceccaf00e.tags.1": "Монтаж",
+  "site.project.p-1e5ceccaf00e.tags.2": "Логистика",
+  "site.project.p-44fd9b1caef1.tags.0": "Доска почета",
+  "site.project.p-44fd9b1caef1.tags.1": "Объемные буквы",
+  "site.project.p-4ba2738d079b.tags.0": "Интерьерное оформление",
+  "site.project.p-4ba2738d079b.tags.1": "Наружное оформление",
+  "site.project.p-4ba2738d079b.tags.2": "Световые буквы",
+  "site.project.p-4ba2738d079b.tags.3": "Оклейка стекл",
   "site.content.company.history.1.text": "За 4 года амбициозный стартап стал лидером регионального рынка. Мы размещали рекламу в 80% автобусного парка Перми.",
   "site.content.company.history.2.text": "Купили первые печатные машины. Через год расширили парк оборудования и начали работать с федеральными торговыми сетями.",
   "site.content.company.history.3.text": "Модернизировали оборудование. Выделили четыре команды для печати и рекламного производства, брендирования, размещения рекламы и выпуска сувениров.",
   "site.content.company.history.4.text": "Завершили формирование полноценной инженерно-творческой базы. Открыли Студию дизайна и выделили инженерный отдел. Теперь макеты, чертежи и опытные образцы готовим вместе.",
   "site.content.company.history.5.text": "Начали вести проекты для федеральных торговых сетей сразу в шести регионах России.",
   "site.content.company.history.6.text": "Переехали в новую локацию и расширили производственные площади в 2,5 раза.",
+  "site.content.projects.aviateh.cover": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "f87e2866-1a30-4a72-bbe4-2437cc88a9f2.webp"
+  },
+  "site.content.projects.aviateh.title": "Оформление МАОУ «СОШ № 36»",
+  "site.content.projects.blogers.cover": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "d5eadc27-b14c-411a-b6c1-99e021f7b919.webp",
+    "gallerySource": "site.project.blogers.images.2"
+  },
+  "site.content.projects.may9.category": "Государственные и муниципальные учредения",
+  "site.content.projects.monetka.cover": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "241d47ba-56fb-468b-af48-48049c7bca6f.webp"
+  },
+  "site.content.projects.uralhim.cover": {
+    "x": 50,
+    "y": 83,
+    "alt": "",
+    "object": "f65f1c40-710e-473a-bc8d-405d17b67314.webp",
+    "gallerySource": "site.project.uralhim.images.1"
+  },
+  "site.content.projects.uralhim.title": "Выставочный стенд для Предприятия «ПИК»",
+  "site.direction.zastroy.slider.order": "goodlife,bereg,p-4ba2738d079b",
+  "site.direction.zastroy.step.0.title": "Аналитика",
+  "site.direction.zastroy.step.1.title": "Дизайн и проектирование",
+  "site.direction.zastroy.step.2.title": "Производство",
+  "site.direction.zastroy.step.3.title": "Логистика",
+  "site.direction.zastroy.step.4.title": "Монтаж",
+  "site.project.domschastya.directions": "smb",
+  "site.project.p-1e5ceccaf00e.facts.1": "18,5 м²",
+  "site.project.p-1e5ceccaf00e.facts.2": "16 часов",
+  "site.project.p-44fd9b1caef1.facts.1": "15,4 м",
+  "site.project.p-44fd9b1caef1.facts.2": "1",
+  "site.project.p-6cbbb0429d28.facts.1": "6 м",
+  "site.project.p-6cbbb0429d28.facts.2": "316",
   "site.studio.gallery.art-sprint.path": "/projects/sdvig",
+  "site.content.projects.aviateh.client": "МАОУ «СОШ № 36»",
+  "site.content.projects.blogers.client": "Пермская Дирекция ",
+  "site.content.projects.goodlife.cover": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "83ee2f50-4c49-4dba-9151-f181b5fbebde.webp",
+    "gallerySource": "site.project.goodlife.images.6"
+  },
+  "site.content.projects.ohara.category": "Торговые сети",
+  "site.content.projects.sibur.category": "Промышленные предприятия",
+  "site.content.projects.uralhim.client": "Предприятие «ПИК»",
+  "site.direction.retail.service.0.text": "Стелы, пилоны, въездные группы на подъезде к точке и парковке. Магазин виден издалека, покупатель попадает к нужному входу без петель по парковке.",
+  "site.direction.retail.service.1.text": "Внешний вид точки в фирменном стиле. Магазин читается с улицы и парковки, оформление одинаково во всех точках сети.",
+  "site.direction.retail.service.2.text": "Указатели отделов и товарных групп, навигационные элементы внутри торгового зала. Покупатель сам находит нужную полку, отдел и кассу, продавцы не отвечают на одни и те же вопросы.",
+  "site.direction.retail.service.3.text": "Конструкции для сезонных предложений. Обновляются без перестройки дизайна и без остановки торговли.",
+  "site.project.blogers.images.2.layout": "one",
+  "site.project.blogers.images.4.layout": "one",
+  "site.project.p-1e5ceccaf00e.tagOrder": "0,1,2",
+  "site.project.p-44fd9b1caef1.images.0": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "85490383-f412-423a-80cf-091545daab98.webp"
+  },
+  "site.project.p-44fd9b1caef1.images.1": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "c38d590e-0a92-491d-bc54-5cf9c6b251e4.webp"
+  },
+  "site.project.p-44fd9b1caef1.images.2": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "2421ac45-9a19-4420-a247-94f75f2c86fc.webp"
+  },
+  "site.project.p-44fd9b1caef1.images.3": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "9581bd02-bb77-4176-b556-b0674786494f.webp"
+  },
+  "site.project.p-44fd9b1caef1.tagOrder": "0,1",
+  "site.project.p-4a78fdf7af7f.images.0": "",
+  "site.project.p-4a78fdf7af7f.images.1": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "ce6c3c9b-1d6c-4bb6-84a8-899ba874cd16.webp"
+  },
+  "site.project.p-4a78fdf7af7f.images.2": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "ad194c46-783c-4035-81f2-afa765cd3888.webp"
+  },
+  "site.project.p-4a78fdf7af7f.images.3": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "b3f00d6c-69f3-4cc9-ad89-945afbddd630.webp"
+  },
+  "site.project.p-4a78fdf7af7f.images.4": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "ca34fd3a-3647-4df5-bce6-900f4a48627b.webp"
+  },
+  "site.project.p-4a78fdf7af7f.images.5": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "cfdb5bff-ae6c-4df7-bdfe-c2cfc6d92059.webp"
+  },
+  "site.project.p-4a78fdf7af7f.images.6": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "fada1c53-0957-41e2-b2c8-cc51a07634c1.webp"
+  },
+  "site.project.p-4a78fdf7af7f.images.7": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "8ed0d226-1c7e-42d9-a225-11e9ee0b091f.webp"
+  },
+  "site.project.p-4a78fdf7af7f.images.8": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "8e8523a0-59d3-4c21-9935-4aff4ed90d3b.webp"
+  },
+  "site.project.p-4ba2738d079b.images.0": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "6aaf6523-136e-47eb-932c-2f9c63e1aee2.webp"
+  },
+  "site.project.p-4ba2738d079b.images.1": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "11384683-3d91-48fc-be40-a34f200f84d0.webp"
+  },
+  "site.project.p-4ba2738d079b.images.2": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "2ed98a40-035c-4552-8fab-e4ead1e5d9ab.webp"
+  },
+  "site.project.p-4ba2738d079b.images.3": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "7cd7bf82-62c5-4945-aabc-7866211d9845.webp"
+  },
+  "site.project.p-4ba2738d079b.images.4": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "13e75498-c664-4fac-b221-958699304730.webp"
+  },
+  "site.project.p-4ba2738d079b.images.5": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "e0c22512-07ca-458f-a0ff-7a1dfc447f54.webp"
+  },
+  "site.project.p-4ba2738d079b.images.6": "",
+  "site.project.p-4ba2738d079b.tagOrder": "0,1,2,3",
+  "site.project.p-6cbbb0429d28.images.0": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "129db6fd-779b-4921-b553-57e7facde9df.webp"
+  },
+  "site.project.p-6cbbb0429d28.images.1": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "aa1263fe-0d6f-49aa-8437-df07e3aa46da.webp"
+  },
+  "site.project.p-bd516a40eb02.images.0": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "f653a7fd-d173-4ec1-99e6-31cdfa6a19c3.webp"
+  },
+  "site.project.p-bd516a40eb02.images.1": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "4d8f55e6-5640-47cc-8ead-55d603f98242.webp"
+  },
+  "site.project.p-bd516a40eb02.images.2": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "e5e1ce10-b492-45a0-9b55-2a02f11d8a5d.webp"
+  },
+  "site.project.p-bd516a40eb02.images.3": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "efd3a77c-6f07-4935-a760-b17089db09fc.webp"
+  },
+  "site.project.p-bd516a40eb02.images.4": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "aceae955-9479-433d-a679-ccbdea7c76e1.webp"
+  },
+  "site.project.p-bd516a40eb02.images.5": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "7bbc84e9-ba3a-4fa6-bd80-6aca0952fa10.webp"
+  },
   "site.studio.gallery.art-poster.photo": {
     "x": 50,
     "y": 50,
@@ -195,15 +880,48 @@
     "openProject": false,
     "projectPhoto": "site.content.projects.forma.cover"
   },
+  "site.content.projects.harats.category": "Малый и средний бизнес",
+  "site.content.projects.orteka.category": "Торговые сети",
+  "site.direction.zastroy.service.1.text": "Разрабатываем систему указателей по территории комплекса: дома, подъезды, парковки и детские площадки. Подбираем конструктивы и материалы под архитектуру и благоустройство, чтобы таблички и пилоны держали единый стиль проекта и оставались заметными в любое время года.",
+  "site.direction.zastroy.service.2.text": "Разрабатываем макеты оформления кранов с учётом размеров и рельефа конструкции. Наносим логотип и элементы фирменного стиля проекта, чтобы стройка читалась с дальних точек и работала на узнаваемость ещё до ввода в эксплуатацию.",
   "site.print.uv.material.paper.selected": "1",
+  "site.project.goodlife.images.2.layout": "two",
+  "site.project.goodlife.images.3.layout": "two",
+  "site.project.goodlife.images.4.layout": "two",
+  "site.project.goodlife.images.6.layout": "two",
   "site.studio.gallery.project-may9.kind": "concepts",
   "site.studio.gallery.project-may9.path": "/projects/ritm",
+  "site.content.projects.aviateh.category": "Государственные и муниципальные учреждения",
+  "site.content.projects.blogers.category": "Государственные и муниципальные учредения",
+  "site.content.projects.domschastya.text": "Крышная установка и навигация для центра «Дом счастья». Изготовление и монтаж световой вывески на крыше, высотные работы, усиление конструкции, разработка и установка навигационных указателей для детей-инвалидов и их родителей.",
+  "site.content.projects.maxidom.category": "Торговые сети",
+  "site.content.projects.monetka.category": "Торговые сети",
+  "site.content.projects.permperiod.cover": {
+    "x": 50,
+    "y": 35,
+    "alt": "",
+    "object": "c1676846-d7e3-46ec-9333-6baf76c1539b.webp",
+    "gallerySource": "site.project.permperiod.images.3"
+  },
+  "site.content.projects.uralhim.category": "Промышленные предприятия",
+  "site.direction.suveniry.service.0.text": "Собираем кубки, медали и плакетки в единую серию. Уточняем количество призовых мест и проверяем имена по списку организатора.",
+  "site.direction.suveniry.service.1.text": "Готовое решение для бизнеса. Наносим вашу символику и логотип компании.",
+  "site.direction.suveniry.service.2.text": "Готовое решение для бизнеса. Выбираем форму, наносим вашу символику и логотип компании.",
+  "site.direction.suveniry.service.3.text": "Подбираем форму, материал и размер под задачу, наносим вашу символику и логотип. ",
   "site.home.direction.design.photo.video": {
     "x": 50,
     "y": 50,
     "alt": "Орбита",
     "motion": "orbit"
   },
+  "site.print.library.material.flag.title": "Флаговая ткань",
+  "site.print.library.material.vinyl.text": "Глянцевая даёт яркий блик на гладкой поверхности. Матовая плёнка меньше бликует под лампами.",
+  "site.project.p-1e5ceccaf00e.directions": "prom",
+  "site.project.p-44fd9b1caef1.directions": "prom",
+  "site.project.p-4a78fdf7af7f.directions": "smb",
+  "site.project.p-4ba2738d079b.directions": "zastroy",
+  "site.project.p-6cbbb0429d28.directions": "gos",
+  "site.project.p-bd516a40eb02.directions": "smb",
   "site.studio.gallery.project-may9.photo": {
     "x": 50,
     "y": 50,
@@ -211,11 +929,96 @@
     "openProject": false,
     "projectPhoto": "site.content.projects.coffee.cover"
   },
+  "site.content.projects.domschastya.title": "Крышная установка и навигация «Дом счастья»",
+  "site.content.projects.goodlife.category": "Застройщики",
+  "site.content.projects.krasnaya.category": "Государственные и муниципальные учредения",
+  "site.project.p-1e5ceccaf00e.facts.1Note": "Площадь стенда",
+  "site.project.p-1e5ceccaf00e.facts.2Note": "Занял монтаж стенда",
+  "site.project.p-44fd9b1caef1.facts.1Note": "Длина конструкции ",
+  "site.project.p-44fd9b1caef1.facts.2Note": "Объемная доска почета",
+  "site.project.p-6cbbb0429d28.facts.1Note": "Длина конструкции",
+  "site.project.p-6cbbb0429d28.facts.2Note": "Деревянных брусков",
   "site.studio.gallery.project-harats.kind": "concepts",
   "site.studio.gallery.project-harats.path": "/projects/pulse",
   "site.studio.gallery.project-orbita.path": "/projects/ritm",
+  "site.project.p-44fd9b1caef1.images.order": "3,0,1,2",
+  "site.project.p-4a78fdf7af7f.images.order": "8,6,2,3,1,4,7,5",
+  "site.project.p-4ba2738d079b.images.order": "0,3,4,5,1,2",
+  "site.project.p-bd516a40eb02.images.order": "3,2,1,4,0",
   "site.studio.gallery.project-blogers.kind": "concepts",
   "site.studio.gallery.project-blogers.path": "/projects/takt",
+  "site.content.projects.p-1e5ceccaf00e.text": "Разработали и изготовили выставочный стенд под ключ: спроектировали сборно-разборную конструкцию для многократного использования, доставили в Москву и выполнили шеф-монтаж на «Экспо» — стенд стал яркой витриной бренда и точкой притяжения посетителей.\n",
+  "site.content.projects.p-44fd9b1caef1.text": "Изготовили масштабную конструкцию: объёмные буквы слоганов «Нам есть кем гордиться!» и «Нам есть чем гордиться!», \nблок с фотографиями лучших сотрудников, индустриальную графику с шестернями, вертолётами и двигателями. Организовали доставку, сборку и монтаж конструкции на территории завода.",
+  "site.content.projects.p-4a78fdf7af7f.text": "...",
+  "site.content.projects.p-4ba2738d079b.text": "Оформление офиса застройщика. Изготовление и монтаж интерьерных вывесок, навигации и декоративных элементов. Работа в сжатые сроки, учёт фирменного стиля и требований к презентабельности пространства.",
+  "site.content.projects.p-6cbbb0429d28.text": "Разработали концепцию и изготовили масштабную композицию: объёмные реечные буквы и цифры, яркое многогранное сердце и функциональное основание-скамью. Выполнили сборку и монтаж на территории школы — получилась яркая фотозона и точка притяжения для учеников и выпускников.",
+  "site.content.projects.p-bd516a40eb02.text": "Продумали концепцию оформления, изготовили наружные и интерьерные элементы, организовали доставку и выполнили монтаж. Создали уютное и узнаваемое пространство, полностью отражающее концепцию заведения и привлекающее гостей с улицы.",
   "site.studio.gallery.project-goodlife.kind": "concepts",
-  "site.studio.gallery.project-goodlife.path": "/projects/sdvig"
+  "site.studio.gallery.project-goodlife.path": "/projects/sdvig",
+  "site.content.projects.domschastya.category": "Малый и средний бизнес",
+  "site.content.projects.p-1e5ceccaf00e.cover": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "516e1f6a-16ba-4ad5-aeab-0cee4b6db586.webp"
+  },
+  "site.content.projects.p-1e5ceccaf00e.title": "Выставочный стенд  «Инплайн»",
+  "site.content.projects.p-44fd9b1caef1.cover": {
+    "x": 50,
+    "y": 81,
+    "alt": "",
+    "object": "92df3a3a-537e-4851-93c7-3a57118b5050.webp"
+  },
+  "site.content.projects.p-44fd9b1caef1.title": "Доска почета для «Редуктор-ПМ»",
+  "site.content.projects.p-4a78fdf7af7f.cover": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "0553d3f9-e47a-4cbf-a08d-db6a1821a43b.webp"
+  },
+  "site.content.projects.p-4a78fdf7af7f.title": "Оформление «Кофейни на Сибирской»",
+  "site.content.projects.p-4ba2738d079b.cover": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "3eec7077-54f3-47bb-a44f-708f4908304d.webp"
+  },
+  "site.content.projects.p-4ba2738d079b.title": "Оформление офиса продаж «Унистрой»",
+  "site.content.projects.p-6cbbb0429d28.cover": {
+    "x": 50,
+    "y": 50,
+    "alt": "",
+    "object": "7777715e-b8bf-4057-ada0-df52813a10a5.webp"
+  },
+  "site.content.projects.p-6cbbb0429d28.title": "Арт-объект МАОУ «СОШ № 36»",
+  "site.content.projects.p-bd516a40eb02.cover": {
+    "x": 46,
+    "y": 63,
+    "alt": "",
+    "object": "44a426cf-c562-4150-9e87-95e80b2c5f38.webp"
+  },
+  "site.content.projects.p-bd516a40eb02.title": "Оформление кофейни «Новелла»",
+  "site.print.wide.material.perforated.hidden": "1",
+  "site.content.projects.p-1e5ceccaf00e.client": "Инплайн",
+  "site.content.projects.p-44fd9b1caef1.client": "Редуктор-ПМ",
+  "site.content.projects.p-4a78fdf7af7f.client": "Кофейня на Сибирской",
+  "site.content.projects.p-4ba2738d079b.client": "Федеральный девелопер «Унистрой»",
+  "site.content.projects.p-6cbbb0429d28.client": "МАОУ «СОШ № 36»",
+  "site.content.projects.p-bd516a40eb02.client": "Новелла",
+  "site.project.p-44fd9b1caef1.images.1.layout": "two",
+  "site.project.p-44fd9b1caef1.images.2.layout": "two",
+  "site.project.p-4a78fdf7af7f.images.1.layout": "one",
+  "site.project.p-4a78fdf7af7f.images.2.layout": "two",
+  "site.project.p-4a78fdf7af7f.images.3.layout": "two",
+  "site.project.p-4ba2738d079b.images.1.layout": "two",
+  "site.project.p-4ba2738d079b.images.2.layout": "two",
+  "site.project.p-4ba2738d079b.images.3.layout": "two",
+  "site.project.p-4ba2738d079b.images.4.layout": "two",
+  "site.project.p-4ba2738d079b.images.5.layout": "one",
+  "site.content.projects.p-1e5ceccaf00e.category": "Промышленные предприятия",
+  "site.content.projects.p-44fd9b1caef1.category": "Промышленные предприятия",
+  "site.content.projects.p-4a78fdf7af7f.category": "Малый и средний бизнес",
+  "site.content.projects.p-4ba2738d079b.category": "Застройщики",
+  "site.content.projects.p-6cbbb0429d28.category": "Государственные и муниципальные учреждения",
+  "site.content.projects.p-bd516a40eb02.category": "Малый и средний бизнес"
 }

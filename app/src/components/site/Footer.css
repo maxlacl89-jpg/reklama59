@@ -1,0 +1,167 @@
+.site-footer {
+  --footer-line: rgb(255 255 255 / 16%);
+  --footer-soft: #b6b9b8;
+  --footer-accent: #a7bcff;
+  color: #fafbfa;
+  background: #101210;
+  font: 500 16px/1.45 Manrope, sans-serif;
+  letter-spacing: -.025em;
+  overflow-wrap: anywhere;
+}
+
+.site-footer__wrap {
+  max-width: 1540px;
+  margin-inline: auto;
+  padding: clamp(42px, 4.3vw, 72px) clamp(24px, 4vw, 64px) max(16px, env(safe-area-inset-bottom));
+}
+
+.site-footer__main, .site-footer__bottom {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr) minmax(0, .95fr);
+  column-gap: clamp(32px, 5vw, 94px);
+}
+.site-footer__main {
+  padding-bottom: clamp(38px, 4vw, 64px);
+}
+
+.site-footer__main > * { min-width: 0; }
+.site-footer__brand, .site-footer__contact-link, .site-footer__up {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 44px;
+}
+
+.site-footer__brand img {
+  display: block;
+  width: clamp(118px, 11vw, 150px);
+  height: auto;
+  filter: brightness(0) invert(1);
+}
+@media (max-width: 767px) {
+  .site-footer__brand img { width: min(27vw, 122px); }
+}
+.site-footer__contact-link, .site-footer__row {
+  font-size: clamp(17px, 1.35vw, 21px);
+  letter-spacing: -.04em;
+  font-weight: 550;
+}
+
+.site-footer__info {
+  display: grid;
+  justify-items: start;
+  gap: 7px;
+  margin-top: clamp(18px, 1.7vw, 28px);
+}
+
+.site-footer__phone {
+  font-size: clamp(24px, 2.03vw, 32px);
+  letter-spacing: -.055em;
+  line-height: 1.15;
+  font-weight: 580;
+}
+
+.site-footer__email { font-size: clamp(17px, 1.38vw, 22px); letter-spacing: -.035em; }
+.site-footer__address, .site-footer__hours {
+  color: var(--footer-soft);
+  max-width: 19.4em;
+  font-size: clamp(14px, 1.15vw, 17px);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.site-footer__row {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  padding: 11px 0;
+  gap: 16px;
+  cursor: pointer;
+}
+
+.site-footer__row::-webkit-details-marker { display: none; }
+.site-footer__nav { margin-top: -3px; }
+.site-footer__nav details { border-bottom: 1px solid var(--footer-line); scroll-margin-block: 84px 30px; }
+.site-footer__nav details:not([open]) .site-footer__panel { pointer-events: none; }
+.site-footer__links { padding: 3px 0 16px; }
+.site-footer__links a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-block: 6px;
+  color: var(--footer-soft);
+  font-size: 15px;
+}
+.site-footer__links p { margin: 14px 0 0; color: var(--footer-soft); font-size: 14px; }
+.site-footer svg { flex: none; stroke-width: 1.6; }
+.site-footer details[open] summary svg { transform: rotate(45deg); }
+.site-footer :is(a, summary, button):is(:hover, :focus-visible) { color: var(--footer-accent); }
+.site-footer :focus-visible { outline: 2px solid var(--footer-accent); outline-offset: 3px; }
+
+.site-footer__bottom {
+  align-items: center;
+  color: #a7aaa8;
+  font-size: 13px;
+  letter-spacing: -.015em;
+}
+.site-footer__bottom > span { text-wrap: balance; }
+.site-footer__bottom > a { justify-self: start; }
+.site-footer__actions { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.site-footer__up { color: #fff; font-weight: 600; }
+.site-footer[data-editor] .site-footer__wrap { padding-bottom: 105px; }
+.site-footer[data-editor] details { scroll-margin-bottom: 110px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports selector(details::details-content) and (transition-behavior: allow-discrete) {
+    .site-footer__nav { --reveal: 380ms cubic-bezier(.32, 0, .2, 1); }
+    .site-footer__nav details::details-content {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows var(--reveal), content-visibility var(--reveal) allow-discrete;
+    }
+    .site-footer__nav details[open]::details-content { grid-template-rows: 1fr; }
+    .site-footer__panel { min-height: 0; overflow: clip; }
+    .site-footer__links {
+      opacity: 0;
+      transform: translateY(-6px);
+      transition: opacity 300ms ease, transform var(--reveal);
+    }
+    .site-footer details[open] .site-footer__links { opacity: 1; transform: none; }
+    .site-footer__nav summary svg { transition: transform var(--reveal); }
+  }
+  .site-footer :is(a, summary, button) { transition: color .2s; }
+  .site-footer svg { transition: transform .24s; }
+  .site-footer__up:hover svg { transform: translateY(-3px); }
+  .site-footer :is(.site-footer__contact-link, a.site-footer__row):hover svg { transform: translate(2px,-2px); }
+}
+
+@media (max-width: 960px) {
+  .site-footer__main { grid-template-columns: 1fr 1fr; gap: 28px 5vw; padding-bottom: 26px; }
+  .site-footer__nav { grid-column: 1/-1; margin: 0; border-top: 1px solid var(--footer-line); }
+  .site-footer__bottom { grid-template-columns: 1fr 1fr; gap: 4px 5vw; }
+  .site-footer__actions { display: contents; }
+  .site-footer__bottom a { display: flex; align-items: center; min-height: 40px; }
+  .site-footer__up { grid-area: 1 / 2; justify-self: end; }
+  .site-footer__actions a { justify-self: start; }
+}
+
+@media (max-width: 600px) {
+  .site-footer__wrap { position: relative; padding: 27px 20px 24px; }
+  .site-footer__main { grid-template-columns: minmax(0, 1fr); gap: 22px; padding-bottom: 18px; }
+  .site-footer__column:first-child .site-footer__brand { max-width: calc(100% - 93px); }
+  .site-footer__info { margin-top: 5px; gap: 5px; }
+  .site-footer__column:first-child .site-footer__info { margin-top: 22px; }
+  .site-footer__phone { font-size: clamp(25px, 7.5vw, 32px); }
+  .site-footer__email { font-size: 19px; }
+  .site-footer__bottom { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 20px; font-size: 12px; }
+  .site-footer__bottom > span { flex-basis: 100%; margin: 6px 0; }
+  .site-footer__up { position: absolute; top: 27px; right: 20px; font-size: 13px; max-width: 88px; }
+  .site-footer[data-editor] .site-footer__wrap { padding-bottom: 150px; }
+}
+
+@media (pointer: coarse) {
+  .site-footer__links a, .site-footer__bottom a { display: flex; align-items: center; min-height: 44px; }
+}

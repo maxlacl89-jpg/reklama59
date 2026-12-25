@@ -1,3 +1,9 @@
+import type { ChangeEvent } from 'react'
+import { contactNumber, phoneDraft } from './contact-validation'
+
+// Matches the catalog-only constraint in 20261223000000_catalog_orders.sql.
+export const orderLimit = 6000
+
 export const callSlots = {
   any: 'В любое время',
   '09-12': '9–12',
@@ -8,9 +14,14 @@ export type CallSlot = keyof typeof callSlots
 
 // Accept the national number, trunk prefix 8 and international prefix +7.
 export function callbackNumber(value: string) {
-  const raw = value.trim().replace(/[\s()–-]/g, '')
-  const match = /^(?:\+7|[78])?(\d{10})$/.exec(raw)
-  return match && !/^(\d)\1{9}$/.test(match[1]) ? '+7' + match[1] : ''
+  return contactNumber(value)
+}
+
+export function editCallbackPhone(event: ChangeEvent<HTMLInputElement>, previous: string) {
+  const { value } = event.currentTarget
+  if (phoneDraft(value) !== null) return value
+  const input = event.nativeEvent as InputEvent
+  return input.inputType === 'insertText' && input.data?.length === 1 ? previous : ''
 }
 
 export function displayPhone(value: string) {

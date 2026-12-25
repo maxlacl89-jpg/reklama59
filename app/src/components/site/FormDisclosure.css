@@ -1,0 +1,104 @@
+.form-disclosure, .form-editor {
+  position: relative;
+  scroll-margin-top: 82px;
+  --fold-blue: #1813f1;
+  --fold-ink: #111311;
+}
+.form-disclosure > summary { display: block; cursor: pointer; list-style: none; }
+.form-disclosure > summary::-webkit-details-marker { display: none; }
+.form-invite {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  overflow-wrap: anywhere;
+  padding: clamp(36px,4.2vw,72px) max(9.5%,50% - 725px);
+  color: white;
+  background-color: var(--fold-blue);
+  background-image: linear-gradient(90deg,#ffffff0f 1px,transparent 1px),linear-gradient(#ffffff0f 1px,transparent 1px);
+  background-size: clamp(48px,4.5vw,80px) clamp(48px,4.5vw,80px);
+}
+.form-disclosure__prompt {
+  font-size: clamp(36px,4.7vw,78px);
+  line-height: 1.08;
+  font-weight: 560;
+  letter-spacing: -.06em;
+  text-wrap: balance;
+}
+.form-disclosure__action,
+.form-disclosure__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(20px,3vw,54px);
+  max-width: 100%;
+  min-height: clamp(54px,4.2vw,68px);
+  padding: 14px clamp(23px,2vw,38px);
+  border-radius: 48px;
+  color: var(--fold-ink);
+  background: white;
+  font-size: clamp(16px,1.3vw,21px);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -.028em;
+}
+.form-invite svg, .form-disclosure__close svg { width: 1.25em; height: 1.25em; flex: none; }
+.form-disclosure:not([open]) .form-disclosure__close,
+.form-disclosure[open] .form-invite { display: none; }
+.form-disclosure[open]:not([data-kind=order]) > summary {
+  position: absolute;
+  z-index: 1;
+  top: 10px;
+  right: max(10px,2vw);
+  border-radius: 50%;
+}
+.form-disclosure__close {
+  background: #f2f3f6;
+  width: 44px;
+  min-height: 44px;
+  justify-content: center;
+  padding: 0;
+  font-size: 16px;
+}
+.form-disclosure > summary:focus-visible { outline: none; }
+.form-disclosure > summary:focus-visible :is(.form-disclosure__action,.form-disclosure__close) {
+  outline: 2px solid currentColor;
+  outline-offset: -6px;
+}
+.form-disclosure[data-kind=order] { margin-top: 22px; scroll-margin-top: 24px; }
+.form-disclosure[data-kind=order] .form-invite { background: none; padding: 0; }
+.form-disclosure[data-kind=order] .form-disclosure__action {
+  width: 100%;
+  background: var(--fold-blue);
+  color: white;
+  font-size: 17px;
+}
+.form-disclosure[data-kind=order] .form-disclosure__close {
+  width: auto;
+  background: transparent;
+  color: var(--fold-blue);
+  padding-inline: 12px;
+  gap: 8px;
+  font-size: 15px;
+}
+.form-disclosure[data-kind=order][open] > summary { display: flex; justify-content: flex-end; }
+.form-disclosure[data-kind=order] .callback--order { padding-top: 10px; }
+@media (hover: hover) {
+  .form-disclosure > summary:hover .form-disclosure__action { background-color: var(--fold-ink); color: white; }
+  .form-disclosure > summary:hover .form-disclosure__close { background-color: #e8e8ff; color: var(--fold-blue); }
+}
+@media (max-width: 760px) {
+  .form-invite { padding-inline: max(20px,5vw); }
+  .form-disclosure[open] .callback-title { padding-right: 36px; }
+  .form-disclosure[open]:not([data-kind=order]) > summary { top: 12px; right: 12px; }
+}
+@media (max-width: 600px) {
+  .form-invite { flex-direction: column; align-items: start; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .form-disclosure__action, .form-disclosure__close { transition: background-color .24s, color .24s; }
+  .form-disclosure__action svg { transition: transform .32s; }
+  .form-disclosure > summary:hover .form-disclosure__action svg { transform: translate(2px,2px); }
+  .form-disclosure[open] > .callback { animation: form-open .34s ease-out; }
+  @keyframes form-open { from { opacity: 0; transform: translateY(10px); } }
+}

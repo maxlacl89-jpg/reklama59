@@ -4,28 +4,9 @@
   color: var(--editorial-ink);
   font-family: Manrope, Arial, sans-serif;
 }
-.press-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: end;
-  gap: 24px;
-  margin-bottom: clamp(44px, 6vw, 90px);
-}
-.press-heading h1 {
-  font-size: clamp(56px, 8.3vw, 134px);
-  font-weight: 500;
-  letter-spacing: -.065em;
-  line-height: 1.05;
-}
-.press-heading p {
-  width: 31%;
-  max-width: 24em;
-  padding-bottom: .28em;
-  font-size: clamp(16px, 1.28vw, 21px);
-  color: var(--editorial-muted);
-  letter-spacing: -.025em;
-  line-height: 1.4;
-}
+.press.press-list { padding-top: 0; }
+.press-heading .editorial-hero { padding-inline: 0; min-height: auto; }
+.press-heading .editorial-hero__summary { text-wrap: balance; }
 .press-heading [data-edit-text]:empty::after { content: 'Добавить описание раздела'; }
 .press-bar, .press-filters, .press-meta, .press-back, .press-pager a > span,
 .press-tools, .press-tools > *, .press-create, .press-upload {
@@ -44,6 +25,7 @@
 .press button:disabled, .press select:disabled { opacity: .45; cursor: default; }
 .press-filters button {
   display: inline-flex;
+  min-height: 48px;
   gap: .55em;
   align-items: center;
   padding: .7em 1.25em;
@@ -212,29 +194,11 @@
   .press-card:nth-child(3) { animation-delay: 120ms; }
   .press-card:nth-child(4) { animation-delay: 180ms; }
 }
-@media (min-width: 970px) {
-  .press-compact {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    column-gap: 22px;
-  }
-  .press-compact .press-heading, .press-compact .press-bar { margin: 0; padding: 0; border: 0; }
-  .press-compact .press-grid, .press-compact .press-empty { grid-column: 1 / -1; }
-  .press-compact .press-grid {
-    margin-top: clamp(42px, 4vw, 66px);
-    padding-top: clamp(30px, 3vw, 48px);
-    border-top: 1px solid var(--press-line);
-  }
-}
 @media (max-width: 1199px) {
   .press-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .press-heading p { width: 38%; }
 }
 @media (max-width: 899px) {
   .press-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .press-heading { display: grid; gap: 20px; }
-  .press-heading p { width: auto; max-width: 32em; }
   .press-story .press-cover { aspect-ratio: 1.7; }
 }
 @media (max-width: 700px) {
@@ -254,6 +218,9 @@
   .press-pager { gap: 18px; }
   .press-pager a > span { gap: 5px; }
   .press-pager strong { font-size: 17px; }
+}
+@media (max-width: 640px) {
+  .press-bar { padding-bottom: 16px; }
 }
 @media (max-width: 570px) {
   .press-grid { grid-template-columns: minmax(0, 1fr); }

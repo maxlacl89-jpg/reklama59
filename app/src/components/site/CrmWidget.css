@@ -166,6 +166,18 @@ body {
 }
 .b24-form .b24-form-field .b24-form-control-alert-message::before,
 .b24-form .b24-form-field .b24-form-control-alert-message::after { content: none; }
+.b24-form .r59-contact-error {
+  display: block;
+  padding-top: 6px;
+  color: var(--error);
+  font: 550 13px/1.4 var(--font);
+  overflow-wrap: anywhere;
+}
+.b24-form .b24-form-control-container:has(.r59-contact-error) .b24-form-control-alert-message { display: none; }
+.b24-form .b24-form-content .b24-form-control-container:has(.r59-contact-error) input.b24-form-control {
+  border-color: var(--error);
+  box-shadow: 0 1px 0 var(--error);
+}
 
 .b24-form .b24-form-field-agreement + .b24-form-field-agreement { margin-top: 14px; }
 .b24-form .b24-form-field-agreement .b24-form-control-container label {
@@ -198,6 +210,20 @@ body {
   color: var(--blue);
 }
 .b24-form .b24-form-field-agreement .b24-form-control-required { margin-left: 4px; }
+.b24-form .b24-form-field-agreement a.r59-consent-policy {
+  display: block;
+  width: fit-content;
+  margin: 3px 0 0 31px;
+  color: var(--blue);
+  font: 550 clamp(13px, 2.55vw, 15px)/1.48 var(--font);
+  text-decoration: underline;
+  text-underline-offset: .22em;
+  text-decoration-color: color-mix(in srgb, currentColor 32%, transparent);
+  overflow-wrap: anywhere;
+}
+.b24-form .b24-form-field-agreement a.r59-consent-policy:is(:hover, :focus-visible) {
+  text-decoration-color: currentColor;
+}
 
 .b24-form .b24-form-content .b24-form-btn-container { margin: 26px 0 0; padding: 0; }
 .b24-form .b24-form-btn-container .b24-form-btn-block { margin: 0; padding: 0; }
@@ -255,26 +281,217 @@ body {
   letter-spacing: -.04em;
 }
 
+/* Replace only the sun. Keep Bitrix's live region and file progress visible. */
+.b24-form .b24-form-loader .b24-form-loader-icon {
+  top: var(--crm-loader-top, 50%);
+  width: clamp(72px, 17vw, 104px);
+  height: auto;
+  aspect-ratio: 1;
+  background: center / contain no-repeat url('./CrmLoader.svg?inline');
+}
+.b24-form .b24-form-loader-icon > svg { display: none; }
+.b24-form .b24-form-loader-progress-wrapper ~ .b24-form-loader-icon {
+  top: 30%;
+  width: 60px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .b24-form .b24-form-loader .b24-form-loader-icon {
+    background: var(--blue);
+    mask: url('/brand/logo-wing.png') center / contain no-repeat;
+  }
+}
+
+/* Keep Bitrix in charge of visibility, confirmation text and any follow-up action. */
+.b24-form .b24-form-wrapper:has(.b24-form-state-success) { min-height: 0; }
+.b24-form .b24-form-wrapper:has(.b24-form-state-success) > :is(
+  .b24-form-header, .b24-form-header-padding, .b24-form-content, .b24-form-sign
+) { display: none; }
+.b24-form .b24-form-state-container:has(.b24-form-state-success) { position: relative; }
+.b24-form .b24-form-wrapper .b24-form-state-container .b24-form-state.b24-form-success {
+  position: relative;
+  inset: 0;
+  min-height: clamp(260px, 80vw, 440px);
+  background: var(--paper, white);
+  border-radius: 0;
+  justify-content: flex-start;
+}
+.b24-form .b24-form-success .b24-form-inner-box { display: none; }
+.b24-form .b24-form-success .b24-form-state-inner {
+  position: relative;
+  top: auto;
+  transform: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: none;
+  width: 100%;
+  max-width: none;
+  margin: auto;
+  padding-block: 36px;
+}
+.b24-form .b24-form-success .b24-form-success-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(62px, 13vw, 84px);
+  height: auto;
+  aspect-ratio: 1;
+  margin: 0 0 clamp(24px, 6vw, 38px);
+  border-radius: 50%;
+  background: var(--blue);
+}
+.b24-form .b24-form-success-icon::before {
+  content: '';
+  position: absolute;
+  inset: -42% -115%;
+  background-image: linear-gradient(#1813f122 1px, transparent 1px), linear-gradient(90deg, #1813f122 1px, transparent 1px);
+  background-size: 15% 27%;
+  background-position: center;
+  mask-image: radial-gradient(ellipse, black 24%, transparent 72%);
+  z-index: -1;
+}
+.b24-form .b24-form-success-icon::after {
+  content: '';
+  width: 52%;
+  aspect-ratio: 1;
+  background: center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 16.5l8 8L28 8' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.b24-form .b24-form-state.b24-form-success .b24-form-state-text {
+  margin: 0;
+  max-width: min(100%, 12em);
+  font: 650 clamp(28px, 7.8vw, 52px)/1.1 var(--font);
+  letter-spacing: -.06em;
+  color: var(--ink);
+  opacity: 1;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.b24-form .b24-form-success .b24-form-btn {
+  margin: 28px 0 0;
+  max-width: 100%;
+  padding: 13px 24px;
+  border: 0;
+  border-radius: 40px;
+  background: var(--ink);
+  color: var(--paper, white);
+  font: 600 16px/1.35 var(--font);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.b24-form .b24-form-success .b24-form-btn:is(:hover, :focus-visible) { background: var(--blue); }
+@media (prefers-reduced-motion: no-preference) {
+  .b24-form .b24-form-success .b24-form-success-icon,
+  .b24-form .b24-form-success .b24-form-state-text {
+    animation: crm-confirm-in .55s var(--ease) backwards;
+  }
+  .b24-form .b24-form-success .b24-form-state-text { animation-delay: .12s; }
+  .b24-form .b24-form-success-icon::after { animation: crm-check .38s .12s ease-out backwards; }
+  @keyframes crm-confirm-in { from { opacity: 0; transform: translateY(14px); } }
+  @keyframes crm-check { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+}
+
 /* Keep the provider's agreement text, scrolling and confirmation controls. */
+.b24-window .b24-window-overlay {
+  background: rgb(17 19 17 / 30%);
+  backdrop-filter: blur(5px);
+}
 .b24-window .b24-window-popup-wrapper {
+  /* The portal inherits the campaign theme, independently of the form. */
+  --b24-popup-background-color: white;
+  --b24-background-color: white;
+  --b24-text-color: var(--ink);
+  --b24-primary-text-color: white;
   --b24-primary-color: var(--blue);
   --b24-primary-hover-color: #100dc9;
   --b24-font-family: var(--font);
   --b24-font-family-default: var(--font);
+  --gutter: clamp(16px, 4.5vw, 28px);
+  background: white;
+  color: var(--ink);
+  color-scheme: light;
+  width: calc(100% - 16px);
   font-family: var(--font);
   border-radius: 20px;
+  overflow: hidden;
+}
+.b24-window .b24-window-popup-wrapper .b24-window-scrollable {
+  max-height: min(90vh, var(--crm-dialog-height, 620px));
+  padding-bottom: 0;
+  scrollbar-width: thin;
+  scrollbar-color: #b7bbc5 transparent;
+}
+.b24-window .b24-window-popup-wrapper .b24-window-popup-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0;
+  min-height: 66px;
+  padding: 18px 62px 18px var(--gutter);
+  background: white;
 }
 .b24-window .b24-window-popup-wrapper .b24-window-popup-title {
-  font: 650 clamp(16px, 3.8vw, 22px)/1.3 var(--font);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font: 650 clamp(16px, 3.7vw, 22px)/1.23 var(--font);
   letter-spacing: -.03em;
 }
 .b24-window .b24-window-popup-wrapper .b24-window-popup-body {
   color: var(--ink);
-  font: 500 14px/1.5 var(--font);
+  font: 500 clamp(14px, 2.5vw, 16px)/1.55 var(--font);
+  overflow-wrap: anywhere;
+}
+.b24-window .b24-window-popup-body:has([data-testid="crm-agreement-popup"]) {
+  padding: 18px calc(var(--gutter) - 12px) 6px;
+}
+.b24-window .b24-window-popup-wrapper .b24-window-close {
+  top: 13px;
+  right: 14px;
+  width: 40px;
+  height: 40px;
+  opacity: 1;
+  background: #f0f1f5;
+  --b24-primary-text-color: var(--ink);
+}
+.b24-window .b24-window-popup-wrapper .b24-window-close:is(:hover, :focus-visible) {
+  background: var(--blue);
+  --b24-primary-text-color: white;
+}
+.b24-window .b24-window-popup-wrapper .b24-form-scroll-textable {
+  background: white;
+  height: auto;
+  white-space: normal;
+  text-align: center;
+}
+.b24-window .b24-window-popup-wrapper .b24-form-scroll-textable-text {
+  color: var(--blue);
+  opacity: 1;
+  font-size: 14px;
+}
+.b24-window .b24-window-popup-body .b24-form-btn-container {
+  margin: 0;
+  gap: 10px;
 }
 .b24-window .b24-form-btn-container .b24-form-btn {
   border-radius: 28px;
-  font-family: var(--font);
+  padding-inline: 8px;
+  font: 650 15px/1.35 var(--font);
+  white-space: normal;
+  box-shadow: none;
+}
+.b24-window .b24-form-btn-container .b24-form-btn-border {
+  color: var(--ink);
+  background: white;
+  border: 1px solid var(--line);
+}
+.b24-window .b24-form-btn-container .b24-form-btn-border:hover {
+  background: #f0f1f5;
+}
+.b24-window .b24-form-btn-container .b24-form-btn:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+@media (max-width: 339px) {
+  .b24-window .b24-window-popup-body .b24-form-btn-container { align-items: stretch; flex-direction: column; }
 }
 @media (max-width: 389px) {
   .b24-form form > div:has(> .b24-form-field:not(.b24-form-field-agreement)) { row-gap: 9px; }

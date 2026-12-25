@@ -4,6 +4,7 @@ import { ArrowDown, ArrowRight, Check, ImagePlus, Loader2, Mail, MapPin, Phone, 
 import { toast } from 'sonner'
 import type { Block, ImageItem, ListItem, StatItem } from '@/types/site'
 import EditableText from '@/components/EditableText'
+import { callbackNumber, editCallbackPhone } from '@/lib/callback'
 
 /* ---------- палитра бренда ---------- */
 export const BRAND = {
@@ -569,7 +570,7 @@ function FormView({ block, editing, patch }: BlockViewProps) {
     if (editing) return
     const errs: { name?: string; phone?: string } = {}
     if (name.trim().length < 2) errs.name = 'Укажите имя'
-    if (!/^[+\d][\d\s()\-]{6,}$/.test(phone.trim())) errs.phone = 'Укажите корректный телефон'
+    if (!callbackNumber(phone)) errs.phone = 'Проверьте номер. Например, +7 (912) 345-67-89'
     setErrors(errs)
     if (Object.keys(errs).length > 0) return
     setSending(true)
@@ -644,7 +645,7 @@ function FormView({ block, editing, patch }: BlockViewProps) {
                   id={`f-phone-${block.id}`}
                   type="tel"
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
+                  onChange={(e) => setPhone(editCallbackPhone(e, phone))}
                   placeholder="+7 (___) ___-__-__"
                   className={inputCls(errors.phone)}
                   disabled={sending}

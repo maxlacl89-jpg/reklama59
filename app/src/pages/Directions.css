@@ -6,7 +6,7 @@
   color: #111311;
 }
 .dir-section { padding-block: var(--dir-space); }
-.dir-heading, .dir-intro h1, .dir-index h1 {
+.dir-heading, .dir-intro h1 {
   font-weight: 600;
   letter-spacing: -.066em;
   line-height: 1.04;
@@ -14,7 +14,7 @@
   overflow-wrap: anywhere;
 }
 .dir-heading { font-size: clamp(42px, 5.4vw, 88px); }
-.dir-index-top p, .dir-intro p, .dir-section-head p {
+.dir-intro p, .dir-section-head p {
   font-size: clamp(18px, 1.62vw, 26px);
   letter-spacing: -.038em;
   line-height: 1.36;
@@ -34,7 +34,7 @@
 .dir-back { padding-block: 8px; }
 .dir-back:hover { color: var(--editorial-blue); }
 .dir-jump:hover { color: inherit; }
-.dir-index, .dir-hero { padding-top: clamp(108px, 8vw, 140px); }
+.dir-hero { padding-top: clamp(108px, 8vw, 140px); }
 .dir-hero {
   display: grid;
   grid-template-columns: minmax(0, 1.09fr) minmax(0, 1fr);
@@ -59,7 +59,7 @@
 .dir-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px clamp(20px, 2.4vw, 38px); }
 .dir-actions .editorial-button { padding: 14px 24px; gap: 22px; font-size: clamp(15px, 1.1vw, 18px); font-weight: 650; }
 .dir-showcase { --carousel-offset: 0px; }
-.dir-showcase .company-gallery { height: clamp(400px, min(56vw, 100svh), 960px); }
+.dir-showcase .company-gallery { --carousel-auto-height: clamp(400px, min(56vw, 100svh), 960px); }
 /* Keep the sign visible when the original vertical photo fills a wide slide.
    A crop chosen in the editor takes precedence via inline object-position. */
 .dir-showcase .company-photo img[src$="/projects/sibur/1.jpg"] { object-position: 50% 30%; }
@@ -69,17 +69,14 @@ body:has(.editor-shelf) .dir-showcase .company-controls { padding-bottom: max(86
 .directions-page #lead-form { scroll-margin-top: 78px; }
 
 /* Directory */
-.dir-index-top, .dir-section-head {
+.dir-section-head {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 44%;
   gap: 5%;
   align-items: start;
 }
-.dir-index-top { margin-block: clamp(24px, 3vw, 52px) clamp(36px, 4vw, 70px); }
-.dir-index-top h1 { display: flex; align-items: flex-start; gap: .1em; font-size: min(6.8vw, 109px); }
-.dir-index-top h1 sup { flex: none; white-space: nowrap; top: .3em; line-height: 1; font-size: .22em; letter-spacing: -.04em; color: var(--editorial-blue); }
-.dir-index-top p { max-width: 38ch; }
-.dir-index-top .dir-jump { margin-top: 14px; }
+.dir-index .editorial-hero { padding-inline: 0; }
+.dir-index .editorial-hero__summary { text-wrap: balance; }
 .dir-banner { aspect-ratio: 2.45; }
 .dir-catalog {
   display: grid;
@@ -209,11 +206,9 @@ body:not([data-site-editing]) .dir-service-top button::before { content: ''; pos
   .dir-services { padding-left: 49%; }
 }
 @media (max-width: 760px) {
-  .dir-hero, .dir-index-top, .dir-section-head, .dir-process, .dir-catalog { grid-template-columns: 100%; }
-  .dir-index, .dir-hero { padding-top: 92px; }
-  .dir-index-top { gap: 22px; margin-block: 8px 26px; }
-  .dir-index-top h1 { font-size: 13.1vw; }
-  .dir-index-top .dir-jump { margin-top: 6px; }
+  .dir-hero, .dir-section-head, .dir-process, .dir-catalog { grid-template-columns: 100%; }
+  .dir-hero { padding-top: 92px; }
+  .dir-index h1 { font-size: min(11.8vw, 74px); }
   .dir-intro { padding: 0; gap: 26px; }
   .dir-intro h1 { font-size: 12vw; }
   [data-direction="prom"] .dir-intro h1 { font-size: 11vw; }

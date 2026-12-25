@@ -66,3 +66,38 @@ test('bulk changes, trash, restore and re-show keep photo and order', () => {
   assert.equal(state[key+'photo'], data[key+'photo'])
   assert.equal(signage(state).items[0].slug, product)
 })
+
+const { signLines, signOrderText, signSummary } = api.exports
+
+test('construction order contains all selected quantities and excludes hidden items and stale identifiers', () => {
+  const values = { [product]: 2, sign: 3, missing: 7, art: 0, forms: -1, light: 1.5, banner: '5', pylon: 100000 }
+  const lines = signLines(signage(data).items, values)
+  assert.equal(signOrderText(lines), 'Рекламные конструкции\nБуквы — 2 шт.\nВывески — 3 шт.')
+  assert.deepEqual(signSummary(lines), { label: 'Без позиций по запросу', value: 'от 1\u00a0000 ₽' })
+  for (const flag of ['hidden', 'deleted']) {
+    const changed = signage({ ...data, [key+flag]: '1' })
+    assert.deepEqual(signLines(changed.items, values).map(l => l.id), ['sign'])
+  }
+  assert.equal(signLines(signage({'site.advertising.facade.hidden':'1'}).items, { sign: 5 }).length, 0)
+})
+
+test('custom units permit fractional measures, keep whole sets, and use current prices', () => {
+  const values = { [product]: 2.5, sign: 2 }
+  const items = signage({ ...data, [key+'unit']:'м²', [key+'from']:'0',
+    'site.advertising.sign.price':'120.25', 'site.advertising.sign.unit':'комплект' }).items
+  const lines = signLines(items, values)
+  assert.match(signOrderText(lines), /Буквы — 2,5 м²\nВывески — 2 комплект/)
+  assert.equal(signSummary(lines).value, '1\u00a0490,5 ₽')
+  assert.equal(signLines(items, { [product]: 1.0001, sign: 0.5 }).length, 0)
+})
+
+test('all default constructions fit in one callback without pretending the price is zero', () => {
+  const items = signage({}).items
+  const lines = signLines(items, Object.fromEntries(items.map(i => [i.slug, 99999])))
+  assert.equal(lines.length, items.length)
+  assert.equal(signSummary(lines).value, 'По запросу')
+  assert.ok(signOrderText(lines).length <= 600)
+  const long = lines.map(l => ({ ...l, item: { ...l.item, title: l.item.title.repeat(10) } }))
+  assert.ok(signOrderText(long).length > 600)
+  for (const line of long) assert.ok(signOrderText(long).includes(line.item.title))
+})

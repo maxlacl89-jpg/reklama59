@@ -19,6 +19,18 @@ def rss(*ids):
 
 
 class VacanciesTest(unittest.TestCase):
+    def test_fallback_is_one_check(self):
+        active = hh.parse_feed(rss(12))
+        for error in (TimeoutError(), ValueError(), ElementTree.ParseError()):
+            with patch.object(hh, 'fetch_from', side_effect=[error, active]) as fetch, self.assertLogs(level='WARNING'):
+                self.assertEqual(hh.fetch(), active)
+                self.assertEqual([call.args[0] for call in fetch.call_args_list], ['hh.ru', 'perm.hh.ru'])
+
+    def test_both_hosts_down_preserves_list(self):
+        previous = hh.parse_feed(rss(12))
+        with patch.object(hh, 'fetch_from', side_effect=TimeoutError()), self.assertLogs(level='ERROR'):
+            self.assertEqual(hh.synchronize(previous, {'12'}), (previous, set(), False))
+
     def test_parse_public_feed(self):
         item = hh.parse_feed(rss(12, 12))['12']
         self.assertEqual(item['title'], 'Дизайнер & иллюстратор')

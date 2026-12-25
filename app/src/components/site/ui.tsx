@@ -1,7 +1,6 @@
 import { OrderedItems } from '@/components/site/OrderedItems'
 import { contentField, useInlineEditing } from './InlineField'
 import { SitePhoto } from '@/components/site/SitePhoto'
-import { useSiteValue } from '@/lib/site-fields'
 import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { motion } from 'framer-motion'
@@ -23,12 +22,6 @@ export const C = {
   line: '#E4E4E0',
   surface: '#F4F4F2',
   cream: '#FFFFFF',
-}
-
-/* ---------- фирменный знак (крыло логотипа) ---------- */
-export function Brackets({ className = '', strokeWidth: _strokeWidth }: { className?: string; strokeWidth?: number }) {
-  const field = useSiteValue()
-  return <SitePhoto src={field('site.shared.emblem')} alt="" aria-hidden="true" className={className} draggable={false} />
 }
 
 /* ---------- уголки-скобки ⌐ ¬ (как у референса) ---------- */

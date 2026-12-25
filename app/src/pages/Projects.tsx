@@ -1,7 +1,7 @@
 import { blockVisible } from '@/lib/page-blocks'
 import { Block, PageBlocks } from '@/components/site/PageBlocks'
 import { OrderedItems } from '@/components/site/OrderedItems'
-import { useRef, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type SyntheticEvent } from 'react'
 import * as Select from '@radix-ui/react-select'
 import { AnimatedField, AnimatedText } from '@/components/site/WordReveal'
 import { RollingFact } from '@/components/site/RollingFact'
@@ -17,7 +17,8 @@ import { projectPreviewVideo } from '@/lib/studio-gallery'
 import { legacyEditor, photoAt, useSiteSnapshot } from '@/lib/site-cms'
 import { contentKey, mediaVideoKey, projectCase, projectFactList, projectGallery, useSiteValue } from '@/lib/site-fields'
 import { currentGalleryCover, galleryCover } from '@/lib/project-media'
-import { ChevronDown, ChevronUp, SlidersHorizontal, X, ArrowDown, ArrowLeft, ArrowUp, ArrowUpRight, Check, GripVertical, Trash2 } from 'lucide-react'
+import { galleryRows, gallerySpacing, setGalleryMode, setGalleryRow, type GalleryRow } from '@/lib/gallery-rows'
+import { ChevronDown, ChevronUp, SlidersHorizontal, X, ArrowDown, ArrowLeft, ArrowUp, ArrowUpRight, Check, GripVertical, Trash2, Columns2, RectangleHorizontal, LayoutGrid, ImageIcon, MoveHorizontal, MoveVertical, RotateCcw } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
 import { EditableBlock, EditableImage, PageHeader } from '@/components/site/ui'
 import { directionOptions, projectDirections } from '@/lib/project-placements'
@@ -25,6 +26,7 @@ import { orderedIds, projectCatalog, projectGroupKey } from '@/lib/item-order'
 import type { Project } from '@/data/content'
 import { customSlug, projectBySlug, projectPath, projectState } from '@/lib/project-catalog'
 import { ProjectManager } from '@/components/site/ProjectManager'
+import { ProjectTags } from '@/components/site/ProjectTags'
 import { useContent } from '@/lib/content'
 
 function ProjectGrid({ concepts, shown, search }: { concepts: boolean; shown: Set<string>; search: string }) {
@@ -233,12 +235,89 @@ function ProjectFacts({ data }: { data: CaseData }) {
   )
 }
 
+// Read the actual image, including old uploads and linked project photos.
+// A replacement at the same gallery position must not inherit the previous crop.
+function usePhotoRatios() {
+  const [ratios, setRatios] = useState<Record<string, number>>({})
+  function measure({ currentTarget: image }: SyntheticEvent<HTMLImageElement>) {
+    const src = image.getAttribute('src')
+    if (!src || !image.naturalWidth || !image.naturalHeight) return
+    const ratio = image.naturalWidth / image.naturalHeight
+    setRatios(known => known[src] === ratio ? known : { ...known, [src]: ratio })
+  }
+  return { measure, ratios }
+}
+
+const galleryModes = [
+  ['auto', 'Авто', LayoutGrid], ['one', 'По одной', RectangleHorizontal], ['two', 'По две', Columns2],
+] as const
+
+function GallerySpacing({ spacing }: { spacing: ReturnType<typeof gallerySpacing> }) {
+  const editor = useInlineEditing()
+  const [width, setWidth] = useState(() => window.innerWidth)
+  const [cleared, setCleared] = useState<keyof typeof spacing>()
+  useEffect(() => {
+    const resize = () => setWidth(window.innerWidth)
+    window.addEventListener('resize', resize)
+    return () => window.removeEventListener('resize', resize)
+  }, [])
+  // Match the automatic CSS gaps without saving viewport-specific defaults.
+  const automatic = Math.round(Math.max(18, Math.min(54, width * .03)))
+  function control(axis: keyof typeof spacing, label: string, Icon: typeof MoveVertical) {
+    const { key, max, value } = spacing[axis]
+    const fallback = axis === 'column' && width <= 760 ? 10 : automatic
+    const current = value ?? fallback
+    function update(input: string) {
+      if (input !== '') setCleared(undefined)
+      const pixels = Math.min(max, Math.max(0, Math.round(Number(input))))
+      editor.changeBatch?.({ [key]: input === '' ? undefined : String(pixels) })
+    }
+    return <div className="gallery-gap-control">
+      <label htmlFor={key}><Icon size={16} aria-hidden />{label}</label>
+      <button type="button" disabled={editor.busy || value === undefined} onClick={() => update('')}
+        aria-label={'Вернуть автоматическое расстояние ' + label.toLowerCase()} title="Вернуть автоматическое расстояние">
+        {value !== undefined && <RotateCcw size={13} aria-hidden />}Авто
+      </button>
+      <input id={key} type="range" min={0} max={max} value={current} disabled={editor.busy}
+        aria-valuetext={current + ' пикс.'} onChange={event => update(event.currentTarget.value)} />
+      <label className="gallery-gap-value">
+        <input type="number" inputMode="numeric" min={0} max={max} disabled={editor.busy}
+          aria-label={label + ' в пикселях'} value={cleared === axis ? '' : current}
+          onFocus={event => event.currentTarget.select()} onBlur={() => setCleared(undefined)}
+          onChange={event => {
+            if (event.currentTarget.value === '') setCleared(axis)
+            update(event.currentTarget.value)
+          }} />
+        px
+      </label>
+    </div>
+  }
+  return <div className="gallery-spacing">
+    {control('row', 'Между рядами', MoveVertical)}
+    {control('column', 'Между фото в ряду', MoveHorizontal)}
+  </div>
+}
+
 function ProjectGallery({ title, data, motion }: { title: string; data: CaseData; motion?: Project['motion'] }) {
   const { galleryPrefix } = data
   const editor = useInlineEditing()
   const { content } = useSiteSnapshot()
   const field = useSiteValue()
   const { indices, nextIndex } = projectGallery(data, content)
+  const { ratios, measure } = usePhotoRatios()
+  const items = indices.map(index => {
+    const key = galleryPrefix + index
+    const src = field(key).split('#cms=')[0]
+    const video = photoAt(content, mediaVideoKey(key))
+    const ratio = video ? 16 / 9 : ratios[src] ?? 16 / 9
+    return { index, key, src, video, ratio, portrait: ratio < 1 }
+  })
+  const gallery = galleryRows(content, galleryPrefix, items)
+  const spacing = gallerySpacing(content, galleryPrefix)
+  const gapStyle = {
+    '--gallery-row-gap': spacing.row.value === undefined ? undefined : spacing.row.value + 'px',
+    '--gallery-column-gap': spacing.column.value === undefined ? undefined : spacing.column.value + 'px',
+  } as CSSProperties
   const coverIndex = editor.active ? currentGalleryCover(content, data, indices) : undefined
   const canDrag = editor.active && !editor.busy && indices.length > 1
   const startDrag = useReorderDrag(canDrag, data.galleryOrderKey, 'Блок')
@@ -269,6 +348,7 @@ function ProjectGallery({ title, data, motion }: { title: string; data: CaseData
     if (window.confirm('Удалить этот блок из галереи?')) {
       editor.change(key, '')
       editor.change(mediaVideoKey(key), undefined)
+      editor.change(key + '.layout', undefined)
       if (content[data.galleryOrderKey]) {
         const order = indices.filter(id => galleryPrefix + id !== key)
         editor.change(data.galleryOrderKey, order.length ? order.join(',') : undefined)
@@ -276,58 +356,100 @@ function ProjectGallery({ title, data, motion }: { title: string; data: CaseData
     }
   }
 
+  function renderItem(position: number, layout: GalleryRow['layout']) {
+    const { index, key, src, video, ratio } = items[position]
+    const poster = src || field(data.coverKey).split('#cms=')[0]
+    const linked = photoAt(content, key)?.openProject
+    const isCover = index === coverIndex
+    const number = position + 1
+    const media = <>
+      {!video && index === 0 && motion && !src.split('#')[0] ? (
+        <StudioMotion variant={motion} title={title} photoKey={key} />
+      ) : (
+        <SitePhoto fieldKey={key} src={poster} onLoad={measure} alt={video?.alt || `${title} — ${position + 1}`}
+          draggable={canDrag ? false : undefined} data-photo-cursor loading="lazy" decoding="async" />
+      )}
+      {video && <StudioVideo video={video} controls={!editor.active && !linked} poster={poster} />}
+    </>
+    return (
+      <figure key={key} data-layout={layout} data-reorder-position={canDrag ? position : undefined}
+        style={layout === 'full' ? { aspectRatio: ratio } : undefined}
+        onPointerDown={canDrag ? event => startDrag(event, position, (from, to) => move(from, to, 'drag')) : undefined}>
+        {layout === 'paired' ? <div className="gallery-frame" style={{ aspectRatio: ratio }}>{media}</div> : media}
+        {canDrag && <span className="gallery-grip" title="Перетащите блок на нужное место" aria-hidden="true">
+          <GripVertical size={19} />
+        </span>}
+        {editor.active && (
+          <figcaption className="gallery-tools" data-reorder-controls id={key} aria-label={`Блок галереи ${number} из ${indices.length}`}>
+            <select value={position} disabled={editor.busy || indices.length === 1}
+              aria-label={`Позиция блока ${number}`} title="Переместить на позицию"
+              onChange={event => move(position, Number(event.target.value))}>
+              {indices.map((_, i) => <option value={i} key={i}>{i + 1}</option>)}
+            </select>
+            <button type="button" disabled={editor.busy || position === 0} title="Переместить выше"
+              aria-label={`Переместить блок ${number} выше`} onClick={() => move(position, position - 1)}>
+              <ArrowUp size={17} />
+            </button>
+            <button type="button" disabled={editor.busy || number === indices.length} title="Переместить ниже"
+              aria-label={`Переместить блок ${number} ниже`} onClick={() => move(position, position + 1)}>
+              <ArrowDown size={17} />
+            </button>
+            <button type="button" className="gallery-cover" aria-pressed={isCover} title={isCover ? 'Обложка' : 'Сделать обложкой'}
+              disabled={editor.busy || isCover} onClick={() => makeCover(key)}
+              aria-label={isCover ? `Обложка проекта · блок ${number}` : `Сделать обложкой блок ${number}`}>
+              {isCover ? <><Check size={16} /><span>Обложка</span></> : <><ImageIcon size={16} /><span>Сделать обложкой</span></>}
+            </button>
+            <button type="button" className="gallery-remove" disabled={editor.busy} title="Удалить блок"
+              aria-label={`Удалить блок галереи ${number}`} onClick={() => removeBlock(key)}>
+              <Trash2 size={16} />
+            </button>
+          </figcaption>
+        )}
+      </figure>
+    )
+  }
+
   return (
     <>
-      <div className="may-gallery">
-        {indices.map((index, position) => {
-          const key = galleryPrefix + index
-          const src = field(key)
-          const video = photoAt(content, mediaVideoKey(key))
-          const poster = src.split('#cms=')[0] || field(data.coverKey).split('#cms=')[0]
-          const linked = photoAt(content, key)?.openProject
-          const isCover = index === coverIndex
-          const number = position + 1
-          return (
-            <figure key={key} data-reorder-position={canDrag ? position : undefined}
-              onPointerDown={canDrag ? event => startDrag(event, position, (from, to) => move(from, to, 'drag')) : undefined}>
-              {!video && index === 0 && motion && !src.split('#')[0] ? (
-                <StudioMotion variant={motion} title={title} photoKey={key} />
-              ) : (
-                <SitePhoto fieldKey={key} src={poster} alt={video?.alt || `${title} — ${position + 1}`}
-                  draggable={canDrag ? false : undefined} data-photo-cursor loading="lazy" decoding="async" />
-              )}
-              {video && <StudioVideo video={video} controls={!editor.active && !linked} poster={poster} />}
-              {canDrag && <span className="gallery-grip" title="Перетащите блок на нужное место" aria-hidden="true">
-                <GripVertical size={19} />
-              </span>}
-              {editor.active && (
-                <figcaption className="gallery-tools" data-reorder-controls id={key} aria-label={`Блок галереи ${number} из ${indices.length}`}>
-                  <select value={position} disabled={editor.busy || indices.length === 1}
-                    aria-label={`Позиция блока ${number}`} title="Переместить на позицию"
-                    onChange={event => move(position, Number(event.target.value))}>
-                    {indices.map((_, i) => <option value={i} key={i}>{i + 1}</option>)}
-                  </select>
-                  <button type="button" disabled={editor.busy || position === 0} title="Переместить выше"
-                    aria-label={`Переместить блок ${number} выше`} onClick={() => move(position, position - 1)}>
-                    <ArrowUp size={17} />
-                  </button>
-                  <button type="button" disabled={editor.busy || number === indices.length} title="Переместить ниже"
-                    aria-label={`Переместить блок ${number} ниже`} onClick={() => move(position, position + 1)}>
-                    <ArrowDown size={17} />
-                  </button>
-                  <button type="button" className="gallery-cover" aria-pressed={isCover}
-                    disabled={editor.busy || isCover} onClick={() => makeCover(key)}
-                    aria-label={isCover ? `Обложка проекта · блок ${number}` : `Сделать обложкой блок ${number}`}>
-                    {isCover ? <><Check size={16} /> Обложка</> : 'Сделать обложкой'}
-                  </button>
-                  <button type="button" className="gallery-remove" disabled={editor.busy} title="Удалить блок"
-                    aria-label={`Удалить блок галереи ${number}`} onClick={() => removeBlock(key)}>
-                    <Trash2 size={16} />
-                  </button>
-                </figcaption>
-              )}
-            </figure>
+      {editor.active && <div className="gallery-presets" id="project-gallery-layout">
+        <div>
+          <strong>Расположение фото</strong>
+          <p>{gallery.custom ? 'Выбор режима заменит настройки отдельных рядов.' : 'Выберите режим для всей галереи или настройте каждый ряд ниже.'}</p>
+        </div>
+        <div role="group" aria-label="Расположение во всей галерее">
+          {galleryModes.map(([mode, label, Icon]) => <button key={mode} type="button" disabled={editor.busy}
+            aria-pressed={!gallery.custom && mode === gallery.preset}
+            onClick={() => editor.changeBatch?.(setGalleryMode(gallery, mode))}>
+            <Icon size={17} aria-hidden />{label}
+          </button>)}
+        </div>
+        <GallerySpacing spacing={spacing} />
+      </div>}
+      <div className="may-gallery" data-reorder-list="" style={gapStyle}>
+        {gallery.rows.flatMap(({ start, size, layout }, i) => {
+          const buttons = editor.active && (
+            <div className="gallery-row-tools" key={'row-' + start} role="group" aria-label={'Ряд ' + (i + 1)}>
+              <span>Ряд {String(i + 1).padStart(2, '0')}</span>
+              <button type="button" disabled={editor.busy} aria-pressed={layout === 'full'}
+                onClick={() => layout !== 'full' && editor.changeBatch?.(setGalleryRow(gallery, i, 'one'))}>
+                <RectangleHorizontal size={16} aria-hidden />На всю ширину
+              </button>
+              <button type="button" disabled={editor.busy || items.length < 2}
+                aria-pressed={layout === 'paired'}
+                title={size === 2 ? 'Оставить рядом' : start + 1 < items.length ? 'Объединить со следующим фото' : 'Объединить с предыдущим фото'}
+                onClick={() => layout !== 'paired' && editor.changeBatch?.(setGalleryRow(gallery, i, 'two'))}>
+                <Columns2 size={16} aria-hidden />Две в ряд
+              </button>
+            </div>
           )
+          const first = renderItem(start, layout)
+          if (size === 1) return [buttons, first]
+          const second = renderItem(start + 1, layout)
+          if (layout !== 'paired') return [buttons, first, second]
+          const columns = items.slice(start, start + 2).map(item => 'minmax(0, ' + item.ratio * 100 + 'fr)').join(' ')
+          return [buttons, <div key={'pair-' + start} className="gallery-pair" style={{ gridTemplateColumns: columns }}>
+            {first}{second}
+          </div>]
         })}
       </div>
       {editor.active && (
@@ -342,6 +464,7 @@ function ProjectGallery({ title, data, motion }: { title: string; data: CaseData
 
 export function ProjectDetail({ slug }: { slug: string }) {
   const field = useSiteValue()
+  const { ratios, measure } = usePhotoRatios()
   const { active } = useInlineEditing()
   const { t, set, editing } = useContent()
   const { content } = useSiteSnapshot()
@@ -387,11 +510,11 @@ export function ProjectDetail({ slug }: { slug: string }) {
           </div>
         </Block>
         <Block id="cover" label="Обложка">
-          <div className="may-cover">
+          <div className="may-cover" data-layout={!coverVideo && ratios[cover.split('#cms=')[0]] < 1 ? 'single' : 'wide'}>
             {editing ? (
               <EditableImage path={`${path}.cover`} src={cover} alt={title} className="h-full" />
             ) : (
-              <SitePhoto fieldKey={data.coverKey} src={cover} alt={title} data-photo-cursor fetchPriority="high" />
+              <SitePhoto fieldKey={data.coverKey} src={cover} onLoad={measure} alt={title} data-photo-cursor fetchPriority="high" />
             )}
             {coverVideo && <StudioVideo video={coverVideo} controls={!active} poster={cover.split('#cms=')[0]} />}
           </div>
@@ -415,14 +538,7 @@ export function ProjectDetail({ slug }: { slug: string }) {
                   <AnimatedText path={`${path}.category`} value={t(`${path}.category`) || project.category} onChange={(value) => set(`${path}.category`, value)} editing={editing} />
                 </dd>
               </div>
-              {project.tags.length > 0 && <div>
-                <dt className="sr-only">{textField('site.projects.workLabel')}</dt>
-                <dd className="flex flex-wrap gap-2">
-                  <OrderedItems items={project.tags} orderKey={`site.project.${slug}.tagOrder`} label="Вид работ">
-                    {(tag, i, row) => <span {...row.props} className="rounded-full bg-[#f1f2f6] px-3 py-1 text-sm">{row.grip} {textField(`site.project.${slug}.tags.${i}`, tag)}</span>}
-                  </OrderedItems>
-                </dd>
-              </div>}
+              <ProjectTags key={slug} project={project} />
             </dl>
           </div>
         </Block>
@@ -430,7 +546,7 @@ export function ProjectDetail({ slug }: { slug: string }) {
           <ProjectFacts key={slug} data={data} />
         </Block>
         <Block id="gallery" label="Галерея фото и видео" frame="body">
-          <ProjectGallery data={data} title={title} motion={project.motion} />
+          <ProjectGallery key={slug} data={data} title={title} motion={project.motion} />
         </Block>
         <Block id="next" label="Следующий проект" frame="body">
           {next.slug !== slug && <Link to={`/projects/${next.slug}${search}`} className="editorial-next">

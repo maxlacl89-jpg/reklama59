@@ -319,7 +319,7 @@
 
 .project-visual {
   position: relative;
-  height: 68vh;
+  height: var(--carousel-height, 68vh);
   align-self: center;
   overflow: hidden;
   background: #242724;
@@ -624,7 +624,10 @@
   .projects-head { top: 42px; right: 20px; left: 20px; font-size: 9px; }
   .projects-track { display: block; width: 100%; height: auto; transform: none !important; }
   .project-panel { display: flex; width: 100%; height: auto; min-height: 100svh; flex-direction: column; gap: 35px; padding: 105px 20px 65px; }
-  .project-visual { order: 1; width: 100%; height: 48vh; min-height: 330px; }
+  .project-visual { order: 1; width: 100%; height: var(--carousel-height, max(330px, 48vh)); }
+  @media (max-width: 760px) {
+    .project-visual { height: var(--carousel-mobile-height, max(330px, 48vh)); }
+  }
   .project-copy { order: 2; align-self: auto; padding: 0; }
   .project-category { margin-top: 25px; }
   .project-copy h2 { font-size: 12vw; }

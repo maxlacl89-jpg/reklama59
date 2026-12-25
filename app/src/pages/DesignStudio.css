@@ -294,7 +294,7 @@
   scroll-margin-top: var(--carousel-offset);
 }
 .studio-portfolio .company-gallery {
-  height: clamp(410px, min(56vw, 100svh - var(--carousel-offset)), 960px);
+  --carousel-auto-height: clamp(410px, min(56vw, 100svh - var(--carousel-offset)), 960px);
   background: var(--studio-ink);
 }
 .studio-portfolio .company-photo img { object-position: center 30%; }
@@ -341,7 +341,7 @@
 }
 @media (max-width: 760px) {
   .studio-portfolio .carousel-details { grid-template-columns: 1fr; gap: 12px; }
-  .studio-portfolio .company-gallery { height: clamp(300px, 104vw, 65svh); }
+  .studio-portfolio .company-gallery { --carousel-auto-height: clamp(300px, 104vw, 65svh); }
   .studio-story-actions { column-gap: 18px; }
   .studio-story-actions .studio-action { font-size: 15px; gap: .65em; padding-inline: 1.2em; }
   .studio-spread { grid-template-columns: 1fr; gap: 34px; }

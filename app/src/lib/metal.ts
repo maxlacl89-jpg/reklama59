@@ -160,9 +160,10 @@ export function firstOption(options: Option[]) {
 }
 export const minPrice = (options: Option[]) => firstOption(options).price
 
-export const fractional = (unit: Metal['unit']) => !!unit && unit !== 'шт.' && unit !== 'уп.'
+// Free-form construction units default to whole pieces. Only measurements allow fractions.
+export const fractional = (unit: string) => /^(?:кг|г|т|м|м²|м2|м³|м3|кв\.?\s*м|пог\.?\s*м)\.?$/i.test(unit.trim())
 
-export function validQuantity(n: number, unit: Metal['unit']) {
+export function validQuantity(n: number, unit: string) {
   return n > 0 && n <= 99999 && (fractional(unit) ? Math.round(n * 1000) / 1000 === n : Number.isInteger(n))
 }
 
@@ -178,15 +179,14 @@ export function total(lines: Line[]) {
   return lines.reduce((sum, line) => sum + Math.round(line.quantity * line.option.price * 100), 0) / 100
 }
 
-// The shared request_callback endpoint allows 600 characters. Group sizes by product
-// and state its unit once, never truncate a customer's selection.
-export function orderText(lines: Line[]) {
+// Short callback messages group sizes. The catalog order form keeps full specifications.
+export function orderText(lines: Line[], limit = 600) {
   const details = ['Металлопрокат', ...lines.map(({ item, option, quantity }) => {
     const size = option.size && option.size + ' мм'
     return [item.title, size, option.steel].filter(Boolean).join(' · ') + ' — ' +
       String(quantity).replace('.', ',') + ' ' + (item.unit || 'ед.')
   })].join('\n')
-  if (details.length <= 600) return details
+  if (details.length <= limit) return details
   const groups = new Map<string, string[]>()
   for (const { item, option, quantity } of lines) {
     const parts = groups.get(item.slug) ?? []
@@ -197,7 +197,7 @@ export function orderText(lines: Line[]) {
     const { item } = lines.find(line => line.item.slug === slug)!
     return item.title + ' (' + (item.unit || 'ед.') + '): ' + parts.join('; ')
   })].join('\n')
-  if (message.length <= 600) return message
+  if (message.length <= limit) return message
   // For large lists only, shorten repeated product attributes and whitespace.
   return message.replace(/ нержавеющ(ий|ая|ие)/g, ' нерж.')
     .replaceAll('электросварная', 'эл/св.').replaceAll('профильная', 'проф.')

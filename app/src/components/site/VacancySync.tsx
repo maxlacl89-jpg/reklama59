@@ -7,6 +7,8 @@ type ChangedJob = Pick<HhJob, 'id' | 'title'>
 type SyncStatus = {
   pending: boolean
   delayed: boolean
+  lastAttempt?: string | null
+  lastChange?: { date: string; addedJobs: ChangedJob[]; archivedJobs: ChangedJob[] } | null
   lastSuccess: string | null
   added: number | null
   archived: number | null
@@ -54,7 +56,7 @@ function VacancyChangeDialog({ list, close }: { list: ChangeList; close: () => v
 }
 
 export function VacancySync({ disabled }: { disabled: boolean }) {
-  const { refreshVacancies } = useSiteSnapshot()
+  const { refreshVacancies, hhJobs } = useSiteSnapshot()
   const [status, setStatus] = useState<SyncStatus>()
   const [sending, setSending] = useState(false)
   const [unavailable, setUnavailable] = useState(false)
@@ -116,13 +118,19 @@ export function VacancySync({ disabled }: { disabled: boolean }) {
   }, [done])
 
   const syncing = sending || !!status?.pending
-  const changes: ChangeList[] = status?.lastSuccess && status.added != null && status.archived != null ? [
+  const previousChange = status?.added === 0 && status.archived === 0 ? status.lastChange : null
+  const changes: ChangeList[] = previousChange ? [
+    { kind: 'added', date: previousChange.date, count: previousChange.addedJobs.length, jobs: previousChange.addedJobs },
+    { kind: 'archived', date: previousChange.date, count: previousChange.archivedJobs.length, jobs: previousChange.archivedJobs },
+  ] : status?.lastSuccess && status.added != null && status.archived != null ? [
     { kind: 'added', date: status.lastSuccess, count: status.added, jobs: status.addedJobs },
     { kind: 'archived', date: status.lastSuccess, count: status.archived, jobs: status.archivedJobs },
   ] : []
   const warning = unavailable ? 'Не удалось получить статус. Проверьте подключение.'
     : status?.delayed ? 'Служба пока не ответила. Запрос в очереди.'
-    : !syncing && status?.failed ? 'Не удалось обновить вакансии. Повторите попытку.' : ''
+    : !syncing && status?.failed ? 'Не удалось обновить вакансии' +
+      (status.lastAttempt ? ' в ' + permTime.format(new Date(status.lastAttempt)) : '') +
+      '. Список сохранён. Повторим автоматически через 2 минуты.' : ''
 
   return <div className="vacancy-sync">
     <button className="vacancy-refresh" type="button" disabled={disabled || syncing || !cms}
@@ -136,11 +144,15 @@ export function VacancySync({ disabled }: { disabled: boolean }) {
     </button>
     <div role="status" aria-atomic="true">
       {status?.lastSuccess ? <p>Последняя синхронизация <time dateTime={status.lastSuccess}>
-        {permTime.format(new Date(status.lastSuccess))} по Перми</time></p>
+        {permTime.format(new Date(status.lastSuccess))} по Перми</time>
+        {hhJobs && hhJobs.length > 0 && <> · Активных в выгрузке с hh.ru — {hhJobs.filter(job => !job.archived).length}</>}
+        {previousChange && <> · Без изменений</>}</p>
         : status ? <p>Успешных синхронизаций ещё не было</p>
         : !unavailable && <p>{cms ? 'Проверяем время синхронизации…' : 'Нет подключения к админке'}</p>}
+      {previousChange && <p>Последние изменения <time dateTime={previousChange.date}>
+        {permTime.format(new Date(previousChange.date))} по Перми</time></p>}
       {changes.length > 0 &&
-        <div className="vacancy-changes" role="group" aria-label="Изменения за последнюю успешную синхронизацию с hh.ru">
+        <div className="vacancy-changes" role="group" aria-label={previousChange ? 'Последние изменения с hh.ru' : 'Изменения за последнюю успешную синхронизацию с hh.ru'}>
           {changes.map(change => <button key={change.kind} type="button" aria-haspopup="dialog"
             title={change.kind === 'added' ? 'Новые и вернувшиеся из архива вакансии' : 'Вакансии, ушедшие в архив'}
             onClick={() => setList(change)}>

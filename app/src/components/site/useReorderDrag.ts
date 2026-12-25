@@ -10,7 +10,9 @@ export function useReorderDrag(enabled: boolean, orderKey: string, label: string
     if (!enabled || event.pointerType !== 'mouse' || event.button !== 0 || !event.isPrimary) return
     if (!(event.target instanceof Element) || event.target.closest('[data-reorder-controls]')) return
     const source = event.currentTarget
-    const list = source.parentElement!
+    // Gallery rows may have an extra wrapper for two differently sized images.
+    const listOf = (tile: HTMLElement) => tile.closest<HTMLElement>('[data-reorder-list]') ?? tile.parentElement!
+    const list = listOf(source)
     const dialog = list.closest('dialog[open]')
     const { pointerId, clientX: startX, clientY: startY } = event
     cancel.current?.()
@@ -33,7 +35,7 @@ export function useReorderDrag(enabled: boolean, orderKey: string, label: string
 
     function destination() {
       const tile = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-reorder-position]')
-      return tile && tile.parentElement === list && tile !== source ? tile : null
+      return tile && listOf(tile) === list && tile !== source ? tile : null
     }
 
     function follow() {

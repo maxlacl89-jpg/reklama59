@@ -2,6 +2,7 @@ import { constructionKey, constructionTypes } from '@/data/advertising'
 import copy from '@/data/site-copy.json'
 import { textAt, type CmsContent, type CmsPatch } from './site-cms'
 import { orderedSlugs } from './item-order'
+import { validQuantity, type Cart } from './metal'
 
 export const catalogOrder = 'site.advertising.catalogOrder'
 export const groupOrder = 'site.advertising.groupOrder'
@@ -59,6 +60,39 @@ export type SignGroup = SignData['groups'][number]
 export function priceLabel(item: SignItem) {
   if (!item.price) return 'Цена по запросу'
   return (item.from ? 'от ' : '') + item.price.toLocaleString('ru-RU', { maximumFractionDigits: 2 }) + ' ₽' + (item.unit ? ' / ' + item.unit : '')
+}
+
+export type SignLine = { id: string; item: SignItem; quantity: number }
+
+export function signLines(items: SignItem[], cart: Cart): SignLine[] {
+  return items.filter(item => item.visible && validQuantity(cart[item.slug], item.unit))
+    .map(item => ({ id: item.slug, item: { ...item, unit: item.unit || 'шт.' }, quantity: cart[item.slug] }))
+}
+
+export function signOrderText(lines: SignLine[]) {
+  const title = 'Рекламные конструкции'
+  const rows = lines.map(({ item, quantity }) => {
+    const name = item.title.replace(/\s+/g, ' ').trim()
+    const amount = String(quantity).replace('.', ',') + ' ' + (item.unit || 'шт.')
+    return name + ' — ' + amount
+  })
+  const message = [title, ...rows].join('\n')
+  // Keep the entire selection even if the form has to offer the email fallback.
+  return message.length <= 600 ? message : [title, ...rows.map(row => row.replace(' — ', ' ×'))].join('\n')
+}
+
+export function signSummary(lines: SignLine[]) {
+  return priceSummary(lines.map(({ item, quantity }) => ({ price: item.price, from: item.from, quantity })))
+}
+
+export function priceSummary(lines: { price: number; from?: boolean; quantity: number }[]) {
+  const priced = lines.filter(line => line.price > 0)
+  if (!priced.length) return { label: 'Стоимость', value: 'По запросу' }
+  const sum = priced.reduce((n, { price, quantity }) => n + Math.round(price * quantity * 100), 0) / 100
+  return {
+    label: priced.length === lines.length ? 'Предварительно' : 'Без позиций по запросу',
+    value: (priced.some(line => line.from) ? 'от ' : '') + sum.toLocaleString('ru-RU') + ' ₽',
+  }
 }
 
 export function transferGroup(data: SignData, slug: string, target: string): CmsPatch {

@@ -1,4 +1,5 @@
 import { blockVisible } from '@/lib/page-blocks'
+import { jumpToSection } from '@/lib/jump-to-section'
 import { Block, PageBlocks } from '@/components/site/PageBlocks'
 import { orderedSlugs } from '@/lib/item-order'
 import { OrderedItems } from '@/components/site/OrderedItems'
@@ -22,14 +23,6 @@ import { TextPlacement } from '@/lib/typography'
 import { DirectionForm, DirectionProjects } from './Directions'
 import { NotFound } from './Misc'
 import './DesignStudio.css'
-
-function jumpToSection(event: React.MouseEvent<HTMLAnchorElement>) {
-  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.defaultPrevented) return
-  const section = document.getElementById(event.currentTarget.hash.slice(1))
-  if (!section) return
-  event.preventDefault()
-  section.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
-}
 
 function StudioImage({ service, index, small, eager }: {
   service: StudioService; index: number; small?: boolean; eager?: boolean

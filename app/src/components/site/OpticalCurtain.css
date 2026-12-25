@@ -1,0 +1,124 @@
+/* This transparent plane carries the SVG lens. Only its transition layer is painted. */
+.optical-curtain {
+  position: fixed;
+  inset: 0 auto 0 0;
+  height: 100%;
+  pointer-events: none;
+}
+
+html[data-optics], .curtain-sample {
+  --glass-time: var(--glass-duration);
+  --glass-ease: cubic-bezier(.333, .08, .667, .92);
+  --glass-reveal: reveal-from-right;
+  --glass-direction: normal;
+  --glass-origin: 16%;
+  --glass-mask: to right;
+  --glass-sheen: min(1, calc(var(--glass-opacity) / .61));
+}
+
+html[data-optics="back"], .curtain-sample[data-back="true"] {
+  --glass-reveal: reveal-from-left;
+  --glass-direction: reverse;
+  --glass-origin: 84%;
+  --glass-mask: to left;
+}
+
+html[data-optics="fade"] { --glass-time: 155ms; }
+html[data-optics]:not([data-optics="fade"]) .optical-curtain { view-transition-name: optics; }
+html[data-optics] :is(.site-header--home, .interior-header) { view-transition-name: site-header; }
+html[data-optics] .cookie-notice { view-transition-name: notice; }
+html[data-optics] .editor-shelf { view-transition-name: editor; }
+html[data-optics] .photo-cursor { visibility: hidden; }
+
+html[data-optics]::view-transition,
+html[data-optics]::view-transition-group(*) {
+  pointer-events: none;
+}
+
+html[data-optics]::view-transition-group(*) {
+  animation-duration: var(--glass-time);
+  z-index: 2;
+}
+
+html[data-optics]::view-transition-group(root) { z-index: 0; }
+html[data-optics]::view-transition-old(*) { display: none; }
+html[data-optics]::view-transition-new(*) { animation: none; mix-blend-mode: normal; }
+html[data-optics]::view-transition-old(root) {
+  display: block;
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html[data-optics="fade"]::view-transition-new(root) {
+  animation: optical-fade var(--glass-time) ease-out both;
+}
+
+html[data-optics]:not([data-optics="fade"])::view-transition-old(root),
+.curtain-sample__old {
+  transform-origin: calc(100% - var(--glass-origin)) center;
+  animation: optical-zoom var(--glass-time) var(--glass-ease) both;
+}
+
+html[data-optics]:not([data-optics="fade"])::view-transition-new(root),
+.curtain-sample__new {
+  /* Travel one viewport plus the entire glass width, centred on the lens. */
+  mask-image: linear-gradient(var(--glass-mask), transparent calc(50% - var(--glass-blend)), black calc(50% + var(--glass-blend)));
+  mask-size: calc(200% + var(--glass-width)) 100%;
+  mask-repeat: no-repeat;
+  transform-origin: var(--glass-origin) center;
+  animation: var(--glass-reveal) var(--glass-time) var(--glass-ease) both,
+             optical-zoom var(--glass-time) var(--glass-ease) reverse both;
+}
+
+html[data-optics]::view-transition-group(optics),
+.curtain-sample__glass {
+  z-index: 1;
+  animation: optical-sweep var(--glass-time) var(--glass-ease) var(--glass-direction) both;
+  backdrop-filter: var(--glass-filter, url(#r59-lens));
+  mask-image: linear-gradient(90deg, transparent, #0006 10%, black 25%, black 75%, #0006 90%, transparent);
+  background: linear-gradient(90deg, transparent,
+    rgb(var(--glass-rgb) / calc(var(--glass-opacity) * .115)) 23%,
+    rgb(var(--glass-rgb) / calc(var(--glass-opacity) * .462)) 40%,
+    rgb(var(--glass-rgb) / var(--glass-opacity)) 52%,
+    rgb(var(--glass-rgb) / calc(var(--glass-opacity) * .354)) 67%, transparent);
+}
+
+/* Fade the tint and surface highlights independently of the refracted image. */
+html[data-optics]::view-transition-image-pair(optics),
+.curtain-sample__glass::before, .curtain-sample__glass::after {
+  opacity: var(--glass-sheen);
+}
+
+/* Match the bright edges to the number of flutes in the refraction texture. */
+html[data-optics]::view-transition-image-pair(optics),
+.curtain-sample__glass::before {
+  background: linear-gradient(90deg, #000319a1, #00041b50 12%, #1220850f 42%,
+    #e1f4ff04 69%, #def4ff49 90%, #ffffff88 97%, #91bdff29) 0 0 / var(--glass-rib) 100%;
+}
+
+html[data-optics]::view-transition-new(optics),
+.curtain-sample__glass::after {
+  background: linear-gradient(90deg, transparent 93%, #eeffffbd 97%, transparent) 0 0 / var(--glass-rib) 100%;
+  mask-image: linear-gradient(175deg, transparent 30%, black 50%, transparent 70%);
+  mask-size: 100% 200%;
+  animation: optical-glint var(--glass-time) ease-in-out var(--glass-direction) both;
+}
+
+@keyframes optical-sweep {
+  from { transform: translateX(var(--glass-start, 100vw)); }
+  to { transform: translateX(-100%); }
+}
+@keyframes reveal-from-right {
+  from { mask-position: 0% 0; }
+  to { mask-position: 100% 0; }
+}
+@keyframes reveal-from-left {
+  from { mask-position: 100% 0; }
+  to { mask-position: 0% 0; }
+}
+@keyframes optical-glint {
+  from { mask-position: 0 0%; }
+  to { mask-position: 0 100%; }
+}
+@keyframes optical-zoom { to { transform: scale(1.065); } }
+@keyframes optical-fade { from { opacity: 0; } }

@@ -1,4 +1,5 @@
-import { useImperativeHandle, useRef, useState, type CSSProperties, type FormEvent, type ReactElement, type Ref } from 'react'
+import { lazy, Suspense, useImperativeHandle, useRef, useState, type CSSProperties, type FormEvent, type ReactElement, type Ref } from 'react'
+import { formPreviewFrame } from '@/lib/form-preview'
 import * as Dialog from '@radix-ui/react-dialog'
 import * as Select from '@radix-ui/react-select'
 import { ArrowUpRight, Check, ChevronDown, Phone, X } from 'lucide-react'
@@ -6,13 +7,17 @@ import { useContent } from '@/lib/content'
 import { cms, useSiteSnapshot } from '@/lib/site-cms'
 import { useSiteValue } from '@/lib/site-fields'
 import { TextPlacement, textStyle, typeKey } from '@/lib/typography'
-import { callbackNumber, callSlots, displayPhone, type CallSlot } from '@/lib/callback'
+import { callbackNumber, callSlots, displayPhone, editCallbackPhone, orderLimit, type CallSlot } from '@/lib/callback'
 import { contentField, textField, useInlineEditing } from './InlineField'
 import { AnimatedField } from './WordReveal'
 import { contactTopics, topicKey } from '@/lib/contact-topics'
 import { careerVacancies } from '@/lib/vacancies'
 import TopicEditor from './TopicEditor'
+import { FormDisclosure } from './FormDisclosure'
+import { ConsentField } from './Privacy'
 import './LeadForm.css'
+
+const FormConcept = lazy(() => import('./FormConcept'))
 
 function focusInView(node: HTMLElement | null) {
   if (!node) return
@@ -133,6 +138,8 @@ export function LeadForm({ modal = false, project = false, careerRef, order, con
   const choices = [...new Set(titles.map(choiceTitle).filter(Boolean))]
   const choice = choices.includes(selectedChoice) ? selectedChoice : ''
   const subject = choice && (career ? 'Вакансия: ' : 'Вид конструкции: ') + choice
+  const messageLimit = order ? orderLimit : 600
+  const commentLimit = order || subject ? Math.min(600, Math.max(0, messageLimit - 1 - (order?.message ?? subject).length)) : 600
   const [phone, setPhone] = useState('')
   const [slot, setSlot] = useState<CallSlot>('any')
   const [attempted, setAttempted] = useState(false)
@@ -165,6 +172,8 @@ export function LeadForm({ modal = false, project = false, careerRef, order, con
       requestAnimationFrame(() => {
         const phone = phoneRef.current
         if (!phone?.form) return
+        const fold = phone.closest<HTMLDetailsElement>('details')
+        if (fold) fold.open = true
         const desktop = matchMedia('(min-width: 761px) and (pointer: fine)').matches
         const target = desktop ? phone : phone.form
         target.focus({ preventScroll: true })
@@ -203,7 +212,7 @@ export function LeadForm({ modal = false, project = false, careerRef, order, con
     const services = form.getAll('topic').join(', ')
     const comment = String(form.get('message') ?? '').trim()
     const message = [order?.message, subject, services && 'Услуги: ' + services, comment].filter(Boolean).join('\n')
-    if (message.length > 600) {
+    if (message.length > messageLimit || comment.length > commentLimit) {
       setTooLong(true)
       const extra = event.currentTarget.querySelector('details')
       if (extra) extra.open = true
@@ -219,7 +228,7 @@ export function LeadForm({ modal = false, project = false, careerRef, order, con
         caller_name: String(form.get('name') ?? '').trim(),
         preferred_slot: slot,
         comment_text: message,
-        source_page: location.pathname,
+        source_page: order ? location.pathname.replace(/\/$/, '') : location.pathname,
         consent,
       }).abortSignal(AbortSignal.timeout(15000))
       setStatus(!error && data === true ? 'success' : 'error')
@@ -228,7 +237,21 @@ export function LeadForm({ modal = false, project = false, careerRef, order, con
     finally { order?.onPending(false) }
   }
 
-  return <section id={project || order ? undefined : 'lead-form'} className={layout}>
+  const selection = choices.length > 0 && <LeadChoice career={career} titles={choices} value={choice}
+    disabled={pending || inline.active || editing}
+    onChange={title => { setChoice(title); setTooLong(false) }} />
+  if (formPreviewFrame) return <>
+    {modal && <>
+      <Dialog.Title className="sr-only">Заказать звонок</Dialog.Title>
+      <Dialog.Description className="sr-only">Предпросмотр без отправки данных</Dialog.Description>
+    </>}
+    <Suspense fallback={null}>
+      <FormConcept career={career} construction={!!construction} modal={modal} order={!!order}
+        choice={selection} topics={project && <ProjectTopics disabled={false} />} phoneRef={phoneRef} commentLimit={commentLimit} />
+    </Suspense>
+  </>
+
+  const body = <section className={layout}>
     <div className="callback-panel">
       {!project && !order && <div className="callback-intro">
         <div>
@@ -261,14 +284,12 @@ export function LeadForm({ modal = false, project = false, careerRef, order, con
           tabIndex={career || construction ? -1 : undefined} aria-describedby={choice ? 'lead-choice' : undefined}
           onChange={tooLong ? () => setTooLong(false) : undefined}>
           {project && <ProjectTopics disabled={pending} />}
-          {choices.length > 0 && <LeadChoice career={career} titles={choices} value={choice}
-            disabled={pending || inline.active || editing}
-            onChange={title => { setChoice(title); setTooLong(false) }} />}
+          {selection}
           <div className="callback-field">
             <label htmlFor={lead + '-phone'}>{textField('form.phone')} <span aria-hidden="true">*</span></label>
             <input id={lead + '-phone'} ref={phoneRef} type="tel" inputMode="tel" name="tel" autoComplete="tel"
-              {...placeholderProps('form.phonePlaceholder')} required maxLength={30}
-              value={phone} onChange={event => setPhone(event.target.value)}
+              {...placeholderProps('form.phonePlaceholder')} required
+              value={phone} onChange={event => setPhone(editCallbackPhone(event, phone))}
               onBlur={() => { if (normalized) setPhone(displayPhone(normalized)) }}
               aria-invalid={invalid} aria-describedby={invalid ? lead + '-phone-error' : choice ? 'lead-choice' : undefined} />
             {invalid && <p className="callback-error" id={lead + '-phone-error'} role="alert">{textField('form.phoneError')}</p>}
@@ -298,19 +319,18 @@ export function LeadForm({ modal = false, project = false, careerRef, order, con
           </fieldset>
           {!project && <details className="callback-extra">
             <summary><ChevronDown size={16} aria-hidden />{textField('site.form.message')}</summary>
-            <textarea name="message" rows={2} maxLength={order || subject ? Math.max(0, 599 - (order?.message ?? subject).length) : 600} aria-label={field('site.form.message')}
+            <textarea name="message" rows={2} maxLength={commentLimit} aria-label={field('site.form.message')}
               aria-invalid={tooLong} aria-describedby={tooLong ? lead + '-message-error' : undefined}
               {...placeholderProps(choice && career ? 'site.career.commentPlaceholder' : career ? 'site.career.messagePlaceholder' : 'site.form.messagePlaceholder')} />
-            {order && <p className="callback-hint">Для комментария доступно символов — {Math.max(0, 599 - order.message.length)}</p>}
-            {tooLong && <p className="callback-error" id={lead + '-message-error'} role="alert">{order || construction ? 'Сократите комментарий или разделите заявку на две.' : textField('site.career.tooLong')}</p>}
+            {order && commentLimit < 600 && <p className="callback-hint">Для комментария доступно символов — {commentLimit}</p>}
+            {tooLong && <p className="callback-error" id={lead + '-message-error'} role="alert">{order || construction ? 'Сократите комментарий, чтобы отправить заявку.' : textField('site.career.tooLong')}</p>}
           </details>}
           <div>
-            <label className="callback-consent">
-              <input ref={consentRef} type="checkbox" checked={consent} required disabled={pending}
-                onChange={event => setConsent(event.target.checked)} aria-invalid={needsConsent}
-                aria-describedby={needsConsent ? lead + '-consent-error' : undefined} />
-              <span>{textField('site.form.consent')}</span>
-            </label>
+            <ConsentField className="callback-consent" ref={consentRef} checked={consent} disabled={pending}
+              onChange={event => setConsent(event.target.checked)} aria-invalid={needsConsent}
+              aria-describedby={needsConsent ? lead + '-consent-error' : undefined}>
+              {textField('site.form.consent')}
+            </ConsentField>
             {needsConsent && <p className="callback-error" id={lead + '-consent-error'} role="alert">{textField('site.form.consentError')}</p>}
           </div>
           <button className="callback-send" type="submit" disabled={pending || editing || preview || order?.invalid}>
@@ -325,4 +345,8 @@ export function LeadForm({ modal = false, project = false, careerRef, order, con
       )}
     </div>
   </section>
+  // The project enquiry stays visible next to the map on the Contacts page.
+  if (modal || project) return body
+  const kind = order ? 'order' : career ? 'career' : construction ? 'construction' : 'call'
+  return <FormDisclosure kind={kind}>{body}</FormDisclosure>
 }

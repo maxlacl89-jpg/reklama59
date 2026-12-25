@@ -159,7 +159,7 @@ function ProjectForm({ project, onDone, onCancel, pending, progress }: {
           <span>{file.name}</span>
           <button type="button" aria-label={'Убрать ' + file.name} onClick={() => setFiles(files.filter((_, i) => i !== index))}><X size={15} /></button>
         </div>)}
-        <p>Фото или видео. {videoHint}</p>
+        <p>Горизонтальные и вертикальные фото или видео. {videoHint}</p>
         <p>Новые файлы появятся в конце галереи. Порядок и кадрирование можно изменить на странице проекта.</p>
       </div>
     </fieldset>

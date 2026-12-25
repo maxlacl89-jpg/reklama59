@@ -9,7 +9,7 @@ const bundle = require('esbuild').buildSync({
   absWorkingDir: path.resolve(__dirname, '..'),
   stdin: {
     resolveDir: path.resolve(__dirname, '../src'),
-    contents: ['data/printing', 'lib/site-fields', 'lib/print-materials', 'lib/print-catalog', 'lib/item-order', 'components/site/CookieNotice']
+    contents: ['data/printing', 'lib/site-fields', 'lib/print-materials', 'lib/print-catalog', 'lib/item-order', 'components/site/CookieNotice', 'components/site/Privacy']
       .map(module => "export * from './" + module + "'").join('\n'),
   },
   bundle: true, write: false, platform: 'node', format: 'cjs', packages: 'external',
@@ -20,7 +20,7 @@ new Function('module', 'exports', 'require', bundle.outputFiles[0].text)(api, ap
 const { printTypes, printTitleKey, printPath, materialIds, materialOrder, materialPrefix,
   newPrintSlug, printStateKey, printCardKey, printOrderKey, printCatalog, printSamplesKey,
   editorSections, moveInOrder, planMaterialBatch, applyMaterialPatch, materialDestinations, placementChanges, currentChoices, materialDeletedKey, materialInventory, selectedMaterials, selectionChanges, materialLibrary, libraryPrefix, visibilityKey,
-  fields, sections, pageFields, fieldValue, matchesMaterial, CookieNotice, privacyUrl } = api.exports
+  fields, sections, pageFields, fieldValue, matchesMaterial, CookieNotice, PrivacyPage, privacyUrl } = api.exports
 
 test('each print type has a route, an editor section and selectable photos', () => {
   const photos = new Set()
@@ -468,4 +468,23 @@ test('cookie notice links to policy and handles saved and unavailable storage', 
     global.window.localStorage.getItem = () => 'yes'
     assert.equal(renderToStaticMarkup(h(CookieNotice)), '')
   } finally { delete global.window }
+})
+
+test('policy reader and standalone page share the local, editable policy', () => {
+  assert.equal(privacyUrl, '/privacy')
+  assert.equal(sections.privacy.path, privacyUrl)
+  const pages = [false, true].map(compact => renderToStaticMarkup(h(PrivacyPage, { compact })))
+  const editable = new Set(pageFields('privacy', {}).map(field => field.key))
+  for (const html of pages) {
+    assert.equal((html.match(/<section /g) || []).length, 12)
+    assert.equal((html.match(/<dd>/g) || []).length, 4)
+    assert.doesNotMatch(html, /href="https?:/)
+    for (let i = 1; i <= 12; i++) {
+      assert.ok(html.includes('href="/privacy#privacy-' + i + '"'))
+      assert.ok(html.includes('id="privacy-' + i + '"'))
+      assert.ok(editable.has('site.privacy.' + i + '.title'))
+    }
+  }
+  assert.ok(editable.has('site.privacy.6.value.3'))
+  assert.ok(editable.has('site.privacy.12.text.2'))
 })

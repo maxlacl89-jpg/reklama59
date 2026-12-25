@@ -71,6 +71,7 @@
   border-color: #514ef4;
 }
 .media-grid img, .media-clip { width: 100%; aspect-ratio: 1.65; object-fit: cover; border-radius: 8px; }
+.media-grid button > img { object-fit: contain; }
 .media-clip { position: relative; overflow: hidden; background: #101015; }
 .media-filter { display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px; }
 .media-filter button[aria-pressed=true] { background: #1813f1; color: white; border-color: #1813f1; }

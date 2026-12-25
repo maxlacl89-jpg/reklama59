@@ -5,6 +5,7 @@ import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, ImagePlus, Plu
 import { textField, useInlineEditing } from '@/components/site/InlineField'
 import { SitePhoto } from '@/components/site/SitePhoto'
 import { AnimatedField } from '@/components/site/WordReveal'
+import { PageHeader } from '@/components/site/ui'
 import { articleOrder, articlePrefix, newId, pressItems, type PressBlock, type PressItem } from '@/lib/press'
 import { useSiteSnapshot } from '@/lib/site-cms'
 import { contentKey, useSiteValue } from '@/lib/site-fields'
@@ -83,13 +84,15 @@ export function Articles() {
     if (window.confirm('Удалить статью «' + field(item.key + 'title', item.title) + '» из Пресс-центра?')) removeArticle(item)
   }
   const showIntro = editor.active || Boolean(field(contentKey('articles.intro')).trim())
-  return <div className={'press editorial-wrap' + (showIntro ? '' : ' press-compact')}>
-    <PageBlocks orderKey="site.articles.blockOrder">
+  return <div className="press press-list editorial-wrap">
+    <PageBlocks orderKey="site.articles.blockOrder" inset>
       <Block id="intro" label="Заголовок и описание">
-        <header className="press-heading">
-          <h1><AnimatedField fieldKey={contentKey('articles.heading')} heading delay={60} /></h1>
-          {showIntro && <p><AnimatedField fieldKey={contentKey('articles.intro')} delay={150} /></p>}
-        </header>
+        <div className="press-heading">
+          <PageHeader
+            title={<AnimatedField fieldKey={contentKey('articles.heading')} heading delay={60} />}
+            text={showIntro && <AnimatedField fieldKey={contentKey('articles.intro')} delay={150} />}
+          />
+        </div>
       </Block>
       <Block id="filters" label="Рубрики">
         <div className="press-bar">

@@ -5,14 +5,15 @@ import os
 import re
 import time
 from html.parser import HTMLParser
-from http.client import HTTPConnection
+from http.client import HTTPConnection, HTTPException
 from pathlib import Path
 from urllib.request import Request, urlopen
 from xml.etree import ElementTree
 
 EMPLOYER = '927627'
-URL = f'https://perm.hh.ru/search/vacancy/rss?employer_id={EMPLOYER}&per_page=100&order_by=publication_time'
+FEED_PATH = f'/search/vacancy/rss?employer_id={EMPLOYER}&per_page=100&order_by=publication_time'
 POLL_SECONDS = 15 * 60
+RETRY_SECONDS = 2 * 60
 REQUEST_SECONDS = 5
 FILES = (Path('/site/vacancies.json'), Path('/preview/vacancies.json'))
 MAX_BYTES = 2_000_000
@@ -60,14 +61,23 @@ def parse_feed(raw):
     return jobs
 
 
-def fetch():
-    request = Request(URL, headers={'User-Agent': 'Reklama59Career/1.0 (https://rpkreklama59.ru)',
-                                    'Accept': 'application/rss+xml, application/xml'})
-    with urlopen(request, timeout=20) as response:
+def fetch_from(host):
+    request = Request(f'https://{host}{FEED_PATH}', headers={
+        'User-Agent': 'Reklama59Career/1.0 (https://rpkreklama59.ru)',
+        'Accept': 'application/rss+xml, application/xml'})
+    with urlopen(request, timeout=10) as response:
         if response.status != 200 or response.headers.get_content_type() not in (
                 'application/rss+xml', 'application/xml', 'text/xml'):
             raise ValueError('Unexpected response')
         return parse_feed(response.read(MAX_BYTES + 1))
+
+
+def fetch():
+    try:
+        return fetch_from('hh.ru')
+    except (OSError, HTTPException, ValueError, ElementTree.ParseError) as error:
+        logging.warning('hh.ru: %s. Trying perm.hh.ru', error)
+        return fetch_from('perm.hh.ru')
 
 
 def reconcile(previous, active, missing):
@@ -164,7 +174,7 @@ def main():
             previous = jobs
             jobs, missing, ok = synchronize(jobs, missing)
             changes = changed_jobs(previous, jobs) if ok else {}
-            next_check = time.monotonic() + POLL_SECONDS
+            next_check = time.monotonic() + (POLL_SECONDS if ok else RETRY_SECONDS)
             try:
                 sync_status(finished=request, succeeded=ok, **changes)
             except Exception:

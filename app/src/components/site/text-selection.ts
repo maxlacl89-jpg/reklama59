@@ -14,7 +14,7 @@ export function selectedRange(node: HTMLElement): TextRange | undefined {
   return { start, end: start + range.toString().length }
 }
 
-function domRange(node: HTMLElement, offsets: TextRange) {
+export function domRange(node: HTMLElement, offsets: TextRange) {
   const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT)
   const range = document.createRange()
   let offset = 0

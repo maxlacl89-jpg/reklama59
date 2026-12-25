@@ -17,14 +17,16 @@ import { readStudioVideo, videoAccept, videoHint } from '@/lib/studio-video'
 import type { CmsPhoto, CmsContent, CmsDraft, CmsPatch } from '@/lib/site-cms'
 import { StudioMotionPreview } from '@/components/site/StudioMotion'
 import { ProjectMediaPicker } from '@/components/site/ProjectMediaPicker'
-import { editorField, editorSections, fieldValue, isSlidePhoto, orderedHero, heroPhotoKey, pageFields, photoProject, placementVideo, projectCase, projectLinkMode, resolveProjectPhoto } from '@/lib/site-fields'
+import { editorField, editorSections, fieldValue, isSlidePhoto, isTourMedia, orderedHero, heroPhotoKey, pageFields, photoProject, placementVideo, projectCase, projectLinkMode, resolveProjectPhoto, tourGalleryData } from '@/lib/site-fields'
 import { projectPreviewVideo } from '@/lib/studio-gallery'
 import { directionSliders } from '@/lib/project-slider'
 import { Download, GitBranch, LogOut } from 'lucide-react'
 import { gitJob, runGit } from '@/lib/git-sync'
 import CallbackInbox from './CallbackInbox'
 import CrmSettings from './CrmSettings'
+import CurtainEditor from './CurtainEditor'
 import MaterialCatalog from './MaterialCatalog'
+import { FormSpelling, Spelling } from '@/components/site/Spelling'
 import './Admin.css'
 
 function DialogText({ value, raw, disabled, canFormat, blockOnly, allowLinks, onChange, onFormat }: {
@@ -140,6 +142,7 @@ export default function EditorSession({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState(false)
   const [blockPanel, setBlockPanel] = useState<HTMLDivElement | null>(null)
   const [crmOpen, setCrmOpen] = useState(false)
+  const [curtainOpen, setCurtainOpen] = useState(false)
   const [materialsOpen, setMaterialsOpen] = useState(false)
   const [savedPreview, setSavedPreview] = useState(0)
   const returnTo = new URLSearchParams(location.search).get('return') || '/'
@@ -222,7 +225,7 @@ export default function EditorSession({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (selected || settings || savedPreview) dialog.current?.showModal()
   }, [selected, settings, savedPreview])
-  useEffect(() => { setSelected(''); setSettings(false); setCrmOpen(false); setMaterialsOpen(false); setSavedPreview(0); setTarget(null) }, [location.pathname])
+  useEffect(() => { setSelected(''); setSettings(false); setCrmOpen(false); setCurtainOpen(false); setMaterialsOpen(false); setSavedPreview(0); setTarget(null) }, [location.pathname])
   useEffect(() => {
     if (!active || selected || settings || !target) { setTarget(null); return }
     target.setAttribute('data-formatting', '')
@@ -354,6 +357,7 @@ export default function EditorSession({ children }: { children: ReactNode }) {
     void run(async () => {
       const state = await siteAdmin(op, server.revision, op === 'save' ? draft : undefined)
       if (!sessionId.current) return
+      setTarget(null)
       setServer(state); setDraft(state.draft)
       if (op !== "save") await published.refresh()
       setNotice({ save: 'Черновик сохранён', publish: 'Сайт опубликован', rollback: 'Предыдущая версия восстановлена' }[op])
@@ -440,7 +444,7 @@ export default function EditorSession({ children }: { children: ReactNode }) {
   const video = isCard ? projectPreviewVideo(draft, ownProject) : videoKey ? placementVideo(draft, selected, videoKey) : undefined
   const frame = video ?? photo
   const mode = projectLinkMode(selected)
-  const blockOrder = 'site.' + section.replace(/^(direction|studio|print)-/, '$1.') + '.blockOrder'
+  const blockOrder = 'site.' + section.replace(/^(direction|studio|print|project|tour)-/, '$1.') + '.blockOrder'
   const hasSlider = section === 'home' || section === 'company' || section.startsWith('studio-') || directionSliders.has(section)
   const sliderBlock = section === 'home' ? 'featured' : section.startsWith('studio-') ? 'portfolio' : 'projects'
   const projectCover = section.startsWith('project-') && contextual.find(item => item.videoKey && item.key.endsWith('.cover'))
@@ -460,11 +464,19 @@ export default function EditorSession({ children }: { children: ReactNode }) {
   return <PublishedSite.Provider value={{ ...published, content: draft, urls, annotate: active }}>
     <InlineEditing.Provider value={{ active, preview: !writing, blockPanel, busy, change, changeBatch, upload, uploadVideo, focusText, choose, openCrm, openMaterials }}>
       {children}
+      {active && <FormSpelling />}
       {materialsOpen && <MaterialCatalog onClose={() => setMaterialsOpen(false)} onBatch={changeBatch} />}
       {crmOpen && <CrmSettings onClose={() => setCrmOpen(false)} />}
+      {curtainOpen && <CurtainEditor onClose={() => setCurtainOpen(false)} onApply={changeBatch} />}
       <div className="editor-shelf">
       {active && activeType && !settings && !selected && !savedPreview && (
         <aside className="type-dock" data-top={dockTop} aria-label="Оформление выделенного текста" data-lenis-prevent>
+          {target && <Spelling key={activeKey} node={target} disabled={busy}
+            text={typeof draft[activeKey] === 'string' ? draft[activeKey] : target.textContent ?? ''}
+            replace={(next, caret) => {
+              clearSelection()
+              change(activeKey, next, target.textContent ?? '', caret)
+            }} />}
           <TypeControls key={activeType + (selection ? ':' + selection.start + ':' + selection.end : '')} value={draft[activeType]} disabled={busy}
             target={target} selection={selection} onClearSelection={clearSelection}
             text={typeof draft[activeKey] === 'string' ? draft[activeKey] : target?.textContent ?? ''}
@@ -477,6 +489,8 @@ export default function EditorSession({ children }: { children: ReactNode }) {
         <div className="inline-actions">
           <button onClick={toggleWriting} aria-pressed={writing}>{writing ? 'Просмотр' : 'Править'}</button>
           <button onClick={() => {setWriting(true); setSettings(true)}}>Страница</button>
+          <button type="button" disabled={busy} aria-haspopup="dialog"
+            onClick={() => { setTarget(null); setCurtainOpen(true) }}>Шторка</button>
           <button disabled={busy} onClick={openCrm}>CRM-формы</button>
           <CallbackInbox />
           <button disabled={busy || !dirty || Boolean(tooLong)} onClick={() => mutate('save')}>Сохранить</button>
@@ -517,10 +531,13 @@ export default function EditorSession({ children }: { children: ReactNode }) {
               change(selected, href ?? (field.value ? '' : undefined))
               dialog.current?.close()
             }} /> : field.photo ? <>
+            {selected.startsWith('site.tour.') && isTourMedia(selected) && Array.from(tourGalleryData(draft).shared.values()).some(source => source.key === selected) &&
+              <p className="text-sm text-neutral-600">Этот материал связан с общей страницей «Бизнес-экскурсии». Изменения применятся в обеих галереях.</p>}
             {video?.motion ? <div className="inline-thumb relative overflow-hidden"><StudioMotionPreview variant={video.motion} /></div>
               : video?.object ? <video key={video.object} className="inline-thumb" src={urls[video.object]}
               style={{objectPosition: video.x+'% '+video.y+'%'}} controls playsInline muted autoPlay loop />
-              : previewSrc && <img className="inline-thumb" src={previewSrc} alt={photo.alt} style={{objectPosition: photo.x+'% '+photo.y+'%'}} />}
+              : previewSrc && <img className="inline-thumb" src={previewSrc} alt={photo.alt}
+                style={ownProject ? { objectFit: 'contain', height: 'min(28vh, 240px)' } : { objectPosition: photo.x+'% '+photo.y+'%' }} />}
             <ProjectMediaPicker key={selected} fieldKey={selected} videoKey={videoKey} disabled={busy} onVideo={clip => {
               if (!videoKey) return
               const cover = clip.project && projectCase(clip.project).coverKey
@@ -545,7 +562,7 @@ export default function EditorSession({ children }: { children: ReactNode }) {
               const file = event.target.files?.[0]; event.target.value = ''; if (!file) return
               void run(async () => {
                 if (videoKey && !file.type.startsWith('image/')) {
-                  const { object, poster } = await uploadVideo(file, !previewSrc && !builtinMotion)
+                  const { object, poster } = await uploadVideo(file, isTourMedia(selected) || (!previewSrc && !builtinMotion))
                   if (poster) change(selected, { object: poster, alt: photo.alt, x: 50, y: 50 })
                   change(videoKey, { object, alt: frame.alt, x: frame.x, y: frame.y,
                     linkedPhoto: mode === 'linked' && !poster ? photo.projectPhoto : undefined })
@@ -556,11 +573,12 @@ export default function EditorSession({ children }: { children: ReactNode }) {
                 if (videoKey) change(videoKey, undefined)
               })
             }} /></label>
+            {ownProject && !video && <p className="text-sm text-neutral-600">Вертикальные фото на странице проекта показываются целиком. В карточках и слайдерах используется выбранный кадр.</p>}
             {videoKey && <p className="text-sm text-neutral-600" role="status">{busy ? 'Загружаем файл…' : videoHint + ' Видео повторяется без звука, пока видно на экране.'}</p>}
             {video && draft[videoKey] && <button type="button" disabled={busy} onClick={() => change(videoKey, undefined)}>{video.motion ? 'Убрать анимацию' : 'Убрать видео'} и вернуть обложку</button>}
             {isSlidePhoto(selected) && (current || draft[videoKey]) && <button type="button" disabled={busy}
               onClick={() => { change(selected, undefined); change(videoKey, undefined) }}>Вернуть исходную обложку слайда</button>}
-            <label>Описание<input disabled={busy} maxLength={1000} value={frame.alt} onChange={event => change(video ? videoKey : selected,{...frame,alt:event.target.value})} /></label>
+            <label>Описание<input data-spelling disabled={busy} maxLength={1000} value={frame.alt} onChange={event => change(video ? videoKey : selected,{...frame,alt:event.target.value})} /></label>
             {!video?.motion && (['x','y'] as const).map(axis => <label key={axis}>{axis==='x' ? 'Кадр по горизонтали' : 'Кадр по вертикали'}<input type="range" min="0" max="100" disabled={busy} value={frame[axis]} onChange={e=>change(video ? videoKey : selected,{...frame,[axis]:Number(e.target.value)})} /></label>)}
           </> : <DialogText key={selected} disabled={busy}
             allowLinks={dialogLinks}
@@ -579,6 +597,16 @@ export default function EditorSession({ children }: { children: ReactNode }) {
           {(section === 'direction-print' || section.startsWith('print-')) &&
             <button type="button" disabled={busy} onClick={openMaterials}>Общий каталог материалов</button>}
           <div ref={setBlockPanel} />
+          {active && (section === 'excursions' || section.startsWith('tour-')) && blockVisible(draft, blockOrder, 'speakers') &&
+            <button type="button" disabled={busy} onClick={() => {
+              dialog.current?.close()
+              document.getElementById('speaker-manager')?.click()
+            }}>Управление спикерами</button>}
+          {active && (section === 'excursions' || section.startsWith('tour-')) && blockVisible(draft, blockOrder, 'gallery') &&
+            <button type="button" disabled={busy} onClick={() => {
+              dialog.current?.close()
+              document.getElementById('tour-gallery')?.scrollIntoView({ block: 'start' })
+            }}>Фото и видео · Как это было</button>}
           {section.startsWith('print-') && blockVisible(draft, blockOrder, 'materials') && <button type="button" onClick={() => {
             dialog.current?.close()
             document.getElementById('materials')?.scrollIntoView({ block: 'start' })
@@ -599,6 +627,10 @@ export default function EditorSession({ children }: { children: ReactNode }) {
             dialog.current?.close()
             document.getElementById('catalog-order')?.scrollIntoView({ block: 'start' })
           }}>Порядок проектов</button>}
+          {projectCover && blockVisible(draft, blockOrder, 'gallery') && <button type="button" onClick={() => {
+            dialog.current?.close()
+            document.getElementById('project-gallery-layout')?.scrollIntoView({ block: 'start' })
+          }}>Расположение фото в галерее</button>}
           {projectCover && <label>Обложка и галерея<select value="" onChange={event => choose(event.target.value)}>
             <option value="">Выбрать фото или видео</option>
             {contextual.filter(item => item.videoKey).map(item =>
@@ -622,10 +654,16 @@ export default function EditorSession({ children }: { children: ReactNode }) {
                 <option key={f.key} value={f.key}>{f.label.slice('Направления · '.length)}</option>)}
             </select></label>
           </>}
-          {hasSlider && blockVisible(draft, blockOrder, sliderBlock) && <button type="button" onClick={() => {
-            dialog.current?.close()
-            document.getElementById('project-slider-editor')?.scrollIntoView({ block: 'start' })
-          }}>{section === 'home' ? 'Выбранные проекты' : 'Проекты в слайдере'}</button>}
+          {hasSlider && blockVisible(draft, blockOrder, sliderBlock) && <>
+            <button type="button" onClick={() => {
+              dialog.current?.close()
+              document.getElementById('project-slider-editor')?.scrollIntoView({ block: 'start' })
+            }}>{section === 'home' ? 'Выбранные проекты' : 'Проекты в слайдере'}</button>
+            <button type="button" onClick={() => {
+              dialog.current?.close()
+              document.getElementById('project-slider-height')?.scrollIntoView({ block: 'start' })
+            }}>Высота слайдера</button>
+          </>}
           <label>Свойства и поля страницы<select value="" onChange={e=>choose(e.target.value)}>
             <option value="">Выбрать поле</option>{contextual.map(f=><option key={f.key} value={f.key}>{f.label.slice(0,85)}</option>)}
           </select></label>

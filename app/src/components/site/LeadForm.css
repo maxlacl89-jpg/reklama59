@@ -176,7 +176,7 @@
 .callback-extra textarea { margin-top: 12px; font-size: 16px; resize: vertical; }
 .callback-consent {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 11px;
   color: #52555d;
   font-size: 13px;

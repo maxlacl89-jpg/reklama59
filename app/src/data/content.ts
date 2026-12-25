@@ -432,11 +432,11 @@ export const DEFAULT_CONTENT: SiteContent = {
     riTitle: 'Виды конструкций',
     riText:
       'От эскиза до монтажа. Оформляем фасады, помогаем с навигацией и создаём объекты для городских пространств.',
-    riImage: '/projects/sibur/2.jpg',
+    riImage: '/brand/signage/stele.jpg',
     metalTitle: 'Металлопрокат',
     metalText:
       'Выберите размеры и количество. Менеджер подтвердит цену, наличие и срок поставки.',
-    metalImage: '/brand/production-metal.jpg',
+    metalImage: '/brand/metal/cover-steel.jpg',
     metalProducts: [
       'Сортовой прокат',
       'Трубы',

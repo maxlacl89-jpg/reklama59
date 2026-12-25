@@ -14,7 +14,7 @@ const bundle = require('esbuild').buildSync({
       'data/content', 'data/studio', 'lib/site-cms', 'lib/site-fields', 'lib/project-slider',
       'lib/project-placements', 'lib/project-media', 'lib/studio-gallery', 'lib/tours', 'lib/project-catalog', 'lib/item-order',
       'components/site/InlineField', 'components/site/ProjectCarousel', 'components/site/StudioGalleryEditor',
-      'components/site/ProjectSliderEditor',
+      'components/site/ProjectSliderEditor', 'components/site/ProjectTags', 'lib/project-tags', 'lib/gallery-rows',
     ].map(module => "export * from './" + module + "'").join('\n'),
   },
   bundle: true, write: false, platform: 'node', format: 'cjs', packages: 'external',
@@ -24,12 +24,154 @@ const api = { exports: {} }
 new Function('module', 'exports', 'require', bundle.outputFiles[0].text)(api, api.exports, require)
 const {
   PROJECTS, InlineEditing, PublishedSite, ProjectCarousel, ProjectSliderEditor, StudioGalleryEditor, studioServices,
-  directionSliders, sliderItems, sliderOrderKey, studioGallery, studioWorkKey, studioOrderKey,
+  directionSliders, sliderItems, sliderOrderKey, sliderHeights, sliderHeightStyle, studioGallery, studioWorkKey, studioOrderKey,
   fieldValue, placementVideo, projectCase, projectGallery, pageFields, galleryCover, tourList,
   heroPhotoKey, orderedHero, homeDirections, homeDirectionPhoto, projectClips,
 } = api.exports
 
 const frame = { x: 50, y: 50, alt: '' }
+const { ProjectTags, projectTags, addProjectTag, setProjectTagRemoved, editorField, galleryLayout, DIRECTIONS } = api.exports
+const { galleryRows, gallerySpacing, setGalleryMode, setGalleryRow } = api.exports
+
+test('gallery gaps are independent per project, survive layout changes and can be reset separately', () => {
+  const data = projectCase(PROJECTS.find(p => p.slug === 'sibur'))
+  const prefix = data.galleryPrefix
+  const { row, column } = gallerySpacing({}, prefix)
+  assert.equal(row.value, undefined)
+  assert.equal(column.value, undefined)
+  const items = projectGallery(data, {}).indices.map(id => ({ key: prefix + id, portrait: true }))
+  const saved = applyCmsPatch({}, { [row.key]: '0', [column.key]: '32' })
+  const changed = published(applyCmsPatch(saved, setGalleryMode(galleryRows(saved, prefix, items), 'two')))
+  assert.equal(gallerySpacing(changed, prefix).row.value, 0)
+  assert.equal(gallerySpacing(changed, prefix).column.value, 32)
+  assert.deepEqual(gallerySpacing(changed, 'site.project.other.images.'), gallerySpacing({}, 'site.project.other.images.'))
+  assert.deepEqual(projectGallery(data, changed), projectGallery(data, {}))
+  const reset = applyCmsPatch(changed, { [column.key]: undefined })
+  assert.equal(gallerySpacing(reset, prefix).row.value, 0)
+  assert.equal(gallerySpacing(reset, prefix).column.value, undefined)
+  assert.equal(galleryRows(reset, prefix, items).preset, 'two')
+})
+
+test('gallery gaps reject invalid CMS content and bound excessive pixel values', () => {
+  const prefix = 'site.project.p-123456789abc.images.'
+  const { row, column } = gallerySpacing({}, prefix)
+  for (const raw of ['', ' ', '-2', '1rem', 'NaN', '0; color:red', frame]) {
+    assert.equal(gallerySpacing({ [column.key]: raw }, prefix).column.value, undefined)
+  }
+  const large = gallerySpacing({ [row.key]: '9999', [column.key]: '9999' }, prefix)
+  assert.equal(large.row.value, row.max)
+  assert.equal(large.column.value, column.max)
+})
+
+test('gallery presets only affect the current project, leave an odd last item full and reset to automatic', () => {
+  const project = PROJECTS.find(p => p.slug === 'sibur')
+  const data = projectCase(project)
+  const items = projectGallery(data, {}).indices.map(id => ({key:data.galleryPrefix + id, portrait:true}))
+  let content = { 'site.project.other.images.layout': 'one' }
+  const read = () => galleryRows(content, data.galleryPrefix, items)
+  const choose = choice => { content = JSON.parse(JSON.stringify(applyCmsPatch(content, setGalleryMode(read(), choice)))) }
+  const layout = () => read().rows.map(row => row.layout)
+  assert.deepEqual(layout(), ['portrait','single'])
+  choose('one')
+  assert.deepEqual(layout(), ['full','full','full'])
+  choose('two')
+  assert.deepEqual(layout(), ['paired','full'])
+  assert.deepEqual(projectGallery(data, content), projectGallery(data, {}))
+  content = applyCmsPatch(content, setGalleryRow(read(), 1, 'two'))
+  assert.deepEqual(layout(), ['full','paired'])
+  choose('auto')
+  assert.deepEqual(layout(), ['portrait','single'])
+  assert.deepEqual(content, { 'site.project.other.images.layout': 'one' })
+})
+
+test('changing the first landscape row does not shift later automatic pairs', () => {
+  const prefix = 'site.project.test.images.'
+  const items = Array.from({length:6}, (_, i) => ({key:prefix + i, portrait:false}))
+  let content = {}
+  const read = () => galleryRows(content, prefix, items)
+  content = applyCmsPatch(content, setGalleryRow(read(), 0, 'one'))
+  assert.deepEqual(read().rows.map(row => row.layout), ['full','half','wide','half'])
+  content = applyCmsPatch(content, setGalleryRow(read(), 0, 'two'))
+  assert.deepEqual(read().rows.map(row => row.layout), ['paired','full','wide','half'])
+})
+
+test('mixed gallery rows follow media IDs when changing the order, adding video or removing a photo', () => {
+  const prefix = 'site.project.p-123456789abc.images.'
+  const items = [3,0,9,7].map((id,i)=>({key:prefix + id, portrait:i%2===0}))
+  let content = {[prefix+'9.video']:video}
+  const read = () => galleryRows(content, prefix, items)
+  const change = (i,mode) => { content = applyCmsPatch(content, setGalleryRow(read(), i, mode)) }
+  change(0,'two')
+  change(1,'two')
+  assert.deepEqual(read().rows.map(row=>row.size),[2,2])
+  change(0,'one')
+  assert.deepEqual(read().rows.map(row=>row.layout),['full','full','paired'])
+  items.reverse()
+  assert.deepEqual(read().rows.map(row=>row.layout),['paired','full','full'])
+  items.shift()
+  assert.deepEqual(read().rows.map(row=>row.layout),['full','full','full'])
+  change(1,'two')
+  assert.deepEqual(read().rows.map(row=>row.layout),['full','paired'])
+  assert.equal(content[prefix+'9.video'],video)
+})
+
+test('direction headings are independent even with a published shared title', () => {
+  const content = { 'site.directions.offer': 'Старый общий текст', 'site.direction.prom.offer': 'Для завода' }
+  const titles = DIRECTIONS.filter(d => d.guide).map(({slug}) => {
+    const key = 'site.direction.' + slug + (slug === 'print' ? '.types' : '.offer')
+    const fields = pageFields('direction-' + slug, content)
+    assert.ok(fields.some(item => item.key === key))
+    assert.equal(fields.filter(f => /\.step\.\d+\.title$/.test(f.key)).length, 5)
+    const title = fieldValue({content, urls:{}}, key)
+    assert.ok(title && title !== content['site.directions.offer'])
+    assert.equal(title === 'Для завода', slug === 'prom')
+    return title
+  })
+  assert.equal(new Set(titles).size, 9)
+})
+
+test('mixed project galleries pair consecutive portraits without reordering or cropping them', () => {
+  assert.deepEqual(galleryLayout([]), [])
+  assert.deepEqual(galleryLayout([false, false, false, false, false]), ['wide','half','half','wide','wide'])
+  assert.deepEqual(galleryLayout([true, true, true, false, true]), ['portrait','portrait','single','wide','single'])
+  assert.deepEqual(galleryLayout([false, true, true, false, false, false]), ['wide','portrait','portrait','wide','half','half'])
+})
+
+for (const slug of ['aviateh', 'p-123456789abc']) {
+  test(slug + ' · project work tags can be added, moved, removed down to zero, and restored', () => {
+    let content = {
+      'site.project.aviateh.tags.1': 'УБРАТЬ',
+      'site.project.aviateh.tagOrder': '2,0,1',
+      'site.project.p-123456789abc.kind': 'case',
+    }
+    const project = projectBySlug(content, slug)
+    const list = () => projectTags(project, content)
+    function update(patch) { content = JSON.parse(JSON.stringify(applyCmsPatch(content, patch))) }
+    const view = active => renderToStaticMarkup(h(PublishedSite.Provider, { value: {content, urls:{}} },
+      h(InlineEditing.Provider, { value: {active, busy:false} }, h(ProjectTags, {project}))))
+    assert.doesNotMatch(view(false), /УБРАТЬ/)
+    if (slug === 'aviateh') {
+      assert.deepEqual(list().items.filter(t=>!t.removed).map(t=>t.id), ['2','0'])
+      update(setProjectTagRemoved(list().items.find(t=>t.marked), false))
+      assert.match(view(false), /Стелла/)
+    }
+    assert.ok(addProjectTag(list(), '  ').error)
+    update(addProjectTag(list(), '  Печать на стекле ').patch)
+    assert.ok(addProjectTag(list(), 'печать на стекле').error)
+    const tag = list().items.at(-1)
+    assert.equal(editorField(tag.key).section, 'project-' + slug)
+    update({ [list().order]: moveInOrder(list().allIds, list().allIds.length-1, 0).join(',') })
+    assert.equal(list().items[0].key, tag.key)
+    assert.match(view(false), /Печать на стекле/)
+    assert.ok(pageFields('project-' + slug,content).some(f=>f.key===tag.key))
+    for (const item of list().items) update(setProjectTagRemoved(item, true))
+    assert.equal(view(false), '')
+    assert.match(view(true), /Добавить вид работ/)
+    assert.ok(!pageFields('project-' + slug,content).some(f=>f.key.startsWith(list().prefix)))
+    update(setProjectTagRemoved(tag, false))
+    assert.match(view(false), /Печать на стекле/)
+  })
+}
 const photo = { ...frame, projectPhoto: 'site.project.bereg.images.0' }
 const video = { ...frame, object: 'sample.mp4' }
 const urls = { 'sample.mp4': '/sample.mp4' }
@@ -46,6 +188,49 @@ const sliders = [
   ['home', 'home'], ['company', 'company'], ...directionSliders,
   ...studioServices.map(service => ['studio-' + service.slug, service]),
 ]
+
+test('carousel heights are local to each page and device, survive reordering and reset independently', () => {
+  const keys = new Set()
+  for (const [section, slider] of sliders) {
+    const items = sliderItems(slider, {})
+    if (slider === 'home') assert.match(render({}, true, h(ProjectSliderEditor, { slider, items })), /project-slider-height/)
+    const { desktop, mobile } = sliderHeights(slider, {})
+    assert.equal(desktop.value, undefined)
+    assert.equal(mobile.value, undefined)
+    keys.add(desktop.key)
+    keys.add(mobile.key)
+    const order = sliderOrderKey(slider)
+    const data = published({ [desktop.key]: '510', [mobile.key]: '336', [order]: 'orbita,sibur' })
+    const slides = sliderItems(slider, data).map(item => ({ ...item, link: '/projects/' + item.project.slug }))
+    const carousel = slider === 'home' ? null : h(ProjectCarousel, { slider, slides, label: section })
+    for (const active of [true, false]) {
+      const html = render(data, active, carousel ?? h('section', { style: sliderHeightStyle(sliderHeights(slider, data)) },
+        active && h(ProjectSliderEditor, { slider, items: slides })))
+      assert.match(html, /--carousel-height:510px/)
+      assert.match(html, /--carousel-mobile-height:336px/)
+      assert.equal(html.includes('id="project-slider-height"'), active)
+    }
+    const reset = applyCmsPatch(data, { [desktop.key]: undefined, [order]: 'sibur,orbita' })
+    assert.equal(sliderHeights(slider, reset).desktop.value, undefined)
+    assert.equal(sliderHeights(slider, reset).mobile.value, 336)
+    if (carousel) assert.doesNotMatch(render(reset, false, carousel), /--carousel-height:/)
+    else assert.equal(sliderHeightStyle(sliderHeights(slider, reset))['--carousel-height'], undefined)
+  }
+  assert.equal(keys.size, 34)
+})
+
+test('carousel height accepts only bounded pixel values and ignores malformed settings', () => {
+  const { desktop, mobile } = sliderHeights('company', {})
+  const read = value => sliderHeights('company', { [desktop.key]: value, [mobile.key]: value })
+  for (const raw of ['', ' ', 'auto', '-10', '300px', '50%', '300; color:red', photo]) {
+    assert.deepEqual(read(raw), sliderHeights('company', {}))
+  }
+  assert.equal(read('1').desktop.value, desktop.min)
+  assert.equal(read('0').mobile.value, mobile.min)
+  assert.equal(read('9999').desktop.value, desktop.max)
+  assert.equal(read('9999').mobile.value, mobile.max)
+})
+
 for (const [section, slider] of sliders) {
   test(section + ' slider resolves the same media in the editor and public snapshot', () => {
     const order = sliderOrderKey(slider)

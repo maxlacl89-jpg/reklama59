@@ -32,7 +32,7 @@ export function MenuOrderEditor() {
     </label>
     <p>Перетащите строку на нужное место.
       {list === 'menu' && ' На внутренних страницах кнопка контактов остаётся справа.'}
-      {list === 'footerDirections' && ' В подвале видны первые шесть направлений.'}
+      {list === 'footerDirections' && ' В подвале список раскрывается по нажатию на «Направления».'}
     </p>
     <ol>
       <OrderedItems key={list} items={navLists[list].ids} id={id => id} orderKey={navOrderKey(list)} label="Ссылка">

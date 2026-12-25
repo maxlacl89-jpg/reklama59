@@ -1,17 +1,14 @@
-import { privacyUrl } from './CookieNotice'
-import { textField, contentField, useInlineEditing } from '@/components/site/InlineField'
+import { textField, useInlineEditing } from '@/components/site/InlineField'
 import { TextPlacement } from '@/lib/typography'
 import { SitePhoto } from '@/components/site/SitePhoto'
 import { useSiteValue } from '@/lib/site-fields'
-import { useSiteSnapshot, legacyEditor, safeLink, textAt } from '@/lib/site-cms'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useSiteSnapshot, legacyEditor } from '@/lib/site-cms'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigationType } from 'react-router'
-import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowUpRight, Download, PenLine, RotateCcw, Upload, X } from 'lucide-react'
 import { Root as DialogRoot, Trigger as DialogTrigger } from '@radix-ui/react-dialog'
-import { navDirections, navIds } from '@/lib/item-order'
+import { navIds } from '@/lib/item-order'
 import { useContent } from '@/lib/content'
-import { Brackets } from './ui'
 import { studioPath } from '@/data/studio'
 import { backTarget, visit } from '@/lib/back-navigation'
 import { BackLink } from './BackLink'
@@ -85,67 +82,7 @@ export function Header({ onHome }: { onHome: () => void }) {
   )
 }
 
-/* ===================== ПОДВАЛ ===================== */
-
-export function Footer() {
-  const { content: directions } = useSiteSnapshot()
-  const { t } = useContent()
-  return (
-    <TextPlacement.Provider value="footer">
-    <footer className="bg-[#16150F] text-white">
-      <div className="mx-auto w-full max-w-[1400px] px-5 pb-10 pt-16 md:px-8 md:pt-20">
-        <div className="grid gap-12 md:grid-cols-[1.5fr_1fr_1fr_1.2fr]">
-          <div>
-            <div className="flex items-center gap-3">
-              <Brackets className="h-9 w-9" />
-              <span className="font-display text-xl font-extrabold tracking-tight">{contentField('brand.title')}</span>
-            </div>
-            <p className="mt-5 max-w-xs text-sm leading-relaxed text-white/50">
-              {contentField('brand.tagline')}{textField('site.shared.tagline')}</p>
-          </div>
-          <div>
-            <h4 className="mb-4 text-xs font-bold uppercase tracking-[0.25em] text-white/40">{textField('site.shared.directions')}</h4>
-            <div className="grid gap-2">
-              {navDirections(directions, 'footerDirections').slice(0, 6).map((d) => (
-                <Link key={d.slug} to={safeLink(textAt(directions, `card.${d.slug}.link`, ''), `/directions/${d.slug}`)} className="text-sm text-white/65 transition-colors hover:text-white">
-                  {textField(`card.${d.slug}.title`, d.menu)}
-                </Link>
-              ))}
-            </div>
-          </div>
-          <div>
-            <h4 className="mb-4 text-xs font-bold uppercase tracking-[0.25em] text-white/40">{textField('site.shared.company')}</h4>
-            <div className="grid gap-2">
-              {navIds(directions, 'footerCompany').map(id => (
-                <Link key={id} to={'/' + id} className="text-sm text-white/65 transition-colors hover:text-white">
-                  {textField('site.shared.' + (id === 'company' ? 'about' : id))}
-                </Link>
-              ))}
-            </div>
-          </div>
-          <div>
-            <h4 className="mb-4 text-xs font-bold uppercase tracking-[0.25em] text-white/40">{textField('site.shared.contacts')}</h4>
-            <div className="grid gap-2 text-sm text-white/65">
-              {navIds(directions, 'footerContacts').map(id => {
-                const value = contentField('contacts.' + id)
-                if (id !== 'phone' && id !== 'email') return <span key={id}>{value}</span>
-                const href = id === 'phone' ? 'tel:' + t('contacts.phone').replace(/[^+\d]/g, '') : 'mailto:' + t('contacts.email')
-                return <a key={id} href={href} className="transition-colors hover:text-white">{value}</a>
-              })}
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-14 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-6 text-xs text-white/40">
-          <span>{textField('site.auto.copyright', '© ' + new Date().getFullYear())}{' '}<TextPlacement.Provider value="copyright">{contentField('brand.title')}</TextPlacement.Provider>{' '}{textField('site.shared.companyType')}</span>
-          <a href={privacyUrl} target="_blank" rel="noopener noreferrer" className="hover:text-white">{textField('site.shared.privacy')}</a>
-          <Link to={`/admin?return=${encodeURIComponent(window.location.pathname)}`} className="hover:text-white">{textField('site.shared.employeeLogin')}</Link>
-        </div>
-      </div>
-    </footer>
-    </TextPlacement.Provider>
-  )
-}
+export { Footer } from './Footer'
 
 /* ===================== ОБОЛОЧКА СТРАНИЦЫ + ПЕРЕХОД ===================== */
 
@@ -181,66 +118,7 @@ export function PageShell({ children, pageKey }: { children: React.ReactNode; pa
     }
   }, [pageKey])
 
-  return (
-    <motion.main
-      key={pageKey}
-      initial={{ opacity: 0, y: 24 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -16 }}
-      transition={{ duration: 0.35, ease: 'easeOut' }}
-    >
-      {children}
-    </motion.main>
-  )
-}
-
-/* шторка при переходе между страницами: каскад цветных полос */
-export function TransitionCurtain() {
-  const location = useLocation()
-  const [active, setActive] = useState(false)
-  const previousPath = useRef(location.pathname)
-
-  useEffect(() => {
-    if (previousPath.current === location.pathname) return
-    previousPath.current = location.pathname
-    const start = window.requestAnimationFrame(() => setActive(true))
-    const tm = window.setTimeout(() => setActive(false), 620)
-    return () => {
-      window.cancelAnimationFrame(start)
-      window.clearTimeout(tm)
-    }
-  }, [location.pathname])
-
-  return (
-    <AnimatePresence>
-      {active && (
-        <div className="pointer-events-none fixed inset-0 z-[80] flex" aria-hidden="true">
-          {[
-            { bg: '#16150F', d: 0 },
-            { bg: '#1813F1', d: 0.07 },
-            { bg: '#F44B43', d: 0.14 },
-          ].map((s, i) => (
-            <motion.div
-              key={i}
-              className="h-full flex-1"
-              style={{ background: s.bg, originY: 0 }}
-              initial={{ scaleY: 0 }}
-              animate={{ scaleY: [0, 1, 1, 0] }}
-              transition={{ duration: 0.62, times: [0, 0.34, 0.62, 1], delay: s.d, ease: ['easeIn', 'linear', 'linear', 'easeOut'] }}
-            />
-          ))}
-          <motion.div
-            className="absolute inset-0 flex items-center justify-center"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: [0, 1, 1, 0], scale: [0.5, 1, 1, 0.7], rotate: [-14, 0, 0, 10] }}
-            transition={{ duration: 0.62, times: [0, 0.3, 0.66, 1], delay: 0.1, ease: 'easeInOut' }}
-          >
-            <Brackets className="h-20 w-20" />
-          </motion.div>
-        </div>
-      )}
-    </AnimatePresence>
-  )
+  return <main key={pageKey}>{children}</main>
 }
 
 /* ===================== ПАНЕЛЬ РЕДАКТОРА ===================== */

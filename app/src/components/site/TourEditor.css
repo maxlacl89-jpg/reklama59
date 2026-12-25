@@ -25,19 +25,113 @@
   cursor: pointer;
 }
 .tour-back-edit:hover { color: #1813f1; background: #e4e3ff; }
-.tour-presenters {
-  margin-top: 24px;
-  border: 1px solid #d5d7d4;
-  border-radius: 18px;
-  padding: 16px;
-  font: 550 15px/1.35 Manrope, sans-serif;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 24px;
+.speaker-editor, .speaker-dialog {
+  color: #141615;
+  font: 550 15px/1.4 Manrope, sans-serif;
+  letter-spacing: -.015em;
 }
-.tour-presenters label { display: inline-flex; gap: 8px; align-items: center; cursor: pointer; }
-.tour-presenters input { width: 17px; height: 17px; accent-color: #1813f1; }
-.tour-presenters p { flex-basis: 100%; color: #60616b; font-size: 13px; }
+.speaker-editor, .speaker-confirm, .speaker-dialog footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.speaker-editor { margin-top: 24px; }
+.speaker-editor > span { font-size: 14px; color: #64656c; }
+.speaker-editor button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 16px;
+  border-radius: 24px;
+  background: #f0f1f5;
+  font-size: 14px;
+  font-weight: 630;
+  cursor: pointer;
+}
+.speaker-editor .speaker-primary, .speaker-modes button[aria-pressed=true] { color: white; background: #1813f1; }
+.speaker-editor button.speaker-delete { background: #bf2337; color: #fff; }
+.speaker-editor button:disabled { opacity: .46; cursor: default; }
+.speaker-editor button:enabled:hover { color: #fff; background: #151617; }
+.speaker-dialog {
+  --pad: clamp(16px, 3vw, 28px);
+  position: fixed;
+  inset: 0;
+  width: min(94vw, 680px);
+  max-width: none;
+  max-height: 90dvh;
+  margin: auto;
+  border: none;
+  border-radius: 24px;
+  padding: 0 var(--pad);
+  background: white;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 84px;
+}
+.speaker-dialog::backdrop { background: rgb(12 14 22 / 48%); }
+.speaker-dialog header, .speaker-dialog footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  position: sticky;
+  z-index: 1;
+  background: white;
+  padding-block: 16px;
+}
+.speaker-dialog header { top: 0; font-size: clamp(21px, 3vw, 28px); letter-spacing: -.045em; }
+.speaker-dialog footer { bottom: 0; margin-top: 12px; border-top: 1px solid #e1e2e8; }
+.speaker-dialog header button, .speaker-dialog li > button { padding: 0; flex: none; width: 36px; height: 36px; }
+.speaker-dialog small { display: block; color: #62656c; font-size: 13px; line-height: 1.45; margin-top: 4px; }
+.speaker-modes, .speaker-search, .speaker-photo { display: flex; align-items: center; gap: 8px; margin-block: 14px; }
+.speaker-search { margin-block: 20px 10px; }
+.speaker-search button { flex: none; }
+.speaker-dialog input:not([type=checkbox]) {
+  width: 100%; min-width: 0; font: 500 16px/1.4 Manrope, sans-serif;
+  background: #fff; border: 1px solid #ceced7; border-radius: 12px; padding: 10px 12px;
+}
+.speaker-dialog input[type=checkbox] { width: 18px; height: 18px; flex: none; cursor: pointer; accent-color: #1813f1; }
+.speaker-dialog ul { list-style: none; margin: 0; padding: 0; }
+.speaker-dialog li { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; border-top: 1px solid #e1e2e8; padding-block: 14px; }
+.speaker-dialog li label, .speaker-form fieldset label, .speaker-form .speaker-overview {
+  display: flex; gap: 12px; align-items: center; cursor: pointer;
+}
+.speaker-dialog li label, .speaker-confirm span { flex: 1; min-width: 0; }
+.speaker-dialog :is(img, .speaker-initials) {
+  width: 50px; height: 50px; flex: none; border-radius: 50%; object-fit: cover; color: #1813f1;
+}
+.speaker-dialog li:has(:checked) label { color: #1813f1; }
+.speaker-dialog li label > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.speaker-dialog li > .speaker-visibility { width: auto; min-width: 110px; padding-inline: 12px; }
+.speaker-dialog li[data-hidden=true] label { color: #565963; }
+.speaker-dialog li[data-hidden=true] .speaker-visibility:not(:hover) { color: #1813f1; background: #e9eaff; }
+.speaker-dialog .speaker-hidden { color: #89510c; font-weight: 680; }
+.speaker-dialog summary { color: #1813f1; cursor: pointer; padding: 12px 0 4px; }
+.speaker-confirm { flex-basis: 100%; margin-top: 12px; }
+.speaker-confirm span { flex-basis: 200px; }
+.speaker-form label { display: grid; min-width: 0; gap: 6px; }
+.speaker-fields { display: grid; gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-block: 14px; }
+.speaker-photo { gap: 18px; margin-top: 0; }
+.speaker-photo label { flex: 1; }
+.speaker-photo :is(img, .speaker-initials) { width: 78px; height: 78px; font-size: 22px; }
+.speaker-photo input::file-selector-button { cursor: pointer; color: #1813f1; margin-right: 10px; }
+.speaker-form fieldset { display: grid; gap: 12px; padding: 0; min-width: 0; margin: 20px 0; }
+.speaker-form legend { font-weight: 720; margin-bottom: 12px; }
+.speaker-form .speaker-overview { border-top: 1px solid #e1e2e8; padding-top: 18px; }
+.speaker-form [role=alert] { display: block; color: #a11623; margin-top: 10px; }
+@media (max-width: 540px) {
+  .speaker-dialog { font-size: 14px; }
+  .speaker-dialog button { font-size: 13px; padding-inline: 12px; }
+  .speaker-dialog header button, .speaker-dialog li > button { padding-inline: 0; }
+  .speaker-dialog li label { gap: 8px; flex-basis: 100%; }
+  .speaker-dialog li > .speaker-visibility { margin-left: 26px; margin-right: auto; }
+  .speaker-dialog li :is(img, .speaker-initials) { width: 34px; height: 34px; font-size: 12px; }
+  .speaker-search { flex-wrap: wrap; }
+  .speaker-fields { grid-template-columns: minmax(0, 1fr); }
+  .speaker-form footer > button { flex: 1; }
+}
 .tours [data-edit-text^="site.tour."]:empty::before { color: #6b7080; content: 'Добавить анонс'; }
 .tours [data-edit-text$=".title"]:empty::before { content: 'Название экскурсии'; }
 .tours [data-edit-text$=".description"]:empty::before { content: 'Добавить подробное описание'; }

@@ -1,0 +1,62 @@
+.forms-lab {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100dvh;
+  background: #e8ebf3;
+  color: #141518;
+  font: 600 14px/1.3 Manrope, sans-serif;
+  letter-spacing: -.025em;
+}
+.forms-lab > header {
+  display: grid;
+  grid-template-columns: auto minmax(150px, 330px) auto auto;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px clamp(14px, 2.2vw, 42px);
+  background: #fff;
+  border-bottom: 1px solid #dedfe5;
+}
+.forms-lab__title { display: grid; }
+.forms-lab__title strong { font-size: 19px; line-height: 1.15; letter-spacing: -.05em; }
+.forms-lab__title small { color: #51556b; font-size: 12px; }
+.forms-lab__pages { display: flex; position: relative; min-width: 0; align-items: center; }
+.forms-lab__pages select {
+  appearance: none; width: 100%; padding: 10px 37px 10px 14px; cursor: pointer; border: 1px solid #d6d9e3;
+  border-radius: 12px; white-space: nowrap; text-overflow: ellipsis; background: #fff; color: #141518;
+}
+.forms-lab__pages svg { position: absolute; right: 12px; pointer-events: none; }
+.forms-lab__switch, .forms-lab__tools { display: flex; gap: 3px; align-items: center; }
+.forms-lab__switch { border-radius: 30px; background: #f0f1f5; padding: 4px; }
+.forms-lab > header :is(button,a) {
+  display: inline-flex; cursor: pointer; justify-content: center; align-items: center;
+  border-radius: 32px; transition: background .2s, color .2s;
+}
+.forms-lab__switch button { padding: 10px clamp(12px,1.4vw,25px); white-space: nowrap; }
+.forms-lab > header :is(button,a):hover { background: #e5e5fb; color: #1813f1; }
+.forms-lab > header button[aria-pressed=true] { background: #1813f1; color: white; }
+.forms-lab__tools :is(button,a) { width: 38px; height: 38px; }
+.forms-lab__tools svg { width: 18px; height: 18px; }
+.forms-lab__stage { position: relative; display: flex; justify-content: center; min-height: 0; }
+.forms-lab__stage iframe { width: 100%; background: white; height: 100%; border: none; }
+.forms-lab__stage iframe[data-phone=true] { max-width: 390px; box-shadow: 0 0 36px #16172d1a; }
+.forms-lab__stage [role=status] {
+  position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); width: max-content;
+  max-width: 90%; padding: 10px 18px; color: white; background: #17181d; border-radius: 22px;
+  font-size: 13px; pointer-events: none;
+}
+@media (max-width: 920px) {
+  .forms-lab > header { grid-template-columns: auto minmax(0, 1fr) auto; gap: 7px 14px; padding: 9px 14px; }
+  .forms-lab__switch { grid-column: 1 / -1; grid-row: 2; justify-self: center; max-width: 100%; }
+  .forms-lab__switch button { font-size: clamp(11px, 3.35vw, 14px); padding: 10px clamp(6px,2.4vw,20px); }
+}
+@media(max-width: 520px) {
+  .forms-lab > header { gap: 6px; padding: 8px; }
+  .forms-lab__tools button[aria-pressed] { display: none; }
+  .forms-lab__pages select { padding-left: 9px; font-size: 13px; padding-right: 24px; }
+  .forms-lab__pages svg { right: 6px; }
+  .forms-lab__title strong { font-size: 16px; }
+  .forms-lab__title small { font-size: 10px; }
+  .forms-lab__switch { width: 100%; }
+  .forms-lab__switch button { flex: auto; }
+}

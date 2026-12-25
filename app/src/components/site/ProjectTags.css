@@ -1,0 +1,27 @@
+.project-tags { min-width: 0; font-size: 14px; }
+.project-tag, .project-tags button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 24px;
+  padding: 5px 12px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.project-tag { background: #f1f2f6; }
+.project-tag:has(button) { padding: 4px 5px 4px 10px; }
+.project-tag [data-edit-text]:empty::before { content: 'Название'; color: #616474; }
+.project-tags button { cursor: pointer; font-weight: 600; color: #1813f1; }
+.project-tags :is(button, input, summary) { scroll-margin-block: 100px 150px; }
+.project-tags button:disabled { opacity: .5; cursor: default; }
+.project-tags .project-tag-remove { color: #676879; padding: 7px; }
+.project-tags .project-tag-remove:enabled:hover { background: #ffe2e7; color: #a51431; }
+.project-tag-add { background: #edeeff; }
+.project-tags button:not(.project-tag-remove):enabled:hover, .project-tag-form button[type=submit] { background: #1813f1; color: white; }
+.project-tags details, .project-tag-form { width: 100%; margin-top: 6px; }
+.project-tags summary { color: #535563; cursor: pointer; }
+.project-tags details button { margin-top: 6px; text-align: left; }
+.project-tags svg { flex: none; }
+.project-tag-form { display: flex; flex-wrap: wrap; gap: 8px; }
+.project-tag-form input { width: 100%; min-width: 0; border: 1px solid #cccdd6; border-radius: 12px; padding: 10px 12px; font-size: 16px; }
+.project-tag-form [role=alert] { width: 100%; color: #ac1232; }

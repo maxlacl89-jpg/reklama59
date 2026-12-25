@@ -5,7 +5,7 @@ export const speakers = {
   coordinator: { name: 'Орлова Мария Павловна', role: 'Руководитель проектов' },
 }
 
-export type Speaker = keyof typeof speakers
+export type Speaker = keyof typeof speakers | `sp-${string}`
 
 export interface Tour {
   slug: string

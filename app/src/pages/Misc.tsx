@@ -1,4 +1,5 @@
 import { blockVisible } from '@/lib/page-blocks'
+import { jumpToSection } from '@/lib/jump-to-section'
 import { Block, PageBlocks } from '@/components/site/PageBlocks'
 import { OrderedItems } from '@/components/site/OrderedItems'
 import { useRef } from 'react'
@@ -148,10 +149,8 @@ export function Contacts() {
         {key === 'phone' && showForm && (
           <a className="contacts-action" href="#lead-form" onClick={event => {
             if (editingPage) { event.preventDefault(); return }
-            if (event.ctrlKey || event.metaKey || event.shiftKey) return
-            event.preventDefault()
-            document.getElementById('lead-form')?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
-            if (matchMedia('(pointer: fine)').matches) document.getElementById('lead-phone')?.focus({ preventScroll: true })
+            jumpToSection(event)
+            if (event.defaultPrevented && matchMedia('(pointer: fine)').matches) document.getElementById('lead-phone')?.focus({ preventScroll: true })
           }}>{textField('site.contacts.callback')} <ArrowDownRight aria-hidden size={16} /></a>
         )}
       </dt>

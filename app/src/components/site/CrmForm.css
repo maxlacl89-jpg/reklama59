@@ -60,5 +60,5 @@
 @media (max-width: 760px) {
   .crm.callback--split .callback-title { font-size: clamp(36px, 8.3vw, 56px); }
   .crm-widget { padding: clamp(36px, 7vw, 52px) max(20px, 5vw) 28px; }
-  .crm-widget:is([data-status=idle], [data-status=loading]) { min-height: 800px; }
+  .crm-widget:is([data-status=idle], [data-status=loading]) { min-height: 200px; }
 }

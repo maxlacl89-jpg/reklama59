@@ -403,7 +403,7 @@ a.editorial-hero__kicker {
 }
 
 .direction-projects .company-gallery {
-  height: clamp(380px, min(56vw, 100svh - var(--carousel-offset)), 960px);
+  --carousel-auto-height: clamp(380px, min(56vw, 100svh - var(--carousel-offset)), 960px);
 }
 
 .direction-projects .carousel-details {
@@ -647,7 +647,7 @@ a.editorial-hero__kicker {
   }
 
   .direction-projects .company-gallery {
-    height: clamp(300px, 104vw, 65svh);
+    --carousel-auto-height: clamp(300px, 104vw, 65svh);
   }
 
   .editorial-production__image {

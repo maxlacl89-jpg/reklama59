@@ -9,6 +9,28 @@ import {
 } from './site-fields'
 import { studioGallery } from './studio-gallery'
 
+// Never split a pair of tall photographs or change the editor's saved order.
+// Landscape runs keep the existing wide / half / half rhythm.
+export function galleryLayout(portraits: boolean[]) {
+  const layout: ('wide' | 'half' | 'portrait' | 'single')[] = []
+  for (let start = 0; start < portraits.length;) {
+    const portrait = portraits[start]
+    let end = start + 1
+    while (end < portraits.length && portraits[end] === portrait) end++
+    if (portrait) {
+      while (layout.length + 2 <= end) layout.push('portrait', 'portrait')
+      if (layout.length < end) layout.push('single')
+    } else {
+      while (layout.length < end) {
+        layout.push('wide')
+        if (layout.length + 2 <= end) layout.push('half', 'half')
+      }
+    }
+    start = end
+  }
+  return layout
+}
+
 // Copy IDs and framing only. A later edit or removal of the gallery block must
 // never break the cover or persist temporary URLs or a nested navigation link.
 export function galleryCover(content: CmsContent, key: string): CmsPhoto | undefined {

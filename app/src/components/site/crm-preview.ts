@@ -1,5 +1,17 @@
 // The preview has an opaque origin. Bundle the local font only when an editor opens it.
+// Vite's standalone script build keeps validation local without allowing same-origin access.
+import validationUrl from './crm-preview-validation.ts?worker&url'
+export const validationScript = `<script ${import.meta.env.DEV ? 'type="module"' : ''} src="${validationUrl}"></script>`
 export { default as font } from '@/fonts/Manrope.ttf?inline'
+export { default as demoStyles } from './CrmConcept.css?inline'
+
+export const demoTheme = `
+  window.addEventListener('message', event => {
+    if (event.source === parent && event.data?.type === 'r59-design') {
+      document.body.classList.toggle('dark', event.data.dark === true)
+    }
+  })
+`
 
 export const policy = `<meta http-equiv="Content-Security-Policy"
   content="connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; font-src data:">`

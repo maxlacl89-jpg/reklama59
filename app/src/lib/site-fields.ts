@@ -1,6 +1,6 @@
 import { useCallback } from 'react'
 import { allProjects, customSlug, projectBySlug, projectPrefix, projectState } from './project-catalog'
-import { blockField } from './page-blocks'
+import { blockField, blockVisible } from './page-blocks'
 import { orderedIds, orderedSlugs } from './item-order'
 import { catalog, customGroupField, customMetalField, metalGroups } from './metal'
 import { metalKey, metals } from '@/data/metal'
@@ -14,11 +14,13 @@ import { studioCopy, studioServices } from '@/data/studio'
 import { directionSliders, originalCompanyPhotos, sliderCatalog, sliderItems } from './project-slider'
 import { projectPreviewVideo, studioGallery } from './studio-gallery'
 import { speakers, tourGallery, tourKey, tourPhoto, type Tour } from '@/data/excursions'
-import { tourDefaults, tourList } from './tours'
+import { customSpeakerField, speakerCatalog, speakerPrefix, tourDefaults, tourList } from './tours'
 import copy from '@/data/site-copy.json'
+import { extraPrivacyField, privacyCopy, privacyDefaults, privacyDocument } from './privacy'
 import { photoAt, textAt, useSiteSnapshot } from './site-cms'
 import { articlePrefix, pressItems } from './press'
 import { workSteps, extraStepField } from './work-steps'
+import { projectTags } from './project-tags'
 import { companyHistory, extraHistoryField, historyPrefix } from './company-history'
 import { careerVacancies, companyVacancies, vacancyFields, vacancyPrefix, type HhJob } from './vacancies'
 import { contactTopics, customTopicKey, originalTopicKeys, topicKey } from './contact-topics'
@@ -36,6 +38,7 @@ export interface Field {
 export const sections: Record<string, { name: string; path: string }> = {
   home: { name: 'Главная', path: '/' },
   shared: { name: 'Меню и подвал', path: '/' },
+  privacy: { name: 'Политика конфиденциальности', path: '/privacy' },
   form: { name: 'Форма заявки', path: '/contacts' },
   company: { name: 'Компания', path: '/company' },
   directions: { name: 'Направления', path: '/directions' },
@@ -52,9 +55,10 @@ export const sections: Record<string, { name: string; path: string }> = {
 export const fields: Record<string, Field> = {}
 const fieldLabels: Record<string, string> = {
   'site.shared.browserTitle': 'Заголовок вкладки браузера',
+  'site.company.workshopPhoto': 'Превью раздела «Компания» в меню',
   'site.company.cover': 'Обложка страницы компании', 'site.production.cover': 'Обложка рекламных конструкций в продукции',
   'site.content.production.metalImage': 'Обложка металлопроката',
-  'site.advertising.hero': 'Обложка страницы рекламных конструкций',
+  'site.content.production.riTitle': 'Название каталога для экранных дикторов',
   'site.home.cityPhoto': 'Первый экран · городское пространство', 'site.home.stelePhoto': 'Первый экран · стела',
   'site.home.arenaPhoto': 'Первый экран · арена', 'site.home.housingPhoto': 'Первый экран · жилой комплекс',
   'site.content.home.title': 'Заголовок первого экрана',
@@ -62,7 +66,7 @@ const fieldLabels: Record<string, string> = {
   'site.content.home.heroImg1': 'Первый экран · главное фото',
   'site.content.home.heroImg2': 'Первый экран · фото ресторана',
   'site.content.home.heroImg3': 'Первый экран · фото фестиваля',
-  'site.shared.logo': 'Логотип в шапке и меню', 'site.shared.emblem': 'Фирменный знак в подвале',
+  'site.shared.logo': 'Логотип в шапке, меню и подвале',
   'site.home.teamPhoto1': 'Команда · первое фото', 'site.home.teamPhoto2': 'Команда · второе фото', 'site.home.teamPhoto3': 'Команда · третье фото',
   'site.content.contacts.phone': 'Номер телефона', 'site.content.contacts.email': 'Электронная почта',
   'site.content.contacts.address': 'Адрес', 'site.content.contacts.hours': 'Часы работы',
@@ -73,6 +77,16 @@ function add(key: string, value: string, section: string, label?: string) {
   fields[key] = { key, section, value, photo, label: label || fieldLabels[key] || (photo ? 'Фото · ' + value.split('/').slice(-2).join('/') : value) }
 }
 for (const [key, value] of Object.entries(copy)) add(key, value, key.split('.')[1])
+add('site.privacy.heading', 'Политика конфиденциальности и обработки персональных данных', 'privacy', 'Заголовок документа')
+privacyDefaults.forEach(({ id, title, paragraphs, rows }) => {
+  const key = 'site.privacy.' + id
+  add(key + '.title', title, 'privacy')
+  paragraphs.forEach(({ text }, i) => add(key + '.text.' + i, text, 'privacy', title + ' · абзац ' + (i + 1)))
+  rows.forEach(({ label, value }, i) => {
+    add(key + '.label.' + i, label, 'privacy')
+    add(key + '.value.' + i, value, 'privacy', title + ' · ' + label)
+  })
+})
 add('site.contacts.photo', '/brand/company-workshop.png', 'contacts', 'Фото рядом с контактами')
 export function contentKey(path: string) {
   return 'site.content.' + path.replace(/^projects\.items\.(\d+)\./, (_, index) => 'projects.' + (PROJECTS[Number(index)]?.slug ?? index) + '.')
@@ -156,6 +170,83 @@ export const mediaVideoKey = (photoKey: string) => photoKey + '.video'
 
 // The page and the media picker share exactly the same order and removal rules.
 export function projectGallery(data: ReturnType<typeof projectCase>, content: CmsContent) {
+  return indexedGallery(data, content)
+}
+
+// Each excursion and the overview have their own media fields and saved order.
+// Existing galleries used full field keys for sorting, newer ones use short IDs.
+function localTourGallery(content: CmsContent, tour?: Tour) {
+  const prefix = tour ? tourKey(tour.slug) : 'site.excursions.'
+  const images = tour?.gallery ?? tourGallery
+  const data = { images, galleryPrefix: prefix + 'gallery.', galleryOrderKey: prefix + 'galleryOrder',
+    galleryOrder: images.map((_, i) => i) }
+  return { ...data, ...indexedGallery(data, content) }
+}
+
+// Local items keep numeric IDs. A shared item points to the original slot, not
+// its current position or a temporary signed URL. Only the overview can link.
+export function tourMediaGroups(content: CmsContent) {
+  return tourList(content).map(tour => {
+    const gallery = localTourGallery(content, tour)
+    const visible = tour.visible && blockVisible(content, tour.key + 'blockOrder', 'gallery')
+    return {
+      slug: tour.slug, title: tour.title || 'Без названия', visible,
+      items: gallery.indices.map(index => ({
+        id: tour.slug + ':' + index, key: gallery.galleryPrefix + index,
+      })),
+    }
+  })
+}
+
+function mediaIdentity(content: CmsContent, key: string) {
+  const clip = photoAt(content, mediaVideoKey(key))
+  if (clip?.object || clip?.motion) return 'video:' + (clip.object || clip.motion)
+  const projectPhoto = photoAt(content, key)?.projectPhoto
+  const source = (projectPhoto && resolveProjectPhoto(content, key, projectPhoto)) || key
+  const photo = photoAt(content, source)
+  return photo?.object || editorField(photo?.originalPhoto || source)?.value || key
+}
+
+export function tourGalleryData(content: CmsContent, tour?: Tour) {
+  const gallery = localTourGallery(content, tour)
+  const { galleryPrefix, galleryOrderKey, indices } = gallery
+  const local = indices.map(String)
+  const shared = new Map<string, { key: string; title: string; visible: boolean }>()
+  const order = textAt(content, galleryOrderKey, '')
+  if (!tour && order.includes(':')) {
+    const selected = new Set(order.split(','))
+    for (const group of tourMediaGroups(content)) {
+      for (const { id, key } of group.items) {
+        if (selected.has(id)) shared.set(id, { key, title: group.title, visible: group.visible })
+      }
+    }
+  }
+  const allIds = shared.size ? orderedIds(content, galleryOrderKey, [...local, ...shared.keys()]) : local
+  // Keep the original overview uploads and reserve slots for hidden and duplicate sources.
+  const seen = new Set(shared.size ? local.map(id => mediaIdentity(content, galleryPrefix + id)) : [])
+  const items = allIds.flatMap(id => {
+    const source = shared.get(id)
+    const key = source?.key ?? galleryPrefix + id
+    if (source) {
+      if (!source.visible) return []
+      const identity = mediaIdentity(content, key)
+      if (seen.has(identity)) return []
+      seen.add(identity)
+    }
+    return [{ id, key, source }]
+  })
+  return { ...gallery, allIds, items, shared }
+}
+
+export function tourSelectionOrder(gallery: ReturnType<typeof tourGalleryData>, selected: ReadonlySet<string>) {
+  const order = gallery.allIds.filter(id => !gallery.shared.has(id) || selected.has(id))
+  for (const id of selected) if (!gallery.shared.has(id)) order.push(id)
+  return order.join(',')
+}
+
+function indexedGallery(data: {
+  images: readonly string[]; galleryPrefix: string; galleryOrder: number[]; galleryOrderKey: string
+}, content: CmsContent) {
   const { images, galleryPrefix, galleryOrder } = data
   const extra = [...new Set(Object.keys(content)
     .filter(key => key.startsWith(galleryPrefix) && /^\d+(?:\.video)?$/.test(key.slice(galleryPrefix.length)))
@@ -170,12 +261,28 @@ export function projectGallery(data: ReturnType<typeof projectCase>, content: Cm
   // Sort by stable IDs only. Ignore stale/duplicate entries and append newly added blocks.
   const remaining = new Set(available)
   const indices: number[] = []
-  for (const id of textAt(content, data.galleryOrderKey, '').split(',')) {
+  for (const token of textAt(content, data.galleryOrderKey, '').split(',')) {
+    const id = token.startsWith(galleryPrefix) ? token.slice(galleryPrefix.length) : token
     if (/^\d+$/.test(id) && remaining.delete(Number(id))) indices.push(Number(id))
   }
   indices.push(...remaining)
   // Removed image IDs stay reserved, as other placements can still reference them.
   return { indices, nextIndex: extra.length ? extra[extra.length - 1] + 1 : images.length }
+}
+
+export function removeTourMedia(gallery: ReturnType<typeof tourGalleryData>, index: number) {
+  const key = gallery.galleryPrefix + index
+  return {
+    [key]: '',
+    [mediaVideoKey(key)]: undefined,
+    [gallery.galleryOrderKey]: gallery.allIds.filter(id => id !== String(index)).join(',') || undefined,
+  }
+}
+
+const tourMediaKey = /^site\.(?:excursions|tour\.([\w-]+))\.gallery\.(\d+)$/
+
+export function isTourMedia(key: string) {
+  return tourMediaKey.test(key)
 }
 
 export function photoProject(key?: string, content: CmsContent = {}, includeInactive = false) {
@@ -212,7 +319,7 @@ for (const p of PROJECTS) {
     const key = galleryPrefix + i
     fields[key] = { key, section, label: 'Галерея · фото или видео ' + (i + 1), value, photo: true, videoKey: mediaVideoKey(key) }
   })
-  p.tags.forEach((value, i) => add(`site.project.${p.slug}.tags.${i}`, value, section))
+  p.tags.forEach((value, i) => add(`site.project.${p.slug}.tags.${i}`, value, section, 'Вид работ ' + (i + 1)))
   facts.forEach(({ key, value, label }, i) => {
     add(key, value, section, 'Показатель ' + (i + 1))
     add(key + 'Note', label, section, 'Подпись к показателю ' + (i + 1))
@@ -240,6 +347,18 @@ const projectLabels: Record<string, string> = {
 
 export function editorField(key: string): Field | undefined {
   if (fields[key]) return fields[key]
+  const media = tourMediaKey.exec(key)
+  if (media) {
+    const images = media[1] ? tourDefaults(media[1])?.gallery : tourGallery
+    if (!images) return
+    const image = images[Number(media[2])]
+    return { key, section: media[1] ? 'tour-' + media[1] : 'excursions', label: 'Как это было · фото или видео',
+      value: image ? tourPhoto(image) : '', photo: true, videoKey: mediaVideoKey(key) }
+  }
+  const speaker = customSpeakerField.exec(key)
+  if (speaker) return { key, section: 'excursions', value: '', label: speakerLabels[speaker[1]], photo: speaker[1] === 'photo' }
+  const privacy = extraPrivacyField.exec(key)
+  if (privacy) return { key, section: 'privacy', label: privacy[2] === 'title' ? 'Название раздела' : 'Текст раздела', value: '', photo: false }
   const history = extraHistoryField.exec(key)
   if (history) return { key, section: 'company', label: history[1] === 'year' ? 'Год' : 'Описание события', value: '', photo: false }
   const step = extraStepField.exec(key)
@@ -306,6 +425,10 @@ export function editorField(key: string): Field | undefined {
   }
   const block = /^site\.home\.finalText\.(\d+)$/.exec(key)
   if (block) return { key, section: 'home', photo: false, label: 'Текстовый блок ' + block[1], value: '' }
+  const tag = /^site\.project\.([\w-]+)\.tags\.\d+$/.exec(key)
+  if (tag && (sections['project-' + tag[1]] || customSlug.test(tag[1]))) {
+    return { key, section: 'project-' + tag[1], photo: false, label: 'Вид работ', value: '' }
+  }
   const fact = /^site\.project\.([\w-]+)\.facts\.(\d+)(Note)?$/.exec(key)
   if (fact && (sections['project-' + fact[1]] || customSlug.test(fact[1]))) {
     const label = (fact[3] ? 'Подпись к показателю ' : 'Показатель ') + fact[2]
@@ -393,6 +516,23 @@ export const orderedHero = (content: CmsContent) => orderedSlugs(content, heroOr
 export const orderedDirections = (content: CmsContent) => orderedSlugs(content, homeDirectionOrder, homeDirections)
 
 export function pageFields(section: string, draft: CmsContent, path?: string, hhJobs?: HhJob[], urls: SiteSnapshot['urls'] = {}) {
+  if (section === 'privacy') {
+    const list = [fields['site.privacy.heading']]
+    privacyDocument(privacyCopy(draft)).current.forEach(({ prefix, title, texts, rows }, index) => {
+      const name = (index + 1) + '. ' + title
+      function include(key: string, kind: string) {
+        const field = editorField(key)
+        if (field) list.push({ ...field, label: kind + ' · ' + name })
+      }
+      include(prefix + 'title', 'Заголовок')
+      texts.forEach(({ key }, i) => include(key, 'Абзац ' + (i + 1)))
+      rows.forEach((_, i) => {
+        include(prefix + 'label.' + i, 'Строка ' + (i + 1) + ' · название')
+        include(prefix + 'value.' + i, 'Строка ' + (i + 1) + ' · текст')
+      })
+    })
+    return [...list, ...Object.values(fields).filter(f => f.section === 'shared' || f.section === 'form')]
+  }
   const groups = new Set([section, 'shared', 'form'])
   if (section.startsWith('studio-')) groups.add('direction-design')
   if (section.startsWith('tour-')) groups.add('excursions')
@@ -401,7 +541,7 @@ export function pageFields(section: string, draft: CmsContent, path?: string, hh
   const stageFields = new Set(stages?.steps.flatMap(s => [s.title, s.text, s.photo]))
   const list = Object.values(fields).filter(f => {
     if (stageFields.has(f.key)) return false
-    if (section === 'advertising' && signFields.has(f.key)) return false
+    if (section === 'advertising' && (signFields.has(f.key) || f.key === 'site.advertising.hero')) return false
     if (section === 'metal' && ['site.content.production.metalTitle', 'site.content.production.metalText'].includes(f.key)) return true
     if (section === 'production' && (f.key === 'site.content.production.metalText' || f.key.startsWith('site.production.metal.') || f.key.startsWith('site.content.production.metalProducts.'))) return false
     if (section === 'direction-print' && /^site\.direction\.print\.(points|service)\./.test(f.key)) return false
@@ -495,14 +635,32 @@ export function pageFields(section: string, draft: CmsContent, path?: string, hh
     })
   }
   if (section === 'excursions' || section.startsWith('tour-')) {
-    for (const tour of tourList(draft)) {
-      if (section === 'excursions') {
-        list.push(...tourFields(tour).filter(field => /\.(title|cover|summary)$/.test(field.key)))
-      } else if (section === 'tour-' + tour.slug) {
-        list.push(...tourFields(tour))
+    const visible = list.filter(f => !f.key.startsWith('site.speaker.'))
+    const tour = section === 'excursions' ? undefined : tourDefaults(section.slice(5))
+    if (section === 'excursions' || tour) {
+      const gallery = tourGalleryData(draft, tour)
+      gallery.items.forEach(({ key, source }, i) => {
+        const kind = photoAt(draft, mediaVideoKey(key)) ? 'видео' : 'фото'
+        const label = 'Как это было · ' + (i + 1) + ' · ' + kind + (source ? ' · из «' + source.title + '»' : '')
+        visible.push({ ...editorField(key)!, label })
+      })
+    }
+    for (const id of speakerCatalog(draft).ids) {
+      const prefix = speakerPrefix(id)
+      const name = textAt(draft, prefix + 'name', fields[prefix + 'name']?.value ?? '') || 'Без имени'
+      for (const [part, label] of Object.entries(speakerLabels)) {
+        const field = editorField(prefix + part)
+        if (field) visible.push({ ...field, label: label + ' · ' + name })
       }
     }
-    return list
+    for (const tour of tourList(draft)) {
+      if (section === 'excursions') {
+        visible.push(...tourFields(tour).filter(field => /\.(title|cover|summary)$/.test(field.key)))
+      } else if (section === 'tour-' + tour.slug) {
+        visible.push(...tourFields(tour))
+      }
+    }
+    return visible
   }
   if (section === 'career') {
     const visible = list.filter(field => !field.key.startsWith(vacancyPrefix))
@@ -608,9 +766,13 @@ export function pageFields(section: string, draft: CmsContent, path?: string, hh
   }
 
   const data = projectCase(project)
+  const tags = projectTags(project, draft)
   const builtIn = new Set(data.facts.flatMap(({ key }) => [key, key + 'Note']))
-  const result = list.filter(f => !builtIn.has(f.key) && !f.key.startsWith(data.galleryPrefix)
+  const result = list.filter(f => !builtIn.has(f.key) && !f.key.startsWith(tags.prefix) && !f.key.startsWith(data.galleryPrefix)
     && !f.key.startsWith('site.content.projects.' + project.slug + '.images.'))
+  tags.items.filter(tag => !tag.removed).forEach(({ key }, i) => {
+    result.push({ ...editorField(key)!, label: 'Вид работ ' + (i + 1) })
+  })
   projectGallery(data, draft).indices.forEach((index, i) => {
     const field = editorField(data.galleryPrefix + index)!
     const clip = photoAt(draft, field.videoKey!)
@@ -642,6 +804,8 @@ for (const [name, value] of Object.entries({
 })) add('site.company.' + name, value, 'company')
 
 add('site.home.detailAlt', 'Навигация ЖК «Good Life»', 'home', 'Описание фотографии интерьера')
+const speakerLabels: Record<string, string> = { name: 'ФИО', role: 'Должность', company: 'Компания', photo: 'Портрет' }
+add('site.excursions.leaders', 'Кто ведёт экскурсию', 'excursions', 'Спикеры · заголовок в программе')
 for (const [id, speaker] of Object.entries(speakers)) {
   const prefix = 'site.speaker.' + id + '.'
   add(prefix + 'name', speaker.name, 'excursions', 'ФИО · ' + speaker.name)
@@ -649,7 +813,6 @@ for (const [id, speaker] of Object.entries(speakers)) {
   add(prefix + 'company', 'Реклама59', 'excursions', 'Компания · ' + speaker.name)
   add(prefix + 'photo', tourPhoto(id), 'excursions', 'Портрет · ' + speaker.name)
 }
-tourGallery.forEach((photo, i) => add('site.excursions.gallery.' + i, tourPhoto(photo), 'excursions', 'Общая галерея · ' + (i + 1)))
 function tourFields(tour: Tour): Field[] {
   const section = 'tour-' + tour.slug
   const prefix = tourKey(tour.slug)
@@ -662,7 +825,6 @@ function tourFields(tour: Tour): Field[] {
     field('cover', tourPhoto(tour.cover), 'Обложка · ' + title, true),
     field('description', tour.description, 'Описание экскурсии'),
     ...tour.steps.map((step, i) => field('step.' + i, step, 'Программа · ' + (i + 1))),
-    ...tour.gallery.map((photo, i) => field('gallery.' + i, tourPhoto(photo), 'Галерея экскурсии · ' + (i + 1), true)),
   ]
 }
 
@@ -706,6 +868,7 @@ for (const d of DIRECTIONS) {
   d.points.forEach((value, i) => add(`site.direction.${d.slug}.points.${i}`, value, section))
   if (!d.guide) continue
   const prefix = 'site.direction.' + d.slug + '.'
+  add(prefix + (d.slug === 'print' ? 'types' : 'offer'), d.guide.offer, section, 'Заголовок блока услуг')
   d.guide.services.forEach(([name, text, photo], i) => {
     add(prefix + 'service.' + i + '.text', text, section, 'Описание · ' + name)
     add(prefix + 'service.' + i + '.photo', photo, section, 'Фото · ' + name)
@@ -716,7 +879,6 @@ for (const d of DIRECTIONS) {
   })
   add(prefix + 'brief', d.guide.brief, section, 'Что подготовить для расчёта')
 }
-add('site.direction.print.types', 'Виды печати', 'direction-print')
 function printPageFields({ slug, about, materials, guide, tips }: PrintType): Field[] {
   const section = 'print-' + slug
   const prefix = 'site.print.' + slug + '.'
@@ -862,7 +1024,7 @@ export function fieldValue(snapshot: SiteSnapshot, key: string, fallback?: strin
     }
   }
   const slide = lookupSlideField(key)
-  const dynamic = extraStepField.test(key) || customSignField.test(key) || key.startsWith('site.tour.') || key.startsWith('site.print.p-') || key.startsWith('site.direction.print.service.p-')
+  const dynamic = extraStepField.test(key) || customSignField.test(key) || key.startsWith('site.tour.') || key.startsWith('site.excursions.gallery.') || key.startsWith('site.print.p-') || key.startsWith('site.direction.print.service.p-')
   const field = slide ?? (dynamic ? editorField(key) : fields[key])
   const source = slide?.source
   if (source && fallback === undefined) {

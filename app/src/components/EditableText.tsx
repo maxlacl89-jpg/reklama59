@@ -2,7 +2,7 @@ import { InlineText, useInlineEditing } from '@/components/site/InlineField'
 import { contentKey } from '@/lib/site-fields'
 import { useTextStyle } from '@/lib/typography'
 import { formattedText } from '@/components/site/FormattedText'
-import { createElement, forwardRef, useEffect, useRef } from 'react'
+import { createElement, useEffect, useRef } from 'react'
 import type { CSSProperties, KeyboardEvent } from 'react'
 
 type Tag = 'h1' | 'h2' | 'h3' | 'p' | 'span' | 'div' | 'a' | 'blockquote'
@@ -34,7 +34,7 @@ interface InnerProps {
   onCommit: (value: string) => void
 }
 
-const Inner = forwardRef<HTMLSpanElement, InnerProps>(function Inner(props, outerRef) {
+function Inner(props: InnerProps) {
   const { tag, className, style, href, value, editing, multiline, live, placeholder, onCommit } = props
   const innerRef = useRef<HTMLElement | null>(null)
 
@@ -50,7 +50,8 @@ const Inner = forwardRef<HTMLSpanElement, InnerProps>(function Inner(props, oute
         contentEditable: live ? 'plaintext-only' : true,
         onInput: live ? () => onCommit(innerRef.current?.textContent ?? '') : undefined,
         suppressContentEditableWarning: true,
-        spellCheck: false,
+        spellCheck: true,
+        lang: 'ru',
         'data-placeholder': placeholder,
         onBlur: () => {
           const el = innerRef.current
@@ -66,19 +67,10 @@ const Inner = forwardRef<HTMLSpanElement, InnerProps>(function Inner(props, oute
       }
     : {}
 
-  return createElement(tag, {
-    'data-text-align': style?.textAlign,
-    ref: (node: HTMLElement | null) => {
-      innerRef.current = node
-      if (typeof outerRef === 'function') outerRef(node)
-      else if (outerRef) (outerRef as { current: HTMLElement | null }).current = node
-    },
-    className,
-    style,
-    href: href ?? undefined,
-    ...editableProps,
-  })
-})
+  const Element = tag
+  return <Element data-text-align={style?.textAlign} className={className} style={style} href={href}
+    ref={(node: HTMLElement | null) => { innerRef.current = node }} {...editableProps} />
+}
 
 /** Текст, который в режиме редактирования меняется прямо по клику. */
 export default function EditableText({
@@ -94,8 +86,6 @@ export default function EditableText({
   style,
   href,
 }: EditableTextProps) {
-  const ref = useRef<HTMLElement | null>(null)
-
   const inline = useInlineEditing()
   const format = useTextStyle(path ? contentKey(path) : '')
   if (inline.active && path) return createElement(as, { className, style, href },
@@ -107,7 +97,6 @@ export default function EditableText({
 
   return (
     <Inner
-      ref={ref}
       tag={as}
       className={className}
       style={format.style ? { ...style, ...format.style } : style}
