@@ -61,14 +61,33 @@ export function safeLink(value: string, fallback: string) {
   return fallback
 }
 
-export async function signedPhotos(content: CmsContent) {
+async function loadPhotos(content: CmsContent, partial: boolean) {
   const paths = [...new Set(Object.values(content).flatMap((value) =>
     typeof value === 'object' && value?.object ? [value.object] : [],
   ))]
-  if (!paths.length || !cms) return {}
-  const { data, error } = await cms.storage.from('directions').createSignedUrls(paths, 86400)
-  if (error || data.some((photo) => !photo.signedUrl)) throw error ?? new Error('Не удалось открыть фотографии')
-  return Object.fromEntries(data.map((photo) => [photo.path, photo.signedUrl]))
+  const urls: Record<string, string> = {}
+  if (!paths.length || !cms) return { urls, missing: [] }
+  try {
+    const { data, error } = await cms.storage.from('directions').createSignedUrls(paths, 86400)
+    if (error) throw error
+    for (const photo of data) {
+      if (photo.path && photo.signedUrl && !photo.error) urls[photo.path] = photo.signedUrl
+    }
+  } catch (error) {
+    if (!partial) throw error
+  }
+  const missing = paths.filter(path => !urls[path])
+  if (!partial && missing.length) throw new Error('Не удалось открыть фотографии')
+  return { urls, missing }
+}
+
+// Uploads and draft previews must report incomplete media to the editor.
+export async function signedPhotos(content: CmsContent) {
+  return (await loadPhotos(content, false)).urls
+}
+
+export function publishedPhotos(content: CmsContent) {
+  return loadPhotos(content, true)
 }
 
 export async function siteAdmin(operation: 'read' | 'save' | 'publish' | 'rollback', revision?: number, payload?: CmsContent) {

@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { useLocation } from 'react-router'
 import { toast } from 'sonner'
 import { readHhJobs, type HhJob } from './vacancies'
-import { cms, defaultSnapshot, siteAdmin, PublishedSite, signedPhotos } from './site-cms'
+import { cms, defaultSnapshot, siteAdmin, PublishedSite, publishedPhotos, signedPhotos } from './site-cms'
 import type { CmsContent } from './site-cms'
 
 // The worker owns the public feed. Never persist its values in CMS drafts or rollbacks.
@@ -48,6 +48,7 @@ export function SitePublished({ children }: { children: ReactNode }) {
   const [snapshot, setSnapshot] = useState(defaultSnapshot)
   const [loaded, setLoaded] = useState(!cms)
   const [failed, setFailed] = useState(false)
+  const [missingMedia, setMissingMedia] = useState(false)
   const request = useRef(0)
   const last = useRef({ json: '', time: 0 })
   const preview = new URLSearchParams(location.search).get('cms-preview') === 'draft'
@@ -57,13 +58,22 @@ export function SitePublished({ children }: { children: ReactNode }) {
     try {
       const { data, error } = preview ? { data: (await siteAdmin('read')).draft, error: null } : await cms.rpc('cms_directions_public')
       if (error) throw error
+      if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Не удалось загрузить страницу')
+      if (id !== request.current) return
       const content = data as CmsContent
       const json = JSON.stringify(content)
       if (background && json === last.current.json && Date.now() - last.current.time < 3600000) return
-      const urls = await signedPhotos(content)
+      const { urls, missing } = preview ? { urls: await signedPhotos(content), missing: [] } : await publishedPhotos(content)
       if (id !== request.current) return
-      last.current = { json, time: Date.now() }
-      setSnapshot({ content, urls })
+      // Only a complete response may skip the next refresh. Reuse an old URL
+      // solely for the same object if the signing service is temporarily down.
+      last.current = { json, time: missing.length ? 0 : Date.now() }
+      setSnapshot(previous => {
+        const next = { ...urls }
+        for (const path of missing) if (previous.urls[path]) next[path] = previous.urls[path]
+        return { content, urls: next }
+      })
+      setMissingMedia(missing.length > 0)
       setFailed(false)
     } catch (error) {
       if (id === request.current && !background) setFailed(true)
@@ -79,6 +89,13 @@ export function SitePublished({ children }: { children: ReactNode }) {
     })
     return () => data.subscription.unsubscribe()
   }, [refresh, preview])
+
+  useEffect(() => {
+    if (!missingMedia || preview) return
+    // Retry once per outage. Further attempts use the existing online/focus events.
+    const timer = window.setTimeout(() => { void refresh(true).catch(() => {}) }, 8000)
+    return () => window.clearTimeout(timer)
+  }, [missingMedia, preview, refresh])
 
   // An open tab can outlive a publication or even an entire web container.
   // Never force a reload over unsaved work or form input.
@@ -114,5 +131,12 @@ export function SitePublished({ children }: { children: ReactNode }) {
 
   if (!loaded && !pathname.startsWith('/admin')) return <p className="p-6" role="status">Загрузка…</p>
   if (preview && failed) return <p role="alert">Черновик доступен после входа в админку.</p>
+  if (failed && snapshot === defaultSnapshot && !pathname.startsWith('/admin')) {
+    return <main className="grid min-h-screen place-content-center gap-6 p-6 text-center">
+      <h1 className="text-3xl font-semibold" role="alert">Не удалось загрузить страницу</h1>
+      <button type="button" className="mx-auto rounded-full bg-black px-6 py-3 text-white"
+        onClick={() => { void refresh().catch(() => {}) }}>Попробовать снова</button>
+    </main>
+  }
   return <PublishedSite.Provider value={{ ...snapshot, refresh, failed, ...vacancies }}>{children}</PublishedSite.Provider>
 }
