@@ -40,6 +40,11 @@
 [data-site-editing] .marquee-track{animation:none}
 body:has(.inline-tools){padding-bottom:84px}
 .inline-actions { display: flex; align-items: center; gap: 6px; }
+.inline-mode { display: flex; background: #efeffb; border-radius: 20px; }
+.inline-mode button { border-color: transparent; color: #36344c; }
+.inline-mode button[aria-pressed=true] { color: #fff; background: #211bd4; }
+.inline-mode button:focus-visible { outline: 2px solid #211bd4; outline-offset: 2px; }
+.inline-tools .motion-toggle { color: #211bd4; border-color: #c4c1ff; }
 .inline-tools .inline-git {
   display: inline-flex; gap: 6px; align-items: center; justify-content: center;
   white-space: nowrap; background: #17181b; color: white; border-color: #17181b;

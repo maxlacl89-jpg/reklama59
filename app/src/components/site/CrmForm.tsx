@@ -1,3 +1,4 @@
+import { isReducedMotion } from '@/lib/motion'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { formPreviewFrame, useFormDesign } from '@/lib/form-preview'
 import { Phone } from 'lucide-react'
@@ -99,7 +100,7 @@ function formDocument(form: CrmCode, privacyTitle: string, preview?: typeof impo
         dialog.style.setProperty('--crm-dialog-height', Math.max(180, available - 24) + 'px')
         const shift = box.top + box.height / 2 - (header + available / 2)
         if (Math.abs(shift) + dialog.offsetHeight / 2 > available / 2) {
-          const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          const reduced = isReducedMotion()
           parent.scrollBy({ top: shift, behavior: reduced ? 'instant' : 'smooth' })
         }
       }
@@ -205,7 +206,7 @@ function Widget({ form, topic, booking, preview = false }: CrmProps & { preview?
         // After a long form collapses, the receipt can be behind the fixed header.
         const box = target.getBoundingClientRect()
         if (box.height && (box.top < 84 || box.bottom > window.innerHeight)) {
-          const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          const reduced = isReducedMotion()
           target.scrollIntoView({ block: 'center', behavior: reduced ? 'instant' : 'smooth' })
         }
         return

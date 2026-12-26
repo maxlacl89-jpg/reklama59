@@ -10,6 +10,7 @@ import { ProjectSliderEditor } from '@/components/site/ProjectSliderEditor'
 import { StudioVideo } from '@/components/site/StudioVideo'
 import { sliderHeights, sliderHeightStyle, sliderItems } from '@/lib/project-slider'
 import { useIsMobile } from '@/hooks/use-mobile'
+import { useReducedMotion } from '@/lib/motion'
 import { contentKey, homeDirectionPhoto, homeDirections, homeDirectionOrder, orderedDirections, placementVideo, photoProject, useSiteValue } from '@/lib/site-fields'
 import { legacyEditor, useSiteSnapshot, safeLink, textAt, photoAt } from '@/lib/site-cms'
 import { Fragment, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
@@ -287,6 +288,7 @@ function DirectionMedia({ direction }: { direction: typeof homeDirections[number
 }
 
 export default function Home() {
+  const reduced = useReducedMotion()
   const field = useSiteValue()
   const { t, set, editing, get } = useContent()
   const inline = useInlineEditing()
@@ -352,10 +354,10 @@ export default function Home() {
     window.addEventListener('resize', measure)
     measure()
     return () => { observer.disconnect(); window.removeEventListener('resize', measure) }
-  }, [featured.length, directions, inline.active, desktopHeight])
+  }, [featured.length, directions, inline.active, desktopHeight, reduced])
 
   useLayoutEffect(() => {
-    if (inline.active || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (inline.active || reduced) return
 
     const media = gsap.matchMedia()
     const context = gsap.context(() => {
@@ -410,7 +412,7 @@ export default function Home() {
       if (steps) {
         animateFinalSteps(steps)
         if (!editing) {
-          media.add('(any-hover: hover) and (any-pointer: fine) and (prefers-reduced-motion: no-preference)',
+          media.add('(any-hover: hover) and (any-pointer: fine)',
             () => enableFinalWordPush(steps))
         }
       }
@@ -434,7 +436,7 @@ export default function Home() {
       media.revert()
       context.revert()
     }
-  }, [featured.length, editing, directions, projectFlow, inline.active])
+  }, [featured.length, editing, directions, projectFlow, inline.active, reduced])
 
   return (
     <div ref={rootRef} className="home-page">

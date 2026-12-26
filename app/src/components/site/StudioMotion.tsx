@@ -1,5 +1,6 @@
 import { useId, useRef, useState } from 'react'
-import { useInView, useReducedMotion } from 'framer-motion'
+import { useInView } from 'framer-motion'
+import { useReducedMotion } from '@/lib/motion'
 import { ImagePlus, Pause, Play } from 'lucide-react'
 import type { Project } from '@/data/content'
 import { useInlineEditing } from './InlineField'

@@ -8,6 +8,7 @@ import { EditorBar, Footer, Header, PageShell } from '@/components/site/layout'
 import { OpticalCurtain } from '@/components/site/OpticalCurtain'
 import { useOpticalPage } from '@/hooks/use-optical-page'
 import { readCurtain } from '@/lib/page-transition'
+import { useReducedMotion } from '@/lib/motion'
 import { useSiteSnapshot } from '@/lib/site-cms'
 import { PhotoCursor } from '@/components/site/PhotoCursor'
 import { useSiteValue } from '@/lib/site-fields'
@@ -52,10 +53,11 @@ function Shell() {
   const browserTitle = (isPrivacy ? field('site.shared.privacy') + ' — ' : '') + field('site.shared.browserTitle')
   useEffect(() => { document.title = browserTitle }, [browserTitle])
   const lenisRef = useRef<Lenis | null>(null)
+  const reduced = useReducedMotion()
 
   // плавный скролл
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (reduced) return
     const lenis = new Lenis({ lerp: 0.11, smoothWheel: true })
     lenisRef.current = lenis
     let raf = 0
@@ -69,7 +71,7 @@ function Shell() {
       lenis.destroy()
       lenisRef.current = null
     }
-  }, [])
+  }, [reduced])
 
   const positions = useRef(new Map<string, number>())
   const currentPath = useRef<string | null>(null)

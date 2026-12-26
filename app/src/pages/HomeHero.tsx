@@ -1,7 +1,7 @@
 import { OrderedItems } from '@/components/site/OrderedItems'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router'
-import { useReducedMotion } from 'framer-motion'
+import { useReducedMotion } from '@/lib/motion'
 import { ArrowDown } from 'lucide-react'
 import { gsap } from 'gsap'
 import { animateHero, tileStyle } from './homeHeroMotion'

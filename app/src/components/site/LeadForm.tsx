@@ -1,3 +1,4 @@
+import { isReducedMotion } from '@/lib/motion'
 import { lazy, Suspense, useImperativeHandle, useRef, useState, type CSSProperties, type FormEvent, type ReactElement, type Ref } from 'react'
 import { formPreviewFrame } from '@/lib/form-preview'
 import * as Dialog from '@radix-ui/react-dialog'
@@ -179,7 +180,7 @@ export function LeadForm({ modal = false, project = false, careerRef, order, con
         target.focus({ preventScroll: true })
         phone.form.scrollIntoView({
           block: 'start',
-          behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+          behavior: isReducedMotion() ? 'instant' : 'smooth',
         })
       })
     },

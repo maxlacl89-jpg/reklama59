@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
-import { useInView, useReducedMotion } from 'framer-motion'
+import { useInView } from 'framer-motion'
+import { useReducedMotion } from '@/lib/motion'
 import type { CmsPhoto } from '@/lib/site-cms'
 import { useSiteSnapshot } from '@/lib/site-cms'
 import { StudioMotionPreview } from './StudioMotion'

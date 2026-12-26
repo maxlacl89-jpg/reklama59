@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
+import { isReducedMotion } from '@/lib/motion'
 import { useLocation, useNavigationType } from 'react-router'
 import { curtainVariables, transitionDirection, type CurtainSettings } from '@/lib/page-transition'
 
@@ -27,7 +28,7 @@ export function useOpticalPage(editing: boolean, { enabled, speed, width, ribs, 
     }
 
     const root = document.documentElement
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+    const reduce = isReducedMotion()
     const variables = curtainVariables({ speed, width, ribs, color, transparency })
     for (const [key, value] of Object.entries(variables)) root.style.setProperty(key, value)
     function clear() {

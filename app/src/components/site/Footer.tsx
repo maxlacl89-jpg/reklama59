@@ -7,6 +7,7 @@ import { safeLink, textAt, useSiteSnapshot } from '@/lib/site-cms'
 import { useSiteValue } from '@/lib/site-fields'
 import { TextPlacement } from '@/lib/typography'
 import { PrivacyLink } from './Privacy'
+import { MotionToggle } from './MotionToggle'
 import { contentField, textField, useInlineEditing } from './InlineField'
 import { SitePhoto } from './SitePhoto'
 import './Footer.css'
@@ -112,6 +113,7 @@ export function Footer({ onTop }: { onTop: () => void }) {
             {textField('site.shared.companyType')}</span>
           <PrivacyLink>{textField('site.shared.privacy')}</PrivacyLink>
           <div className="site-footer__actions">
+            {!active && !preview && <MotionToggle />}
             <Link to={'/admin?return=' + encodeURIComponent(pathname)}>{textField('site.shared.employeeLogin')}</Link>
             <button type="button" className="site-footer__up" onClick={() => {
               document.querySelector<HTMLElement>('header .site-logo')?.focus({ preventScroll: true })

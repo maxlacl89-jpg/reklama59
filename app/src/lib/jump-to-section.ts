@@ -1,3 +1,4 @@
+import { isReducedMotion } from '@/lib/motion'
 export function scrollToSection(section: HTMLElement, behavior: ScrollBehavior) {
   if (section.id === 'lead-form') {
     const form = section.matches('details') ? section : section.querySelector('details.form-disclosure, details.concept-fold')
@@ -11,5 +12,5 @@ export function jumpToSection(event: React.MouseEvent<HTMLAnchorElement>) {
   const section = document.getElementById(event.currentTarget.hash.slice(1))
   if (!section) return
   event.preventDefault()
-  scrollToSection(section, matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth')
+  scrollToSection(section, isReducedMotion() ? 'instant' : 'smooth')
 }

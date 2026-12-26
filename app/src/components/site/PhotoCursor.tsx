@@ -1,18 +1,20 @@
 import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { gsap } from 'gsap'
+import { useReducedMotion } from '@/lib/motion'
 
 export function PhotoCursor() {
+  const reduced = useReducedMotion()
   const cursorRef = useRef<HTMLDivElement>(null)
   const shapeRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    if (!cursorRef.current || !shapeRef.current) return
+    if (reduced || !cursorRef.current || !shapeRef.current) return
     const cursor = cursorRef.current
     const shape = shapeRef.current
 
     const media = gsap.matchMedia()
-    media.add('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)', () => {
+    media.add('(hover: hover) and (pointer: fine)', () => {
       gsap.set(cursor, { xPercent: -50, yPercent: -50 })
       const moveX = gsap.quickTo(cursor, 'x', { duration: 0.12, ease: 'power3.out' })
       const moveY = gsap.quickTo(cursor, 'y', { duration: 0.12, ease: 'power3.out' })
@@ -110,7 +112,7 @@ export function PhotoCursor() {
     })
 
     return () => media.revert()
-  }, [])
+  }, [reduced])
 
   return createPortal(
     <div ref={cursorRef} className="photo-cursor" aria-hidden="true">

@@ -1,3 +1,4 @@
+import { isReducedMotion } from '@/lib/motion'
 import { OrderedItems } from '@/components/site/OrderedItems'
 import { contentField, useInlineEditing } from './InlineField'
 import { SitePhoto } from '@/components/site/SitePhoto'
@@ -202,7 +203,7 @@ export function PageHeader({ kicker, title, text, media, back, action }: {
         {action?.editing ? <span className="editorial-button">{action.label} <ArrowUpRight aria-hidden="true" /></span> : action && (
           <Link className="editorial-button" to={action.to} onClick={action.to.startsWith('#') ? () =>
             document.getElementById(action.to.slice(1))?.scrollIntoView({
-              behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+              behavior: isReducedMotion() ? 'instant' : 'smooth',
             }) : undefined}>
             {action.label} <ArrowUpRight aria-hidden="true" />
           </Link>

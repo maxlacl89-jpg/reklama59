@@ -1,3 +1,4 @@
+import { isReducedMotion } from '@/lib/motion'
 import type { ReactNode } from 'react'
 import { ArrowDownRight, ChevronUp, X } from 'lucide-react'
 import { useContent } from '@/lib/content'
@@ -36,7 +37,7 @@ export function FormDisclosure({ kind, children }: { kind: Kind; children: React
         if (!panel.isConnected) return
         const top = panel.getBoundingClientRect().top
         if (top < 76 || top > window.innerHeight * .25 || cart) {
-          panel.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+          panel.scrollIntoView({ block: 'start', behavior: isReducedMotion() ? 'instant' : 'smooth' })
         }
       })
     }}>

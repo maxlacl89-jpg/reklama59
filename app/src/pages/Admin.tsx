@@ -5,6 +5,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import type { ReactNode } from 'react'
 import { MenuOrderEditor } from '@/components/site/MenuOrderEditor'
 import { InlineEditing } from '@/components/site/InlineField'
+import { MotionToggle } from '@/components/site/MotionToggle'
 import { TypeControls } from '@/components/site/TypeControls'
 import { formatStyle, readTypography, typeKey, type TextRange } from '@/lib/typography'
 import { rebaseFormat, trimSelection } from '@/lib/text-ranges'
@@ -133,7 +134,8 @@ export default function EditorSession({ children }: { children: ReactNode }) {
   const published = useSiteSnapshot()
   const login = /^\/admin(?:\/|$)/.test(location.pathname)
   const [enabled, setEnabled] = useState(() => sessionStorage.getItem('r59-edit') === 'yes')
-  const [writing, setWriting] = useState(true)
+  // Old sessions only remembered that the toolbar was open. Restore those in preview.
+  const [writing, setWriting] = useState(() => !enabled || sessionStorage.getItem('r59-mode') === 'edit')
   const [selected, setSelected] = useState('')
   const [dialogType, setDialogType] = useState('')
   const [dialogLinks, setDialogLinks] = useState(true)
@@ -218,6 +220,10 @@ export default function EditorSession({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (login && server && !enabled) { sessionStorage.setItem('r59-edit', 'yes'); setEnabled(true); setWriting(true) }
   }, [login, server, enabled])
+  useEffect(() => {
+    if (enabled) sessionStorage.setItem('r59-mode', writing ? 'edit' : 'preview')
+    else sessionStorage.removeItem('r59-mode')
+  }, [enabled, writing])
   useEffect(() => {
     document.body.toggleAttribute('data-site-editing', active)
     return () => document.body.removeAttribute('data-site-editing')
@@ -487,7 +493,11 @@ export default function EditorSession({ children }: { children: ReactNode }) {
       <aside className="inline-tools" aria-label="Редактор сайта" data-lenis-prevent>
         <span className="inline-state" role={error || lengthError ? 'alert' : 'status'}>{status}</span>
         <div className="inline-actions">
-          <button onClick={toggleWriting} aria-pressed={writing}>{writing ? 'Просмотр' : 'Править'}</button>
+          <div className="inline-mode" role="group" aria-label="Режим сайта">
+            <button type="button" aria-pressed={writing} onClick={() => { if (!writing) toggleWriting() }}>Править</button>
+            <button type="button" aria-pressed={!writing} onClick={() => { if (writing) toggleWriting() }}>Просмотр</button>
+          </div>
+          {!writing && <MotionToggle />}
           <button onClick={() => {setWriting(true); setSettings(true)}}>Страница</button>
           <button type="button" disabled={busy} aria-haspopup="dialog"
             onClick={() => { setTarget(null); setCurtainOpen(true) }}>Шторка</button>

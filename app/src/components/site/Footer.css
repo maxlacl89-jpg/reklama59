@@ -109,6 +109,8 @@
 }
 .site-footer__bottom > span { text-wrap: balance; }
 .site-footer__bottom > a { justify-self: start; }
+.site-footer__actions:has(.motion-toggle) { flex-wrap: wrap; row-gap: 12px; }
+.site-footer__actions .motion-toggle { cursor: pointer; color: white; }
 .site-footer__actions { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
 .site-footer__up { color: #fff; font-weight: 600; }
 .site-footer[data-editor] .site-footer__wrap { padding-bottom: 105px; }
